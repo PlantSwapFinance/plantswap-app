@@ -7,7 +7,8 @@ import { useScene3D } from 'components/Scene3D'
 import Barn from './Barn'
 import Billboard from './Billboard'
 import GardenTowers from './GardenTowers'
-import { LABEL_ANCHOR_HEIGHT, SCENE_HEIGHT, getFarmLayout } from './layout'
+import { SCENE_HEIGHT, getFarmLayout } from './layout'
+import { getStructure } from './structures'
 import { FarmStat, FarmTower } from './types'
 
 /** Direction from the scene to the camera: the classic isometric angle. */
@@ -153,7 +154,7 @@ const FarmWorld: React.FC<FarmSceneProps> = ({
       const element = labels.get(tower.id)
       const plot = layout.plots[i]
       if (!element || !plot) return
-      anchor.set(plot.x, LABEL_ANCHOR_HEIGHT, plot.z).applyMatrix4(group.matrixWorld).project(camera)
+      anchor.set(plot.x, getStructure(tower).labelHeight, plot.z).applyMatrix4(group.matrixWorld).project(camera)
       const x = (anchor.x * 0.5 + 0.5) * size.width
       const y = (-anchor.y * 0.5 + 0.5) * size.height
       const transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`

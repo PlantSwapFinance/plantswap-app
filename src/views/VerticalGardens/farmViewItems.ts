@@ -69,6 +69,7 @@ export const toFarmViewItem = (
     id: vgId,
     tower: {
       id: vgId,
+      kind: 'tower',
       stakingTokens: [toFarmToken(stakingToken)],
       rewardTokens,
       isFinished: Boolean(isFinished),

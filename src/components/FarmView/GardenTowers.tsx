@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import React, { useLayoutEffect, useMemo, useRef } from 'react'
 import { ThreeEvent, useFrame } from '@react-three/fiber'
 import { useScene3D } from 'components/Scene3D'
-import { CoinSlot, FarmPlot, PLOT_SIZE, TOWER, getCoinSlots } from './layout'
+import { CoinSlot, FarmPlot, PLOT_SIZE } from './layout'
+import { getStructure, getStructureCoinSlots } from './structures'
 import { FarmToken, FarmTower } from './types'
 import useTokenTextures from './useTokenTextures'
 
@@ -10,29 +11,28 @@ import useTokenTextures from './useTokenTextures'
 const TOWER_SPIN_SPEED = 0.3
 /** How far the hovered or selected tower rises. */
 const ACTIVE_LIFT = 0.3
-/** How far a finished tower is sunk into the ground. */
-const FINISHED_SINK = 0.45
 /** A pointer that moved further than this between down and up was a drag, not a click. */
 const CLICK_MAX_MOVE_PX = 6
 
 const COLORS = {
-  planter: '#a8713d',
-  soil: '#4f9d4a',
-  beam: '#6f4a2a',
   plot: '#6b4930',
   stakedRing: '#ffc93c',
-  finishedPlanter: '#9a9a9a',
-  finishedSoil: '#b1b1b1',
-  finishedBeam: '#7f7f7f',
-  finishedPlot: '#8a8a8a',
   finishedCoin: '#8c8c8c',
   coin: '#ffffff',
 }
 
-// Every tower is seven boxes. All boxes of all towers are one instanced
-// mesh, so the number of draw calls does not grow with the number of gardens.
-const BOXES_PER_TOWER = 7
-const HIT_AREA_SIZE: [number, number, number] = [2.6, 3.4, 2.6]
+// Every structure is a few boxes, after two for its plot: the ring shown
+// around a staked plot and the plot itself. All boxes of all structures are
+// one instanced mesh, so the number of draw calls does not grow with the
+// number of plots.
+const PLOT_BOXES = 2
+const HIT_AREA_WIDTH = 2.9
+
+/** A finished structure keeps its shape and loses its colours. */
+const toFinishedColor = (target: THREE.Color): THREE.Color => {
+  const grey = 0.35 + (target.r * 0.3 + target.g * 0.5 + target.b * 0.2) * 0.45
+  return target.setRGB(grey, grey, grey)
+}
 
 /** A coin of radius 1 whose faces look along +z and -z, with the logo upright on both. */
 const createCoinGeometry = (): THREE.BufferGeometry => {
@@ -77,10 +77,9 @@ const dummy = new THREE.Object3D()
 const color = new THREE.Color()
 
 /**
- * Draws every garden: a two-tier tower on a plot, coins of the staked token
- * around the lower tier and coins of the reward tokens around the upper one.
- * Entirely data-driven: a new garden in the config gets a tower with no
- * change here.
+ * Draws what stands on every plot (see `structures.ts`) and its coins, which
+ * show the staked and the reward tokens. Entirely data-driven: a new farm or
+ * garden in the config gets its structure with no change here.
  */
 const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, onHover, onSelect }) => {
   const { reducedMotion } = useScene3D()
@@ -94,7 +93,7 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
   const coinGroups = useMemo(() => {
     const groups = new Map<string, CoinGroup>()
     towers.forEach((tower, towerIndex) => {
-      getCoinSlots(tower).forEach((slot) => {
+      getStructureCoinSlots(tower).forEach((slot) => {
         let group = groups.get(slot.token.key)
         if (!group) {
           group = { token: slot.token, coins: [] }
@@ -106,6 +105,17 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
     return [...groups.values()]
   }, [towers])
 
+  // Where the boxes of each tower start in the instanced mesh.
+  const { boxOffsets, boxCount } = useMemo(() => {
+    const offsets: number[] = []
+    let total = 0
+    towers.forEach((tower) => {
+      offsets.push(total)
+      total += PLOT_BOXES + getStructure(tower).parts.length
+    })
+    return { boxOffsets: offsets, boxCount: total }
+  }, [towers])
+
   const textures = useTokenTextures(coinGroups.map((group) => group.token))
 
   // Colours only change with the data, so they are not part of the frame loop.
@@ -113,15 +123,14 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
     const mesh = boxes.current
     if (mesh) {
       towers.forEach((tower, i) => {
-        const finished = tower.isFinished
-        const base = i * BOXES_PER_TOWER
+        const base = boxOffsets[i]
+        const paint = (index: number, value: string) => {
+          color.set(value)
+          mesh.setColorAt(index, tower.isFinished ? toFinishedColor(color) : color)
+        }
         mesh.setColorAt(base, color.set(COLORS.stakedRing))
-        mesh.setColorAt(base + 1, color.set(finished ? COLORS.finishedPlot : COLORS.plot))
-        mesh.setColorAt(base + 2, color.set(finished ? COLORS.finishedPlanter : COLORS.planter))
-        mesh.setColorAt(base + 3, color.set(finished ? COLORS.finishedSoil : COLORS.soil))
-        mesh.setColorAt(base + 4, color.set(finished ? COLORS.finishedBeam : COLORS.beam))
-        mesh.setColorAt(base + 5, color.set(finished ? COLORS.finishedPlanter : COLORS.planter))
-        mesh.setColorAt(base + 6, color.set(finished ? COLORS.finishedSoil : COLORS.soil))
+        paint(base + 1, COLORS.plot)
+        getStructure(tower).parts.forEach((part, partIndex) => paint(base + PLOT_BOXES + partIndex, part.color))
       })
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }
@@ -133,7 +142,7 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
       })
       if (coinMesh.instanceColor) coinMesh.instanceColor.needsUpdate = true
     })
-  }, [towers, coinGroups])
+  }, [towers, coinGroups, boxOffsets])
 
   useFrame((state, delta) => {
     const mesh = boxes.current
@@ -167,23 +176,36 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
         animations.current.set(tower.id, animation)
       }
       const targetLift = activeIds.includes(tower.id) ? ACTIVE_LIFT : 0
-      if (reducedMotion) {
+      const structure = getStructure(tower)
+      if (!structure.spins) {
+        animation.yaw = 0
+      } else if (reducedMotion) {
         animation.yaw = Math.PI / 4
+      } else if (!tower.isFinished) {
+        animation.yaw += delta * TOWER_SPIN_SPEED
+      }
+      if (reducedMotion) {
         animation.lift = targetLift
       } else {
-        if (!tower.isFinished) animation.yaw += delta * TOWER_SPIN_SPEED
         animation.lift = THREE.MathUtils.damp(animation.lift, targetLift, 9, delta)
       }
 
-      const base = i * BOXES_PER_TOWER
-      const y = animation.lift - (tower.isFinished ? FINISHED_SINK : 0)
+      const base = boxOffsets[i]
+      const y = animation.lift - (tower.isFinished ? structure.finishedSink : 0)
+      const cos = Math.cos(animation.yaw)
+      const sin = Math.sin(animation.yaw)
       setBox(base, plot.x, 0.03, plot.z, 0, [PLOT_SIZE + 0.5, 0.06, PLOT_SIZE + 0.5], tower.isStaked)
       setBox(base + 1, plot.x, 0.05, plot.z, 0, [PLOT_SIZE, 0.1, PLOT_SIZE])
-      setBox(base + 2, plot.x, y + TOWER.bottom.y, plot.z, animation.yaw, TOWER.bottom.size)
-      setBox(base + 3, plot.x, y + TOWER.bottomSoil.y, plot.z, animation.yaw, TOWER.bottomSoil.size)
-      setBox(base + 4, plot.x, y + TOWER.beam.y, plot.z, animation.yaw, TOWER.beam.size)
-      setBox(base + 5, plot.x, y + TOWER.top.y, plot.z, animation.yaw, TOWER.top.size)
-      setBox(base + 6, plot.x, y + TOWER.topSoil.y, plot.z, animation.yaw, TOWER.topSoil.size)
+      structure.parts.forEach((part, partIndex) => {
+        setBox(
+          base + PLOT_BOXES + partIndex,
+          plot.x + part.x * cos + part.z * sin,
+          y + part.y,
+          plot.z - part.x * sin + part.z * cos,
+          animation.yaw + (part.yaw ?? 0),
+          part.size,
+        )
+      })
     })
     mesh.instanceMatrix.needsUpdate = true
 
@@ -197,7 +219,7 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
         if (!plot || !animation) return
         const cos = Math.cos(animation.yaw)
         const sin = Math.sin(animation.yaw)
-        let y = animation.lift - (tower.isFinished ? FINISHED_SINK : 0) + slot.y
+        let y = animation.lift - (tower.isFinished ? getStructure(tower).finishedSink : 0) + slot.y
         let yaw = animation.yaw + slot.yaw
         if (slot.motion !== 'fixed' && !tower.isFinished) {
           yaw = time * 1.6 + slot.phase
@@ -222,8 +244,6 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
     event.stopPropagation()
     onSelect(id)
   }
-
-  const boxCount = towers.length * BOXES_PER_TOWER
 
   return (
     <>
@@ -259,12 +279,12 @@ const GardenTowers: React.FC<GardenTowersProps> = ({ towers, plots, activeIds, o
           <mesh
             key={tower.id}
             visible={false}
-            position={[plots[i].x, HIT_AREA_SIZE[1] / 2, plots[i].z]}
+            position={[plots[i].x, getStructure(tower).labelHeight / 2, plots[i].z]}
             onPointerOver={(event) => handleOver(event, tower.id)}
             onPointerOut={() => onHover(null)}
             onClick={(event) => handleClick(event, tower.id)}
           >
-            <boxGeometry args={HIT_AREA_SIZE} />
+            <boxGeometry args={[HIT_AREA_WIDTH, getStructure(tower).labelHeight, HIT_AREA_WIDTH]} />
           </mesh>
         ) : null,
       )}

@@ -50,6 +50,8 @@ export const toFarmViewItem = (
     id: pid,
     tower: {
       id: pid,
+      // A farm is a crop field, a garden (one token) a raised bed with a tree.
+      kind: isTokenOnly ? 'bed' : 'field',
       // A liquidity pair shows both of its tokens around the tower.
       stakingTokens: isTokenOnly ? [toFarmToken(token)] : [toFarmToken(token), toFarmToken(quoteToken)],
       rewardTokens: [toFarmToken(tokens.plant)],

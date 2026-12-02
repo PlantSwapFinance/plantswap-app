@@ -1,10 +1,12 @@
 import React from 'react'
 import styled from 'styled-components'
-import { ListViewIcon, CardViewIcon, IconButton } from '@plantswap/uikit'
+import { ListViewIcon, CardViewIcon, FarmHouseIcon, IconButton } from '@plantswap/uikit'
+import { useTranslation } from 'contexts/Localization'
 
 export enum ViewMode {
   TABLE = 'TABLE',
   CARD = 'CARD',
+  FARM = 'FARM',
 }
 
 interface ToggleViewProps {
@@ -18,6 +20,11 @@ interface ToggleViewProps {
    * `clickPool*` / `clickGarden*` analytics hooks used historically.
    */
   id?: string
+  /**
+   * Offers the 3D farm view as a third option. Pass it only where the page
+   * renders that view; see `useFarmViewAvailable`.
+   */
+  showFarm?: boolean
 }
 
 const Container = styled.div`
@@ -28,7 +35,8 @@ const Container = styled.div`
   }
 `
 
-const ToggleView: React.FC<ToggleViewProps> = ({ viewMode, onToggle, className, id }) => {
+const ToggleView: React.FC<ToggleViewProps> = ({ viewMode, onToggle, className, id, showFarm = false }) => {
+  const { t } = useTranslation()
   const handleToggle = (mode: ViewMode) => {
     if (viewMode !== mode) {
       onToggle(mode)
@@ -37,6 +45,7 @@ const ToggleView: React.FC<ToggleViewProps> = ({ viewMode, onToggle, className, 
 
   const cardId = id ? `${id}CardView` : undefined
   const tableId = id ? `${id}TableView` : undefined
+  const farmId = id ? `${id}FarmView` : undefined
 
   return (
     <Container className={className}>
@@ -46,6 +55,19 @@ const ToggleView: React.FC<ToggleViewProps> = ({ viewMode, onToggle, className, 
       <IconButton variant="text" scale="sm" id={tableId} onClick={() => handleToggle(ViewMode.TABLE)}>
         <ListViewIcon color={viewMode === ViewMode.TABLE ? 'primary' : 'textDisabled'} />
       </IconButton>
+      {showFarm && (
+        <IconButton
+          variant="text"
+          scale="sm"
+          id={farmId}
+          aria-label={t('Farm view')}
+          title={t('Farm view')}
+          aria-pressed={viewMode === ViewMode.FARM}
+          onClick={() => handleToggle(ViewMode.FARM)}
+        >
+          <FarmHouseIcon color={viewMode === ViewMode.FARM ? 'primary' : 'textDisabled'} />
+        </IconButton>
+      )}
     </Container>
   )
 }

@@ -156,7 +156,10 @@ export const usePricePlantBusd = (): BigNumber => {
       })
     }
   }
-  return new BigNumber(unchainedPrice ?? '0')
+  // The on-chain price wins as soon as the farms have loaded. `unchainedPrice`
+  // is only the stand-in until then: it keeps the value it had when the
+  // component mounted, which is undefined when it mounted before the farms.
+  return new BigNumber(plantBnbBusdPrice ?? unchainedPrice ?? '0')
 }
 
 export const usePriceCakeBusd = (): BigNumber => {

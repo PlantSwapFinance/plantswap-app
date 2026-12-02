@@ -1083,6 +1083,8 @@
   "Restricts swaps to direct pairs only.": "Restricts swaps to direct pairs only.",
   "Audio": "Audio",
   "🐰 Turn down your volume a bit before you swap": "🐰 Turn down your volume a bit before you swap",
+  "3D effects": "3D effects",
+  "Shows animated 3D scenes. Turn off to show still images instead and save battery and data.": "Shows animated 3D scenes. Turn off to show still images instead and save battery and data.",
   "Your transaction will revert if the price changes unfavorably by more than this percentage.": "Your transaction will revert if the price changes unfavorably by more than this percentage.",
   "Enter a valid slippage percentage": "Enter a valid slippage percentage",
   "Your transaction may fail": "Your transaction may fail",
@@ -1269,5 +1271,12 @@
   "Something went wrong": "Something went wrong",
   "This page could not be displayed. Try again, or go back to the home page.": "This page could not be displayed. Try again, or go back to the home page.",
   "Retry": "Retry",
-  "Go home": "Go home"
+  "Go home": "Go home",
+  "Farm view": "Farm view",
+  "Your stake": "Your stake",
+  "Deposit fee": "Deposit fee",
+  "PLANT price": "PLANT price",
+  "Total value staked": "Total value staked",
+  "Highest APR": "Highest APR",
+  "Drag to turn the farm. Select a tower to stake.": "Drag to turn the farm. Select a tower to stake."
 }

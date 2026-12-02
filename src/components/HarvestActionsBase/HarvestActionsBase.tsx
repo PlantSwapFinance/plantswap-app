@@ -26,7 +26,9 @@ const HarvestActionsBase: React.FC<HarvestActionsBaseProps> = ({
 }) => {
   const { t } = useTranslation()
   const rewardTokenBalance = getBalanceNumber(earnings, rewardToken.decimals)
-  const rewardTokenDollarBalance = getBalanceNumber(earnings.multipliedBy(rewardTokenPrice), rewardToken.decimals)
+  // The price is missing until it has been fetched, and for tokens that have
+  // none. BigNumber throws on undefined, which took the whole page down.
+  const rewardTokenDollarBalance = getBalanceNumber(earnings.multipliedBy(rewardTokenPrice ?? 0), rewardToken.decimals)
   const hasEarnings = earnings.toNumber() > 0
 
   const [onPresentCollect] = useModal(collectModalNode)

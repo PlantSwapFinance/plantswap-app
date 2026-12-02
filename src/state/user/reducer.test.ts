@@ -22,4 +22,16 @@ describe('user reducer', () => {
       expect(next.userSlippageTolerance).toEqual(INITIAL_ALLOWED_SLIPPAGE)
     })
   })
+
+  describe('updateEffects3D', () => {
+    it('is on by default', () => {
+      expect(initialState.effects3D).toBe(true)
+    })
+    it('turns 3D effects off and back on', () => {
+      const off = userReducer(initialState, { type: 'user/updateEffects3D', payload: { effects3D: false } })
+      expect(off.effects3D).toBe(false)
+      const on = userReducer(off, { type: 'user/updateEffects3D', payload: { effects3D: true } })
+      expect(on.effects3D).toBe(true)
+    })
+  })
 })

@@ -51,13 +51,22 @@ const Wrapper = styled.div`
   }
 `
 
-const PoolTabButtons = ({ stakedOnly, setStakedOnly, hasStakeInFinishedPools, viewMode, setViewMode }) => {
+const PoolTabButtons = ({
+  stakedOnly,
+  setStakedOnly,
+  hasStakeInFinishedPools,
+  viewMode,
+  setViewMode,
+  showFarmView = false,
+}) => {
   const { pathname } = useLocation()
   const url = pathname.replace(/\/(history|archived)$/, '')
   const isExact = pathname === url
   const { t } = useTranslation()
 
-  const viewModeToggle = <ToggleView viewMode={viewMode} onToggle={(mode: ViewMode) => setViewMode(mode)} />
+  const viewModeToggle = (
+    <ToggleView viewMode={viewMode} onToggle={(mode: ViewMode) => setViewMode(mode)} showFarm={showFarmView} />
+  )
 
   const liveOrFinishedSwitch = (
     <Wrapper>

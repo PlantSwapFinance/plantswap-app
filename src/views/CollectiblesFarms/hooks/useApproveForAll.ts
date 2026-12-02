@@ -4,6 +4,8 @@ import { useAppDispatch } from 'state'
 import { updateUserAllowance } from 'state/actions'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
+import { useTransactionAdder } from 'state/transactions/hooks'
+import { submitAndWait } from 'utils/calls'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 export const useApproveCollectiblesFarmForAll = (collectiblesFarmingPoolContract: Contract, cfId) => {
@@ -12,30 +14,26 @@ export const useApproveCollectiblesFarmForAll = (collectiblesFarmingPoolContract
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const { account } = useActiveWeb3React()
+  const addTransaction = useTransactionAdder()
 
   const handleApprove = useCallback(async () => {
     try {
       setRequestedApproval(true)
-      const tx = await collectiblesFarmingPoolContract.setApprovalForAll(
-        collectiblesFarmingPoolContract,
-        MaxUint256,
+      // ethers v6 tx.wait() throws if the transaction reverts, so resolving means it succeeded
+      await submitAndWait(
+        collectiblesFarmingPoolContract.setApprovalForAll(collectiblesFarmingPoolContract, MaxUint256),
+        (tx) => addTransaction(tx, { summary: 'Enable collectibles farm' }),
       )
-      const receipt = await tx.wait()
 
       dispatch(updateUserAllowance(cfId, account))
-      if (receipt.status) {
-        toastSuccess(t('Contract Enabled'), t('You can now stake in thecollectiblesFarm!'))
-        setRequestedApproval(false)
-      } else {
-        // user rejected tx or didn't go thru
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-        setRequestedApproval(false)
-      }
+      toastSuccess(t('Contract Enabled'), t('You can now stake in thecollectiblesFarm!'))
     } catch (e) {
       console.error(e)
       toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+    } finally {
+      setRequestedApproval(false)
     }
-  }, [account, dispatch, collectiblesFarmingPoolContract, cfId, t, toastError, toastSuccess])
+  }, [account, dispatch, collectiblesFarmingPoolContract, cfId, t, toastError, toastSuccess, addTransaction])
 
   return { handleApprove, requestedApproval }
 }

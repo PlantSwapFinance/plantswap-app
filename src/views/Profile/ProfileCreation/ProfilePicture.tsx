@@ -8,6 +8,8 @@ import { usePlantswapGardeners } from 'hooks/useContract'
 import { useTranslation } from 'contexts/Localization'
 import { useGetCollectibles } from 'state/hooks'
 import useToast from 'hooks/useToast'
+import { useTransactionAdder } from 'state/transactions/hooks'
+import { submitAndWait } from 'utils/calls'
 import SelectionCard from '../components/SelectionCard'
 import NextStepButton from '../components/NextStepButton'
 import { ProfileCreationContext } from './contexts/ProfileCreationProvider'
@@ -28,18 +30,22 @@ const ProfilePicture: React.FC = () => {
   const { t } = useTranslation()
   const { isLoading, nftsInWallet, tokenIds } = useGetCollectibles()
   const { toastError } = useToast()
+  const addTransaction = useTransactionAdder()
 
   const plantswapGardenersContract = usePlantswapGardeners()
 
   const handleApprove = async () => {
-    const tx = await plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId)
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      setIsApproving(false)
+    try {
+      // ethers v6 tx.wait() throws if the transaction reverts, so resolving means it succeeded
+      await submitAndWait(plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId), (tx) =>
+        addTransaction(tx, { summary: 'Approve collectible for profile' }),
+      )
       setIsApproved(true)
-    } else {
+    } catch (e) {
+      console.error(e)
       toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+    } finally {
       setIsApproving(false)
     }
   }

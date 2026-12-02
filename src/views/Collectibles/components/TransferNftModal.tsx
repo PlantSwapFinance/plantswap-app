@@ -7,6 +7,8 @@ import { Nft } from 'config/constants/types'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
 import { useERC721 } from 'hooks/useContract'
+import { useTransactionAdder } from 'state/transactions/hooks'
+import { submitAndWait } from 'utils/calls'
 import InfoRow from './InfoRow'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
@@ -46,6 +48,7 @@ const TransferNftModal: React.FC<TransferNftModalProps> = ({ nft, tokenIds, onSu
   const { account } = useActiveWeb3React()
   const contract = useERC721(getAddressByType(nft.type))
   const { toastSuccess } = useToast()
+  const addTransaction = useTransactionAdder()
 
   const handleConfirm = async () => {
     try {
@@ -54,20 +57,20 @@ const TransferNftModal: React.FC<TransferNftModalProps> = ({ nft, tokenIds, onSu
       if (!isValidAddress) {
         setError(t('Please enter a valid wallet address'))
       } else {
-        const tx = await contract.transferFrom(account, value, tokenIds[0])
+        const txPromise = contract.transferFrom(account, value, tokenIds[0])
         setIsLoading(true)
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          onDismiss()
-          onSuccess()
-          toastSuccess(t('NFT successfully transferred!'))
-        } else {
-          setError(t('Unable to transfer NFT'))
-          setIsLoading(false)
-        }
+        // ethers v6 tx.wait() throws if the transaction reverts, so resolving means it succeeded
+        await submitAndWait(txPromise, (tx) =>
+          addTransaction(tx, { summary: `Transfer ${nft.name} NFT #${tokenIds[0]}` }),
+        )
+        onDismiss()
+        onSuccess()
+        toastSuccess(t('NFT successfully transferred!'))
       }
     } catch (err) {
       console.error('Unable to transfer NFT:', err)
+      setError(t('Unable to transfer NFT'))
+      setIsLoading(false)
     }
   }
 

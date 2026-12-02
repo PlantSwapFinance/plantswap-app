@@ -111,13 +111,12 @@ const useApproveConfirmTransaction = ({
       dispatch({ type: 'approve_sending' })
       try {
         const tx = await onApprove()
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          dispatch({ type: 'approve_receipt' })
-          // Build the post-dispatch state explicitly: `state` from this closure is
-          // still the pre-receipt value because useReducer updates asynchronously.
-          onApproveSuccess({ ...state, approvalState: 'success' })
-        }
+        // ethers v6 tx.wait() throws if the transaction reverts (handled in the catch below)
+        await tx.wait()
+        dispatch({ type: 'approve_receipt' })
+        // Build the post-dispatch state explicitly: `state` from this closure is
+        // still the pre-receipt value because useReducer updates asynchronously.
+        onApproveSuccess({ ...state, approvalState: 'success' })
       } catch (error) {
         dispatch({ type: 'approve_error' })
         toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
@@ -127,12 +126,10 @@ const useApproveConfirmTransaction = ({
       dispatch({ type: 'confirm_sending' })
       try {
         const tx = await onConfirm()
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          dispatch({ type: 'confirm_receipt' })
-          // Same rationale as handleApprove: avoid the stale-closure state.
-          onSuccess({ ...state, confirmState: 'success' })
-        }
+        await tx.wait()
+        dispatch({ type: 'confirm_receipt' })
+        // Same rationale as handleApprove: avoid the stale-closure state.
+        onSuccess({ ...state, confirmState: 'success' })
       } catch (error) {
         dispatch({ type: 'confirm_error' })
         toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))

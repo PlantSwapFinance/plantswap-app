@@ -7,6 +7,7 @@ import orderBy from 'lodash/orderBy'
 import partition from 'lodash/partition'
 import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
+import useViewMode from 'hooks/useViewMode'
 import { useFetchPubliVerticalGardensData, useVerticalGardens } from 'state/verticalGardens/hooks'
 import { usePollFarmsData, usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
@@ -20,7 +21,7 @@ import Loading from 'components/Loading'
 import PoolCard from './components/VerticalGardenCard'
 import PoolTabButtons from './components/VerticalGardenTabButtons'
 import VerticalGardensTable from './components/VerticalGardensTable/VerticalGardensTable'
-import { ViewMode } from './components/ToggleView/ToggleView'
+import { ViewMode } from 'components/ToggleView'
 import ManageVerticalGardensModal from './components/ManageVerticalGardensModal'
 import FarmView from 'components/FarmView/FarmView'
 import useFarmViewAvailable from 'components/FarmView/useFarmViewAvailable'
@@ -88,9 +89,13 @@ const Pools: React.FC = () => {
   const [numberOfPoolsVisible, setNumberOfPoolsVisible] = useState(NUMBER_OF_POOLS_VISIBLE)
   const [observerIsSet, setObserverIsSet] = useState(false)
   const loadMoreRef = useRef<HTMLDivElement>(null)
-  const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_pool_view' })
   const [searchQuery, setSearchQuery] = useState('')
   const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
+  // The view on show is in the URL (?view=card, list or 3d); a 3D choice shows the cards where 3D is not on offer.
+  const [activeViewMode, setViewMode] = useViewMode({
+    localStorageKey: 'plant_pool_view',
+    farmAvailable: farmViewAvailable,
+  })
   const plantPrice = usePricePlantBusd()
   const cakePrice = usePriceCakeBusd()
   const [sortOption, setSortOption] = useState('hot')
@@ -212,9 +217,6 @@ const Pools: React.FC = () => {
   const tableLayout = (
     <VerticalGardensTable verticalGardens={chosenPools} account={account} userDataLoaded={userDataLoaded} />
   )
-
-  // Where the farm view cannot be offered, a stored "Farm" preference shows the cards instead.
-  const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
 
   let layout = tableLayout
   if (activeViewMode === ViewMode.CARD) {

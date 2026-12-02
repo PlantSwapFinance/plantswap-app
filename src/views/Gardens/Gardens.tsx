@@ -1,13 +1,26 @@
 import React, { useEffect, useCallback, useState, useMemo, useRef } from 'react'
 import { Route, Routes, useLocation, NavLink } from 'react-router-dom'
 import BigNumber from 'bignumber.js'
-import { Heading, RowType, Toggle, Text, Button, ArrowForwardIcon, Flex, EndPage, IconButton, CogIcon, useModal } from '@plantswap/uikit'
+import {
+  Heading,
+  RowType,
+  Toggle,
+  Text,
+  Button,
+  ArrowForwardIcon,
+  Flex,
+  EndPage,
+  IconButton,
+  CogIcon,
+  useModal,
+} from '@plantswap/uikit'
 import { ChainId } from '@pancakeswap/sdk'
 import styled from 'styled-components'
 import FlexLayout from 'components/Layout/Flex'
 import Page from 'components/Layout/Page'
 import { useFarms, usePollFarmsData, usePricePlantBusd, usePriceCakeBusd } from 'state/farms/hooks'
 import usePersistState from 'hooks/usePersistState'
+import useViewMode from 'hooks/useViewMode'
 import { Farm } from 'state/types'
 import { useTranslation } from 'contexts/Localization'
 import { getBalanceNumber } from 'utils/formatBalance'
@@ -128,11 +141,13 @@ const Gardens: React.FC<GardensProps> = (gardensProps) => {
   const plantPrice = usePricePlantBusd()
   const priceCake = usePriceCakeBusd()
   const [query, setQuery] = useState('')
-  const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_garden_view' })
   const { account } = useActiveWeb3React()
   const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
-  // Where the farm view cannot be offered, a stored "Farm" preference shows the cards instead.
-  const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
+  // The view on show is in the URL (?view=card, list or 3d); a 3D choice shows the cards where 3D is not on offer.
+  const [activeViewMode, setViewMode] = useViewMode({
+    localStorageKey: 'plant_garden_view',
+    farmAvailable: farmViewAvailable,
+  })
   const [sortOption, setSortOption] = useState('hot')
   const chosenGardensLength = useRef(0)
   const { tokenMode } = gardensProps
@@ -188,12 +203,7 @@ const Gardens: React.FC<GardensProps> = (gardensProps) => {
           totalLiquidity = new BigNumber(garden.lpTotalInQuoteToken).times(priceCake)
         }
         const { plantRewardsApr, lpRewardsApr } = isActive
-          ? getFarmApr(
-              new BigNumber(garden.poolWeight),
-              plantPrice,
-              totalLiquidity,
-              garden.lpAddresses[ChainId.BSC],
-            )
+          ? getFarmApr(new BigNumber(garden.poolWeight), plantPrice, totalLiquidity, garden.lpAddresses[ChainId.BSC])
           : { plantRewardsApr: 0, lpRewardsApr: 0 }
 
         return { ...garden, apr: plantRewardsApr, lpRewardsApr, liquidity: totalLiquidity }

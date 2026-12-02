@@ -2,12 +2,9 @@ import React from 'react'
 import styled from 'styled-components'
 import { ListViewIcon, CardViewIcon, FarmHouseIcon, IconButton } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import { ViewMode } from './viewMode'
 
-export enum ViewMode {
-  TABLE = 'TABLE',
-  CARD = 'CARD',
-  FARM = 'FARM',
-}
+export { ViewMode }
 
 interface ToggleViewProps {
   viewMode: ViewMode

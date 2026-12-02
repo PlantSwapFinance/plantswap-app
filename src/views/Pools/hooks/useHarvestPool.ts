@@ -3,22 +3,24 @@ import { useAppDispatch } from 'state'
 import { updateUserBalance, updateUserPendingReward } from 'state/actions'
 import { usePoolsStore } from 'state/pools/store'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { harvestFarm, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
-import { BIG_ZERO } from 'utils/bigNumber'
+import { callWithEstimateGas, harvestFarm, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
 import { useMasterchef, useSousChef } from 'hooks/useContract'
 import { DEFAULT_GAS_LIMIT } from 'config'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const options = {
-  gasLimit: DEFAULT_GAS_LIMIT,
+  fallbackGasLimit: DEFAULT_GAS_LIMIT,
 }
 
 const harvestPool = async (sousChefContract, onSubmitted?: OnTransactionSubmitted) => {
-  return submitAndWait(sousChefContract.deposit('0', options), onSubmitted)
+  return submitAndWait(callWithEstimateGas(sousChefContract, 'deposit', ['0'], options), onSubmitted)
 }
 
 const harvestPoolBnb = async (sousChefContract, onSubmitted?: OnTransactionSubmitted) => {
-  return submitAndWait(sousChefContract.deposit({ ...options, value: BIG_ZERO }), onSubmitted)
+  return submitAndWait(
+    callWithEstimateGas(sousChefContract, 'deposit', [], { ...options, overrides: { value: 0n } }),
+    onSubmitted,
+  )
 }
 
 const useHarvestPool = (sousId, isUsingBnb = false) => {

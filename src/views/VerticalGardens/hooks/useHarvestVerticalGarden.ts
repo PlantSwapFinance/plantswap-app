@@ -3,16 +3,16 @@ import { fetchVerticalGardensUserDataAsync } from 'state/actions'
 import { useVerticalGarden } from 'hooks/useContract'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useVerticalGardensStore } from 'state/verticalGardens/store'
-import { submitAndWait, OnTransactionSubmitted } from 'utils/calls'
+import { callWithEstimateGas, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
 import { VERTICALGARDEN_GAS_LIMIT } from 'config'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const options = {
-  gasLimit: BigInt(VERTICALGARDEN_GAS_LIMIT),
+  fallbackGasLimit: VERTICALGARDEN_GAS_LIMIT,
 }
 
 const harvestVerticalGarden = async (verticalGardenContract, onSubmitted?: OnTransactionSubmitted) => {
-  return submitAndWait(verticalGardenContract.harvestGarden(options), onSubmitted)
+  return submitAndWait(callWithEstimateGas(verticalGardenContract, 'harvestGarden', [], options), onSubmitted)
 }
 
 const useVerticalGardenHarvest = (vgId) => {

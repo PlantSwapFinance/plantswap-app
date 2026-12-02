@@ -7,6 +7,7 @@ const PRELOAD_MARGIN = '200px'
 
 interface ErrorBoundaryProps {
   fallback: React.ReactNode
+  onError: (error: Error) => void
   children: React.ReactNode
 }
 
@@ -22,6 +23,7 @@ class SceneErrorBoundary extends React.Component<ErrorBoundaryProps, { failed: b
 
   componentDidCatch(error: Error) {
     console.warn('3D scene failed to render, showing its fallback instead.', error)
+    this.props.onError(error)
   }
 
   render() {
@@ -40,6 +42,12 @@ export interface Scene3DBoundaryProps {
   /** Size the box here. The fallback and the canvas share it, so swapping them never shifts layout. */
   style?: React.CSSProperties
   className?: string
+  /**
+   * Called once the scene has given way to the fallback for good (it threw,
+   * the GL context was lost, the frame rate stayed too low). Lets the page
+   * replace the whole box, for instance with another view of the same data.
+   */
+  onFail?: (reason: string) => void
 }
 
 /**
@@ -58,7 +66,7 @@ export interface Scene3DBoundaryProps {
  *     <CoinScene />
  *   </Scene3DBoundary>
  */
-const Scene3DBoundary: React.FC<Scene3DBoundaryProps> = ({ fallback, children, style, className }) => {
+const Scene3DBoundary: React.FC<Scene3DBoundaryProps> = ({ fallback, children, style, className, onFail }) => {
   const capability = use3DCapability()
   const boxRef = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
@@ -95,10 +103,15 @@ const Scene3DBoundary: React.FC<Scene3DBoundaryProps> = ({ fallback, children, s
     }
   }, [enabled])
 
+  const onFailRef = useRef(onFail)
+  onFailRef.current = onFail
+
   const fail = useCallback((reason: string) => {
     console.warn(`3D scene stopped (${reason}), showing its fallback instead.`)
     setFailed(true)
+    onFailRef.current?.(reason)
   }, [])
+  const handleError = useCallback((error: Error) => onFailRef.current?.(error.message), [])
 
   const contextValue = useMemo<Scene3DBoundaryContextValue | null>(
     () => (capability === 'off' ? null : { capability, inView, fail }),
@@ -108,7 +121,7 @@ const Scene3DBoundary: React.FC<Scene3DBoundaryProps> = ({ fallback, children, s
   return (
     <div ref={boxRef} className={className} style={{ position: 'relative', ...style }}>
       {enabled && nearViewport && contextValue ? (
-        <SceneErrorBoundary fallback={fallback}>
+        <SceneErrorBoundary fallback={fallback} onError={handleError}>
           <Suspense fallback={fallback}>
             <Scene3DBoundaryContext.Provider value={contextValue}>{children}</Scene3DBoundaryContext.Provider>
           </Suspense>

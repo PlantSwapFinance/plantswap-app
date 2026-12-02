@@ -7,6 +7,8 @@ import orderBy from 'lodash/orderBy'
 import partition from 'lodash/partition'
 import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
+import use3DCapability, { LITE_VIEWPORT_WIDTH } from 'hooks/use3DCapability'
+import useMinWidth from 'hooks/useMinWidth'
 import { useFetchPubliVerticalGardensData, useVerticalGardens } from 'state/verticalGardens/hooks'
 import { usePollFarmsData } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
@@ -22,6 +24,7 @@ import PoolTabButtons from './components/VerticalGardenTabButtons'
 import VerticalGardensTable from './components/VerticalGardensTable/VerticalGardensTable'
 import { ViewMode } from './components/ToggleView/ToggleView'
 import ManageVerticalGardensModal from './components/ManageVerticalGardensModal'
+import FarmView from './components/FarmView/FarmView'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
 import useMasterGardenerOwner from '../../hooks/useMasterGardenerOwner'
 // import { getAprData, getPlantVaultEarnings } from './helpers'
@@ -85,6 +88,10 @@ const Pools: React.FC = () => {
   const loadMoreRef = useRef<HTMLDivElement>(null)
   const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_pool_view' })
   const [searchQuery, setSearchQuery] = useState('')
+  const capability3D = use3DCapability()
+  // Below the `md` breakpoint the tower labels would be too dense to read or tap.
+  const isWideEnoughForFarmView = useMinWidth(LITE_VIEWPORT_WIDTH)
+  const [farmViewFailed, setFarmViewFailed] = useState(false)
   const [sortOption, setSortOption] = useState('hot')
   const chosenPoolsLength = useRef(0)
   const { isOwner: isMasterGardenerOwner } = useMasterGardenerOwner()
@@ -205,6 +212,18 @@ const Pools: React.FC = () => {
     <VerticalGardensTable verticalGardens={chosenPools} account={account} userDataLoaded={userDataLoaded} />
   )
 
+  // The farm view needs 3D and room for its labels. Where it cannot be
+  // offered, a stored "Farm" preference shows the cards instead.
+  const farmViewAvailable = capability3D !== 'off' && isWideEnoughForFarmView && !farmViewFailed
+  const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
+
+  let layout = tableLayout
+  if (activeViewMode === ViewMode.CARD) {
+    layout = cardLayout
+  } else if (activeViewMode === ViewMode.FARM) {
+    layout = <FarmView verticalGardens={chosenPools} account={account} onUnavailable={() => setFarmViewFailed(true)} />
+  }
+
   return (
     <>
       <PageHeader>
@@ -244,8 +263,9 @@ const Pools: React.FC = () => {
             stakedOnly={stakedOnly}
             setStakedOnly={setStakedOnly}
             hasStakeInFinishedPools={hasStakeInFinishedPools}
-            viewMode={viewMode}
+            viewMode={activeViewMode}
             setViewMode={setViewMode}
+            showFarmView={farmViewAvailable}
           />
           <FilterContainer>
             <LabelWrapper>
@@ -303,7 +323,7 @@ const Pools: React.FC = () => {
             <Loading />
           </Flex>
         )}
-        {viewMode === ViewMode.CARD ? cardLayout : tableLayout}
+        {layout}
         <div ref={loadMoreRef} />
         <EndPage />
       </Page>

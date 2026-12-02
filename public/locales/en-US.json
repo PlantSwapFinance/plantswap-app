@@ -1271,5 +1271,13 @@
   "Something went wrong": "Something went wrong",
   "This page could not be displayed. Try again, or go back to the home page.": "This page could not be displayed. Try again, or go back to the home page.",
   "Retry": "Retry",
-  "Go home": "Go home"
+  "Go home": "Go home",
+  "Farm view": "Farm view",
+  "Your stake": "Your stake",
+  "Deposit fee": "Deposit fee",
+  "PLANT price": "PLANT price",
+  "Total value staked": "Total value staked",
+  "Highest APR": "Highest APR",
+  "Garden details": "Garden details",
+  "Drag to turn the farm. Select a garden to stake.": "Drag to turn the farm. Select a garden to stake."
 }

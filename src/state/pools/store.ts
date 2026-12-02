@@ -6,7 +6,11 @@ import { BIG_ZERO } from 'utils/bigNumber'
 import { PoolsState, Pool } from 'state/types'
 import { getPoolApr } from 'utils/apr'
 import { getAddress } from 'utils/addressHelpers'
-import { fetchPoolsBlockLimits, fetchPoolsTotalStaking } from './fetchPools'
+import {
+  fetchPoolsBlockLimits,
+  fetchPoolsTotalStaking,
+  fetchPoolsStakingLimits as fetchStakingLimits,
+} from './fetchPools'
 import {
   fetchPoolsAllowance,
   fetchUserBalances,
@@ -113,8 +117,20 @@ export const fetchPoolsPublicData = async (currentBlock: number): Promise<void> 
 }
 
 export const fetchPoolsStakingLimits = async (): Promise<void> => {
-  const stakingLimits = await fetchPoolsStakingLimits()
-  setPoolsPublicData(stakingLimits as unknown as Pool[])
+  // A pool's limit does not change, so pools that already have one are not asked again.
+  const poolsWithStakingLimit = usePoolsStore
+    .getState()
+    .data.filter(({ stakingLimit }) => stakingLimit !== null && stakingLimit !== undefined)
+    .map((pool) => pool.sousId)
+
+  const stakingLimits = await fetchStakingLimits(poolsWithStakingLimit)
+
+  // Pools the fetch skips (finished, BNB) get zero, which means "no limit".
+  const stakingLimitData = poolsConfig
+    .filter((pool) => !poolsWithStakingLimit.includes(pool.sousId))
+    .map((pool) => ({ sousId: pool.sousId, stakingLimit: stakingLimits[pool.sousId] ?? BIG_ZERO }))
+
+  setPoolsPublicData(stakingLimitData as Pool[])
 }
 
 export const fetchPoolsUserData = async (account: string): Promise<void> => {

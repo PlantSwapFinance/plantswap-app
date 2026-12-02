@@ -7,10 +7,8 @@ import orderBy from 'lodash/orderBy'
 import partition from 'lodash/partition'
 import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
-import use3DCapability, { LITE_VIEWPORT_WIDTH } from 'hooks/use3DCapability'
-import useMinWidth from 'hooks/useMinWidth'
 import { useFetchPubliVerticalGardensData, useVerticalGardens } from 'state/verticalGardens/hooks'
-import { usePollFarmsData } from 'state/farms/hooks'
+import { usePollFarmsData, usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
 import FlexLayout from 'components/Layout/Flex'
 import Page from 'components/Layout/Page'
@@ -24,7 +22,11 @@ import PoolTabButtons from './components/VerticalGardenTabButtons'
 import VerticalGardensTable from './components/VerticalGardensTable/VerticalGardensTable'
 import { ViewMode } from './components/ToggleView/ToggleView'
 import ManageVerticalGardensModal from './components/ManageVerticalGardensModal'
-import FarmView from './components/FarmView/FarmView'
+import FarmView from 'components/FarmView/FarmView'
+import useFarmViewAvailable from 'components/FarmView/useFarmViewAvailable'
+import { formatAmount, formatUsd, getFarmStats } from 'components/FarmView/helpers'
+import { getVerticalGardenAprs } from './helpers'
+import { getTotalStakedUsd, toFarmViewItem } from './farmViewItems'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
 import useMasterGardenerOwner from '../../hooks/useMasterGardenerOwner'
 // import { getAprData, getPlantVaultEarnings } from './helpers'
@@ -88,10 +90,9 @@ const Pools: React.FC = () => {
   const loadMoreRef = useRef<HTMLDivElement>(null)
   const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_pool_view' })
   const [searchQuery, setSearchQuery] = useState('')
-  const capability3D = use3DCapability()
-  // Below the `md` breakpoint the tower labels would be too dense to read or tap.
-  const isWideEnoughForFarmView = useMinWidth(LITE_VIEWPORT_WIDTH)
-  const [farmViewFailed, setFarmViewFailed] = useState(false)
+  const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
+  const plantPrice = usePricePlantBusd()
+  const cakePrice = usePriceCakeBusd()
   const [sortOption, setSortOption] = useState('hot')
   const chosenPoolsLength = useRef(0)
   const { isOwner: isMasterGardenerOwner } = useMasterGardenerOwner()
@@ -212,16 +213,43 @@ const Pools: React.FC = () => {
     <VerticalGardensTable verticalGardens={chosenPools} account={account} userDataLoaded={userDataLoaded} />
   )
 
-  // The farm view needs 3D and room for its labels. Where it cannot be
-  // offered, a stored "Farm" preference shows the cards instead.
-  const farmViewAvailable = capability3D !== 'off' && isWideEnoughForFarmView && !farmViewFailed
+  // Where the farm view cannot be offered, a stored "Farm" preference shows the cards instead.
   const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
 
   let layout = tableLayout
   if (activeViewMode === ViewMode.CARD) {
     layout = cardLayout
   } else if (activeViewMode === ViewMode.FARM) {
-    layout = <FarmView verticalGardens={chosenPools} account={account} onUnavailable={() => setFarmViewFailed(true)} />
+    const aprs = chosenPools.map((verticalGarden) => getVerticalGardenAprs(verticalGarden, plantPrice, cakePrice))
+    const highestApr = chosenPools.reduce(
+      (highest, verticalGarden, i) =>
+        verticalGarden.isFinished
+          ? highest
+          : Math.max(highest, aprs[i].rewardTokenApr.plus(aprs[i].plantTokenApr).toNumber()),
+      0,
+    )
+    layout = (
+      <FarmView
+        items={chosenPools.map((verticalGarden, i) => toFarmViewItem(verticalGarden, aprs[i], t))}
+        stats={getFarmStats(
+          [
+            { label: t('PLANT price'), value: plantPrice.toNumber(), format: (value) => formatUsd(value, 4) },
+            {
+              label: t('Total value staked'),
+              value: chosenPools.reduce((sum, verticalGarden) => sum + getTotalStakedUsd(verticalGarden), 0),
+              format: (value) => formatUsd(value),
+            },
+            { label: t('Highest APR'), value: highestApr, format: (value) => `${formatAmount(value)}%` },
+          ],
+          { label: 'PlantSwap', value: t('Vertical Gardens') },
+        )}
+        renderPanel={(id) => {
+          const verticalGarden = chosenPools.find((candidate) => candidate.vgId === id)
+          return verticalGarden ? <PoolCard verticalGarden={verticalGarden} account={account} /> : null
+        }}
+        onUnavailable={markFarmViewUnavailable}
+      />
+    )
   }
 
   return (

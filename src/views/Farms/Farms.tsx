@@ -21,6 +21,8 @@ import SearchInput from 'components/SearchInput'
 import Select, { OptionProps } from 'components/Select/Select'
 import Loading from 'components/Loading'
 import ToggleView, { ViewMode } from 'components/ToggleView'
+import FarmView from 'components/FarmView/FarmView'
+import useFarmViewAvailable from 'components/FarmView/useFarmViewAvailable'
 import PoolTabButtons from 'components/PoolTabButtons'
 import FarmCard, { FarmWithStakedValue } from './components/FarmCard/FarmCard'
 import Table from './components/FarmTable/FarmTable'
@@ -29,6 +31,7 @@ import { DesktopColumnSchema } from './components/types'
 import AddFarmsModal from './components/ManageFarmsModal'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
 import useMasterGardenerOwner from '../../hooks/useMasterGardenerOwner'
+import { getFarmViewStats, toFarmViewItem } from './farmViewItems'
 
 export interface FarmsProps {
   tokenMode?: boolean
@@ -128,6 +131,9 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
   const [query, setQuery] = useState('')
   const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_farm_view' })
   const { account } = useActiveWeb3React()
+  const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
+  // Where the farm view cannot be offered, a stored "Farm" preference shows the cards instead.
+  const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
   const [sortOption, setSortOption] = useState('hot')
   const chosenFarmsLength = useRef(0)
   const { tokenMode } = farmsProps
@@ -323,7 +329,31 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
   })
 
   const renderContent = (): JSX.Element => {
-    if (viewMode === ViewMode.TABLE && rowData.length) {
+    if (activeViewMode === ViewMode.FARM) {
+      return (
+        <FarmView
+          items={chosenFarmsMemoized.map((farm) =>
+            toFarmViewItem(farm, getDisplayApr(farm.apr, farm.lpRewardsApr), isActive, t),
+          )}
+          stats={getFarmViewStats(chosenFarmsMemoized, plantPrice, isActive, t('Farms'), t)}
+          renderPanel={(pid) => {
+            const farm = chosenFarmsMemoized.find((candidate) => candidate.pid === pid)
+            return farm ? (
+              <FarmCard
+                farm={farm}
+                displayApr={getDisplayApr(farm.apr, farm.lpRewardsApr)}
+                plantPrice={plantPrice}
+                account={account}
+                removed={!isActive}
+              />
+            ) : null
+          }}
+          onUnavailable={markFarmViewUnavailable}
+        />
+      )
+    }
+
+    if (activeViewMode === ViewMode.TABLE && rowData.length) {
       const columnSchema = DesktopColumnSchema
 
       const columns = columnSchema.map((column) => ({
@@ -430,7 +460,12 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
       <Page>
         <ControlContainer>
           <ViewControls>
-            <ToggleView id="clickFarm" viewMode={viewMode} onToggle={(mode: ViewMode) => setViewMode(mode)} />
+            <ToggleView
+              id="clickFarm"
+              viewMode={activeViewMode}
+              onToggle={(mode: ViewMode) => setViewMode(mode)}
+              showFarm={farmViewAvailable}
+            />
             <ToggleWrapper>
               <Toggle checked={stakedOnly} onChange={() => setStakedOnly(!stakedOnly)} scale="sm" />
               <Text> {t('Staked only')}</Text>

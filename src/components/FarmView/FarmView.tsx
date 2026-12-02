@@ -4,13 +4,8 @@ import { CloseIcon, IconButton, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { Scene3DBoundary } from 'components/Scene3D'
 import Loading from 'components/Loading'
-import { VerticalGarden } from 'state/types'
-import { usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
-import { getVerticalGardenAprs } from '../../helpers'
-import VerticalGardenCard from '../VerticalGardenCard'
 import TowerLabel from './TowerLabel'
-import { getTotalStakedUsd, toFarmTower } from './towerData'
-import { FarmStat, FarmTower } from './types'
+import { FarmStat, FarmTower, FarmViewItem } from './types'
 
 // three.js and the scene load only once the farm view is opened.
 const FarmScene = lazy(() => import('./FarmScene'))
@@ -94,65 +89,43 @@ const VisuallyHidden = styled.p`
   white-space: nowrap;
 `
 
-const formatUsd = (value: number, maximumFractionDigits: number) =>
-  `$${value.toLocaleString(undefined, { maximumFractionDigits })}`
-
 export interface FarmViewProps {
-  /** The gardens the card and table views would show, already filtered and sorted. */
-  verticalGardens: VerticalGarden[]
-  account: string
+  /** What the card and table views would show, already filtered and sorted. One tower each. */
+  items: FarmViewItem[]
+  /** Numbers for the billboard. */
+  stats: FarmStat[]
+  /** The stake UI of the selected item, usually the card the card view shows for it. */
+  renderPanel: (id: number) => React.ReactNode
   /** Called when the 3D scene cannot run after all, so the page can show another view. */
   onUnavailable: () => void
 }
 
 /**
- * The "Farm" view of the Vertical Gardens page: every garden is a tower on a
- * small 3D farm. This file holds everything that is not three.js (labels,
- * selection, the stake panel), so the page can import it without pulling
- * three.js into its chunk.
+ * The "Farm" view of an earn page: every farm, garden or vertical garden is
+ * a tower on a small 3D farm. This file holds everything that is not three.js
+ * (labels, selection, the stake panel), so a page can import it without
+ * pulling three.js into its chunk.
  */
-const FarmView: React.FC<FarmViewProps> = ({ verticalGardens, account, onUnavailable }) => {
+const FarmView: React.FC<FarmViewProps> = ({ items, stats: givenStats, renderPanel, onUnavailable }) => {
   const { t } = useTranslation()
-  const plantPrice = usePricePlantBusd()
-  const cakePrice = usePriceCakeBusd()
   const [hoveredId, setHoveredId] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const labelElements = useRef(new Map<number, HTMLElement>())
   const closeButton = useRef<HTMLButtonElement>(null)
 
-  // The page builds a new array on every render. The scene only needs to
-  // hear about it when something it draws has changed.
-  const towersSignature = JSON.stringify(verticalGardens.map(toFarmTower))
+  // Pages build new arrays on every render. The scene only needs to hear
+  // about it when something it draws has changed.
+  const towersSignature = JSON.stringify(items.map((item) => item.tower))
   const towers = useMemo<FarmTower[]>(() => JSON.parse(towersSignature), [towersSignature])
+  const statsSignature = JSON.stringify(givenStats)
+  const stats = useMemo<FarmStat[]>(() => JSON.parse(statsSignature), [statsSignature])
 
-  const aprs = verticalGardens.map((verticalGarden) => getVerticalGardenAprs(verticalGarden, plantPrice, cakePrice))
+  const hasSelection = selectedId !== null && items.some((item) => item.id === selectedId)
 
-  const plantPriceNumber = plantPrice.toNumber()
-  const totalStakedUsd = verticalGardens.reduce((sum, verticalGarden) => sum + getTotalStakedUsd(verticalGarden), 0)
-  const highestApr = verticalGardens.reduce((highest, verticalGarden, i) => {
-    if (verticalGarden.isFinished) return highest
-    return Math.max(highest, aprs[i].rewardTokenApr.plus(aprs[i].plantTokenApr).toNumber())
-  }, 0)
-
-  const statsSignature = JSON.stringify(
-    [
-      plantPriceNumber > 0 && { label: t('PLANT price'), value: formatUsd(plantPriceNumber, 4) },
-      totalStakedUsd > 0 && { label: t('Total value staked'), value: formatUsd(totalStakedUsd, 0) },
-      highestApr > 0 && Number.isFinite(highestApr) && { label: t('Highest APR'), value: `${highestApr.toFixed(2)}%` },
-    ].filter(Boolean),
-  )
-  const stats = useMemo<FarmStat[]>(() => {
-    const available: FarmStat[] = JSON.parse(statsSignature)
-    return available.length > 0 ? available : [{ label: 'PlantSwap', value: t('Vertical Gardens') }]
-  }, [statsSignature, t])
-
-  const selectedGarden =
-    selectedId === null ? undefined : verticalGardens.find((verticalGarden) => verticalGarden.vgId === selectedId)
-
-  // The selected garden can leave the list (search, "staked only", live/finished).
+  // The selected item can leave the list (search, "staked only", live/finished).
   useEffect(() => {
-    if (selectedId !== null && !selectedGarden) setSelectedId(null)
-  }, [selectedId, selectedGarden])
+    if (selectedId !== null && !hasSelection) setSelectedId(null)
+  }, [selectedId, hasSelection])
 
   useEffect(() => {
     if (selectedId !== null) closeButton.current?.focus()
@@ -187,23 +160,21 @@ const FarmView: React.FC<FarmViewProps> = ({ verticalGardens, account, onUnavail
           onHover={setHoveredId}
           onSelect={setSelectedId}
           labelElements={labelElements}
-          panelWidth={selectedGarden ? PANEL_WIDTH : 0}
+          panelWidth={hasSelection ? PANEL_WIDTH : 0}
         />
       </Scene3DBoundary>
 
       <VisuallyHidden>{stats.map((stat) => `${stat.label}: ${stat.value}`).join('. ')}</VisuallyHidden>
 
       <LabelLayer>
-        {verticalGardens.map((verticalGarden, i) => {
-          const id = verticalGarden.vgId
+        {items.map((item) => {
+          const { id } = item
           return (
             <TowerLabel
               key={id}
-              verticalGarden={verticalGarden}
-              rewardTokenApr={aprs[i].rewardTokenApr}
-              plantTokenApr={aprs[i].plantTokenApr}
+              item={item}
               expanded={hoveredId === id}
-              compact={verticalGardens.length >= COMPACT_LABELS_FROM}
+              compact={items.length >= COMPACT_LABELS_FROM}
               selected={selectedId === id}
               onSelect={() => setSelectedId(id)}
               onHoverChange={(hovered) => setHoveredId((current) => (hovered ? id : current === id ? null : current))}
@@ -217,17 +188,17 @@ const FarmView: React.FC<FarmViewProps> = ({ verticalGardens, account, onUnavail
       </LabelLayer>
 
       <Hint fontSize="12px" color="textSubtle">
-        {t('Drag to turn the farm. Select a garden to stake.')}
+        {t('Drag to turn the farm. Select a tower to stake.')}
       </Hint>
 
-      {selectedGarden && (
-        <Panel aria-label={t('Garden details')}>
+      {hasSelection && selectedId !== null && (
+        <Panel aria-label={t('Details')}>
           <PanelHeader>
             <IconButton ref={closeButton} variant="text" scale="sm" aria-label={t('Close')} onClick={closePanel}>
               <CloseIcon color="text" />
             </IconButton>
           </PanelHeader>
-          <VerticalGardenCard verticalGarden={selectedGarden} account={account} />
+          {renderPanel(selectedId)}
         </Panel>
       )}
     </Stage>

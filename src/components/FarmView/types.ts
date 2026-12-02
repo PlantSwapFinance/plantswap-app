@@ -10,13 +10,14 @@ export interface FarmToken {
 export type FarmTowerSize = 0 | 1 | 2
 
 /**
- * Everything the 3D scene knows about one garden. Kept free of BigNumber and
+ * Everything the 3D scene knows about one tower. Kept free of BigNumber and
  * of three.js so it can be built outside the lazy scene chunk and compared
  * cheaply.
  */
 export interface FarmTower {
   id: number
-  stakingToken: FarmToken
+  /** One token for a single-token stake, two for a liquidity pair. */
+  stakingTokens: FarmToken[]
   rewardTokens: FarmToken[]
   isFinished: boolean
   /** The connected wallet has a stake here. */
@@ -30,4 +31,23 @@ export interface FarmTower {
 export interface FarmStat {
   label: string
   value: string
+}
+
+/**
+ * One tower and the text of its label. Pages map their own data (farms,
+ * gardens, vertical gardens) to this, so the farm view knows none of them.
+ */
+export interface FarmViewItem {
+  id: number
+  tower: FarmTower
+  /** First line of the label, e.g. the pair. */
+  title: string
+  /** Second line, e.g. the APR. */
+  subtitle: string
+  /** The single line shown when the farm is too crowded for full labels. */
+  compactText: string
+  /** The wallet's stake, when it has one. */
+  stakeText?: string
+  /** Extra rows shown while the label is hovered or focused. */
+  details: { label: string; value: string }[]
 }

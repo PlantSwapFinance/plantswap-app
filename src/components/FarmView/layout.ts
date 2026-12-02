@@ -1,4 +1,4 @@
-import { FarmTower, FarmTowerSize } from './types'
+import { FarmToken, FarmTower, FarmTowerSize } from './types'
 
 /** Distance between two plot centres, in world units. A tower is 2 units wide. */
 export const PLOT_SPACING = 4.6
@@ -97,7 +97,7 @@ export const TOWER = {
 export type CoinMotion = 'fixed' | 'spin' | 'bob'
 
 export interface CoinSlot {
-  token: FarmTower['stakingToken']
+  token: FarmToken
   /** Position in tower-local space. */
   x: number
   y: number
@@ -115,18 +115,21 @@ const QUARTER_TURNS = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2)
 
 /**
  * Coins of one tower:
- * - four coins of the staked token on the faces of the lower box
+ * - four coins of the staked token (alternating both tokens of a pair) on the faces of the lower box
  * - four coins of the reward tokens on the faces of the upper box
  * - coins of the staked token spinning on the lower deck, more of them the more is staked
  * - coins of the reward tokens bobbing above the tower while the user has rewards to harvest
  */
 export const getCoinSlots = (tower: FarmTower): CoinSlot[] => {
   const slots: CoinSlot[] = []
-  const rewards = tower.rewardTokens.length > 0 ? tower.rewardTokens : [tower.stakingToken]
+  // What is staked is not always a token (NFTs): the tower then wears its reward all over.
+  const staked = tower.stakingTokens.length > 0 ? tower.stakingTokens : tower.rewardTokens
+  const rewards = tower.rewardTokens.length > 0 ? tower.rewardTokens : staked
+  if (staked.length === 0) return slots
 
-  QUARTER_TURNS.forEach((angle) => {
+  QUARTER_TURNS.forEach((angle, i) => {
     slots.push({
-      token: tower.stakingToken,
+      token: staked[i % staked.length],
       x: Math.sin(angle) * 1.06,
       y: TOWER.bottom.y,
       z: Math.cos(angle) * 1.06,
@@ -155,7 +158,7 @@ export const getCoinSlots = (tower: FarmTower): CoinSlot[] => {
     // Start on a diagonal so the first coins stand on the corners of the deck.
     const angle = Math.PI / 4 + (i * Math.PI * 2) / floating
     slots.push({
-      token: tower.stakingToken,
+      token: staked[i % staked.length],
       x: Math.sin(angle) * 0.86,
       y: 1.3,
       z: Math.cos(angle) * 0.86,

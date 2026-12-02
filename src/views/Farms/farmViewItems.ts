@@ -1,8 +1,7 @@
 import BigNumber from 'bignumber.js'
 import tokens from 'config/constants/tokens'
 import { ContextApi } from 'contexts/Localization/types'
-import { getBalanceNumber } from 'utils/formatBalance'
-import { formatAmount, formatUsd, getFarmStats, isPositive, toFarmToken } from 'components/FarmView/helpers'
+import { formatAmount, formatUsd, getFarmStats, isPositive, toAmount, toFarmToken } from 'components/FarmView/helpers'
 import { getTowerSize } from 'components/FarmView/layout'
 import { FarmStat, FarmViewItem } from 'components/FarmView/types'
 import { FarmWithStakedValue } from './components/FarmCard/FarmCard'
@@ -26,8 +25,8 @@ export const toFarmViewItem = (
   const { pid, token, quoteToken, isTokenOnly, multiplier, liquidity, userData } = farm
   const label = getLpLabel(farm)
   const liquidityUsd = liquidity ? new BigNumber(liquidity).toNumber() : 0
-  const stakedBalance = getBalanceNumber(userData?.stakedBalance)
-  const earnings = getBalanceNumber(userData?.earnings)
+  const stakedBalance = toAmount(userData?.stakedBalance)
+  const earnings = toAmount(userData?.earnings)
 
   let subtitle = t('Finished')
   let compactText = `${label} · ${t('Finished')}`

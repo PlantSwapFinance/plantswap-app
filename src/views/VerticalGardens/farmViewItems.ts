@@ -1,8 +1,7 @@
 import BigNumber from 'bignumber.js'
 import { ContextApi } from 'contexts/Localization/types'
 import { VerticalGarden } from 'state/types'
-import { getBalanceNumber } from 'utils/formatBalance'
-import { formatAmount, isPositive, toFarmToken } from 'components/FarmView/helpers'
+import { formatAmount, isPositive, toAmount, toFarmToken } from 'components/FarmView/helpers'
 import { getTowerSize } from 'components/FarmView/layout'
 import { FarmViewItem } from 'components/FarmView/types'
 import { VerticalGardenAprs } from './helpers'
@@ -12,8 +11,7 @@ export const earnsPlant = (verticalGarden: VerticalGarden): boolean =>
   (verticalGarden.verticalGardenMasterGardenerAllocPt ?? 0) > 0
 
 export const getTotalStakedUsd = (verticalGarden: VerticalGarden): number =>
-  getBalanceNumber(verticalGarden.totalStaked, verticalGarden.stakingToken.decimals) *
-  (verticalGarden.stakingTokenPrice ?? 0)
+  toAmount(verticalGarden.totalStaked, verticalGarden.stakingToken.decimals) * (verticalGarden.stakingTokenPrice ?? 0)
 
 const formatPercent = (value: BigNumber, maximumFractionDigits = 2) =>
   `${formatAmount(value.toNumber(), maximumFractionDigits)}%`
@@ -42,9 +40,9 @@ export const toFarmViewItem = (
   const earnSymbols = withPlant
     ? `🌱${verticalEarningToken.symbol} + ${stakingRewardToken.symbol}`
     : stakingRewardToken.symbol
-  const stakedBalance = getBalanceNumber(userData?.stakedBalance, stakingToken.decimals)
-  const pendingReward = getBalanceNumber(userData?.pendingReward, stakingRewardToken.decimals)
-  const pendingPlantReward = getBalanceNumber(userData?.pendingPlantReward, verticalEarningToken.decimals)
+  const stakedBalance = toAmount(userData?.stakedBalance, stakingToken.decimals)
+  const pendingReward = toAmount(userData?.pendingReward, stakingRewardToken.decimals)
+  const pendingPlantReward = toAmount(userData?.pendingPlantReward, verticalEarningToken.decimals)
 
   let aprText = t('Finished')
   if (!isFinished) {
@@ -61,7 +59,7 @@ export const toFarmViewItem = (
   }
   details.push({
     label: t('Total staked'),
-    value: `${formatAmount(getBalanceNumber(totalStaked, stakingToken.decimals), 0)} ${stakingToken.symbol}`,
+    value: `${formatAmount(toAmount(totalStaked, stakingToken.decimals), 0)} ${stakingToken.symbol}`,
   })
   if (depositFee !== undefined) {
     details.push({ label: t('Deposit fee'), value: `${formatAmount(depositFee / 100)}%` })

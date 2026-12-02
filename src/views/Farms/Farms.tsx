@@ -8,6 +8,7 @@ import FlexLayout from 'components/Layout/Flex'
 import Page from 'components/Layout/Page'
 import { useFarms, usePollFarmsData, usePricePlantBusd, usePriceCakeBusd } from 'state/farms/hooks'
 import usePersistState from 'hooks/usePersistState'
+import useViewMode from 'hooks/useViewMode'
 import { Farm } from 'state/types'
 import { useTranslation } from 'contexts/Localization'
 import { getBalanceNumber } from 'utils/formatBalance'
@@ -129,11 +130,13 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
   const plantPrice = usePricePlantBusd()
   const priceCake = usePriceCakeBusd()
   const [query, setQuery] = useState('')
-  const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_farm_view' })
   const { account } = useActiveWeb3React()
   const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
-  // Where the farm view cannot be offered, a stored "Farm" preference shows the cards instead.
-  const activeViewMode = viewMode === ViewMode.FARM && !farmViewAvailable ? ViewMode.CARD : viewMode
+  // The view on show is in the URL (?view=card, list or 3d); a 3D choice shows the cards where 3D is not on offer.
+  const [activeViewMode, setViewMode] = useViewMode({
+    localStorageKey: 'plant_farm_view',
+    farmAvailable: farmViewAvailable,
+  })
   const [sortOption, setSortOption] = useState('hot')
   const chosenFarmsLength = useRef(0)
   const { tokenMode } = farmsProps

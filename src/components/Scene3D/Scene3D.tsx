@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, CanvasProps } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import usePrefersReducedMotion from 'hooks/usePrefersReducedMotion'
@@ -57,9 +57,23 @@ const Scene3D: React.FC<Scene3DProps> = ({ ariaLabel, decorative = false, childr
     frameloop = reducedMotion ? 'demand' : 'always'
   }
 
+  // Leaving a scene is not a failure: three.js drops the GL context of a
+  // canvas that unmounts, which fires the same event as a real loss. So the
+  // event only counts while the scene is mounted. A layout effect, because
+  // its cleanup runs in the commit that unmounts the canvas, before the
+  // browser can deliver the event; a passive effect's would come too late.
+  const mounted = useRef(false)
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const onCreated = useCallback<NonNullable<CanvasProps['onCreated']>>(
     ({ gl }) => {
-      gl.domElement.addEventListener('webglcontextlost', () => fail('WebGL context lost'), { once: true })
+      gl.domElement.addEventListener('webglcontextlost', () => {
+        if (mounted.current) fail('WebGL context lost')
+      })
     },
     [fail],
   )

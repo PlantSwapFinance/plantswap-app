@@ -1,9 +1,12 @@
 import { InjectedConnector } from '@web3-react/injected-connector'
-import { WalletConnectConnector } from '@web3-react/walletconnect-connector'
 // import { BscConnector } from '@binance-chain/bsc-connector'
 import { ConnectorNames } from '@plantswap/uikit'
 import { BrowserProvider } from 'ethers'
 import getNodeUrl from './getRpcUrl'
+import { WalletConnectV2Connector } from './walletConnectV2Connector'
+import { startEip6963Discovery } from './eip6963'
+
+startEip6963Discovery()
 
 const POLLING_INTERVAL = 12000
 const rpcUrl = getNodeUrl()
@@ -11,11 +14,17 @@ const chainId = parseInt(import.meta.env.REACT_APP_CHAIN_ID, 10)
 
 const injected = new InjectedConnector({ supportedChainIds: [chainId] })
 
-const walletconnect = new WalletConnectConnector({
-  rpc: { [chainId]: rpcUrl },
-  bridge: 'https://plantswap.bridge.walletconnect.org/',
-  qrcode: true,
-  pollingInterval: POLLING_INTERVAL,
+// Free project ID from https://cloud.reown.com, set as REACT_APP_WALLETCONNECT_PROJECT_ID
+const walletconnect = new WalletConnectV2Connector({
+  projectId: import.meta.env.REACT_APP_WALLETCONNECT_PROJECT_ID ?? '',
+  chainId,
+  rpcUrl,
+  metadata: {
+    name: 'PlantSwap',
+    description: 'PlantSwap Finance',
+    url: window.location.origin,
+    icons: [`${window.location.origin}/images/favicon.png`],
+  },
 })
 
 // const bscConnector = new BscConnector({ supportedChainIds: [chainId] })

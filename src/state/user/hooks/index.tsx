@@ -12,6 +12,7 @@ import {
   SerializedPair,
   toggleTheme as toggleThemeAction,
   unmuteAudio,
+  updateEffects3D,
   updateUserDeadline,
   updateUserExpertMode,
   updateUserSingleHopOnly,
@@ -56,6 +57,16 @@ export function useThemeManager(): [boolean, () => void] {
   }, [])
 
   return [isDark, toggleTheme]
+}
+
+export function useEffects3DManager(): [boolean, (enabled: boolean) => void] {
+  const effects3D = useUserStore((state) => state.effects3D)
+
+  const setEffects3D = useCallback((enabled: boolean) => {
+    updateEffects3D({ effects3D: enabled })
+  }, [])
+
+  return [effects3D, setEffects3D]
 }
 
 export function useUserSingleHopOnly(): [boolean, (newSingleHopOnly: boolean) => void] {

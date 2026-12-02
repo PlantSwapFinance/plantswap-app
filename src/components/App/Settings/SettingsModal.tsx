@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Button, Input, Text, PlantToggle, Flex, Message, Modal, ModalBody, InjectedModalProps } from '@plantswap/uikit'
 import {
   useAudioModeManager,
+  useEffects3DManager,
   useExpertModeManager,
   useUserTransactionTTL,
   useUserSlippageTolerance,
@@ -23,6 +24,7 @@ const SettingsModal: React.FC<InjectedModalProps> = ({ onDismiss }) => {
   const [expertMode, toggleExpertMode] = useExpertModeManager()
   const [singleHopOnly, setSingleHopOnly] = useUserSingleHopOnly()
   const [audioPlay, toggleSetAudioMode] = useAudioModeManager()
+  const [effects3D, setEffects3D] = useEffects3DManager()
   const { onChangeRecipient } = useSwapActionHandlers()
 
   const { t } = useTranslation()
@@ -125,6 +127,16 @@ const SettingsModal: React.FC<InjectedModalProps> = ({ onDismiss }) => {
               <QuestionHelper text={t('🐰 Turn down your volume a bit before you swap')} ml="4px" />
             </RowFixed>
             <PlantToggle checked={audioPlay} onChange={toggleSetAudioMode} />
+          </Flex>
+          <Flex justifyContent="space-between" alignItems="center" mb="8px">
+            <RowFixed>
+              <Text fontSize="14px">{t('3D effects')}</Text>
+              <QuestionHelper
+                text={t('Shows animated 3D scenes. Turn off to show still images instead and save battery and data.')}
+                ml="4px"
+              />
+            </RowFixed>
+            <PlantToggle id="toggle-3d-effects-button" checked={effects3D} onChange={() => setEffects3D(!effects3D)} />
           </Flex>
         </AutoColumn>
       </ModalBody>

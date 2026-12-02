@@ -11,6 +11,7 @@ export {
   muteAudio,
   unmuteAudio,
   toggleTheme,
+  updateEffects3D,
 } from './store'
 
 export type { SerializedToken, SerializedPair } from './store'

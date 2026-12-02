@@ -4,15 +4,15 @@ import { updateUserBalance, updateUserPendingReward } from 'state/actions'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
 import { VERTICALGARDEN_GAS_LIMIT } from 'config'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { submitAndWait, OnTransactionSubmitted } from 'utils/calls'
+import { callWithEstimateGas, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const options = {
-  gasLimit: VERTICALGARDEN_GAS_LIMIT,
+  fallbackGasLimit: VERTICALGARDEN_GAS_LIMIT,
 }
 
 const harvestCollectiblesFarm = (collectiblesFarmContract, onSubmitted?: OnTransactionSubmitted) =>
-  submitAndWait(collectiblesFarmContract.harvestGarden(options), onSubmitted)
+  submitAndWait(callWithEstimateGas(collectiblesFarmContract, 'harvestGarden', [], options), onSubmitted)
 
 const useCollectiblesFarmHarvest = (cfId) => {
   const dispatch = useAppDispatch()

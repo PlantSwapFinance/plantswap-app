@@ -5,14 +5,14 @@ import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
 import { COLLECTIBLESFARM_GAS_LIMIT } from 'config'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { submitAndWait, OnTransactionSubmitted } from 'utils/calls'
+import { callWithEstimateGas, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const options = {
-  gasLimit: COLLECTIBLESFARM_GAS_LIMIT,
+  fallbackGasLimit: COLLECTIBLESFARM_GAS_LIMIT,
 }
 const nftDeposit = (collectiblesFarmContract, tokenId, onSubmitted?: OnTransactionSubmitted) =>
-  submitAndWait(collectiblesFarmContract.deposit(tokenId, options), onSubmitted)
+  submitAndWait(callWithEstimateGas(collectiblesFarmContract, 'deposit', [tokenId], options), onSubmitted)
 
 const useCollectiblesFarmStake = (cfId) => {
   const dispatch = useAppDispatch()

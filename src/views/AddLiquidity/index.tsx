@@ -19,6 +19,7 @@ import { AppHeader, AppBody } from '../../components/App'
 import { MinimalPositionCard } from '../../components/PositionCard'
 import Row, { RowBetween } from '../../components/Layout/Row'
 import ConnectWalletButton from '../../components/ConnectWalletButton'
+import LowBnbBalanceNotice from '../../components/LowBnbBalanceNotice'
 
 import { ROUTER_ADDRESS } from '../../config/constants'
 import { PairState } from '../../hooks/usePairs'
@@ -33,6 +34,7 @@ import { useIsExpertMode, useUserSlippageTolerance } from '../../state/user/hook
 import { calculateGasMargin, calculateSlippageAmount, getRouterContract } from '../../utils'
 import { maxAmountSpend } from '../../utils/maxAmountSpend'
 import { isUserRejected } from '../../utils/txError'
+import { getErrorReason, trackEvent } from '../../utils/analytics'
 import { wrappedCurrency } from '../../utils/wrappedCurrency'
 import Dots from '../../components/Loader/Dots'
 import ConfirmAddModalBottom from './ConfirmAddModalBottom'
@@ -51,8 +53,8 @@ export default function AddLiquidity() {
 
   const oneCurrencyIsWETH = Boolean(
     chainId &&
-      ((currencyA && currencyEquals(currencyA, WETH9[chainId])) ||
-        (currencyB && currencyEquals(currencyB, WETH9[chainId]))),
+    ((currencyA && currencyEquals(currencyA, WETH9[chainId])) ||
+      (currencyB && currencyEquals(currencyB, WETH9[chainId]))),
   )
 
   const expertMode = useIsExpertMode()
@@ -88,7 +90,7 @@ export default function AddLiquidity() {
   // get formatted amounts
   const formattedAmounts = {
     [independentField]: typedValue,
-    [dependentField]: noLiquidity ? otherTypedValue : parsedAmounts[dependentField]?.toSignificant(6) ?? '',
+    [dependentField]: noLiquidity ? otherTypedValue : (parsedAmounts[dependentField]?.toSignificant(6) ?? ''),
   }
 
   // get the max amounts user can add
@@ -165,6 +167,8 @@ export default function AddLiquidity() {
       value = null
     }
 
+    const pair = `${currencies[Field.CURRENCY_A]?.symbol}/${currencies[Field.CURRENCY_B]?.symbol}`
+    trackEvent('add_liquidity_start', { pair, new_pool: Boolean(noLiquidity) })
     setAttemptingTxn(true)
     await estimate(...args, value !== null ? { value } : {})
       .then((estimatedGasLimit) =>
@@ -181,10 +185,12 @@ export default function AddLiquidity() {
           })
 
           setTxHash(response.hash)
+          trackEvent('add_liquidity_submitted', { pair, new_pool: Boolean(noLiquidity) })
         }),
       )
       .catch((err) => {
         setAttemptingTxn(false)
+        trackEvent('add_liquidity_error', { pair, reason: getErrorReason(err) })
         // we only care if the error is something _other_ than the user rejected the tx
         if (!isUserRejected(err)) {
           console.error(err)
@@ -383,6 +389,7 @@ export default function AddLiquidity() {
               <ConnectWalletButton />
             ) : (
               <AutoColumn gap="md">
+                <LowBnbBalanceNotice />
                 {(approvalA === ApprovalState.NOT_APPROVED ||
                   approvalA === ApprovalState.PENDING ||
                   approvalB === ApprovalState.NOT_APPROVED ||

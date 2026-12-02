@@ -6,11 +6,11 @@ import { useVerticalGarden } from 'hooks/useContract'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useVerticalGardensStore } from 'state/verticalGardens/store'
 import { BIG_TEN } from 'utils/bigNumber'
-import { submitAndWait, OnTransactionSubmitted } from 'utils/calls'
+import { callWithEstimateGas, submitAndWait, OnTransactionSubmitted } from 'utils/calls'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const options = {
-  gasLimit: BigInt(VERTICALGARDEN_GAS_LIMIT),
+  fallbackGasLimit: VERTICALGARDEN_GAS_LIMIT,
 }
 const verticalDeposit = async (
   verticalGardenContract,
@@ -20,8 +20,10 @@ const verticalDeposit = async (
 ) => {
   // ethers v6 tx.wait() throws if the transaction reverts
   return submitAndWait(
-    verticalGardenContract.deposit(
-      new BigNumber(amount).times(BIG_TEN.pow(decimals)).integerValue(BigNumber.ROUND_DOWN).toFixed(),
+    callWithEstimateGas(
+      verticalGardenContract,
+      'deposit',
+      [new BigNumber(amount).times(BIG_TEN.pow(decimals)).integerValue(BigNumber.ROUND_DOWN).toFixed()],
       options,
     ),
     onSubmitted,

@@ -1,9 +1,10 @@
 import BigNumber from 'bignumber.js'
 import type { TransactionResponse } from 'ethers'
 import { DEFAULT_GAS_LIMIT, DEFAULT_TOKEN_DECIMAL } from 'config'
+import { callWithEstimateGas } from './estimateGas'
 
 const options = {
-  gasLimit: DEFAULT_GAS_LIMIT,
+  fallbackGasLimit: DEFAULT_GAS_LIMIT,
 }
 
 /**
@@ -29,14 +30,14 @@ export const submitAndWait = async (
 
 export const stakeFarm = async (masterGardenerContract, pid, amount, onSubmitted?: OnTransactionSubmitted) => {
   const value = new BigNumber(amount).times(DEFAULT_TOKEN_DECIMAL).toString()
-  return submitAndWait(masterGardenerContract.deposit(pid, value, options), onSubmitted)
+  return submitAndWait(callWithEstimateGas(masterGardenerContract, 'deposit', [pid, value], options), onSubmitted)
 }
 
 export const unstakeFarm = async (masterGardenerContract, pid, amount, onSubmitted?: OnTransactionSubmitted) => {
   const value = new BigNumber(amount).times(DEFAULT_TOKEN_DECIMAL).toString()
-  return submitAndWait(masterGardenerContract.withdraw(pid, value, options), onSubmitted)
+  return submitAndWait(callWithEstimateGas(masterGardenerContract, 'withdraw', [pid, value], options), onSubmitted)
 }
 
 export const harvestFarm = async (masterGardenerContract, pid, onSubmitted?: OnTransactionSubmitted) => {
-  return submitAndWait(masterGardenerContract.deposit(pid, '0', options), onSubmitted)
+  return submitAndWait(callWithEstimateGas(masterGardenerContract, 'deposit', [pid, '0'], options), onSubmitted)
 }

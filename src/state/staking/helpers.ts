@@ -27,8 +27,10 @@ export const transformPool = (pool: Pool): Pool => {
   return {
     ...rest,
     userData: transformUserData(userData),
-    totalStaked: new BigNumber(totalStaked),
-    stakingLimit: new BigNumber(stakingLimit),
+    // Both are missing until the pool's public data has been fetched, and
+    // BigNumber throws on undefined, which took the whole Pools page down.
+    totalStaked: new BigNumber(totalStaked ?? 0),
+    stakingLimit: new BigNumber(stakingLimit ?? 0),
   } as Pool
 }
 

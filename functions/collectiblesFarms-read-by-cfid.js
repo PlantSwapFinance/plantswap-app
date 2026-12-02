@@ -1,24 +1,3 @@
-const getPathParams = require('./utils/getPathParams')
-const { getClient, formatRows } = require('./db/neon')
+const { handlers } = require('./db/repo')
 
-exports.handler = async (event, context) => {
-  console.log('Function `collectiblesFarms-read-by-cfid` invoked')
-  const sql = getClient()
-  const cfId = getPathParams(event.path, 1)
-  try {
-    const result = await sql`
-      SELECT id, data FROM collectibles_farms WHERE data->>'cfId' = ${cfId}
-    `
-    const response = formatRows(result)
-    return {
-      statusCode: 200,
-      body: JSON.stringify(response)
-    }
-  } catch (error) {
-    console.log('error', error)
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ error: error.message })
-    }
-  }
-}
+exports.handler = handlers('collectiblesFarms').readBy('cfId')

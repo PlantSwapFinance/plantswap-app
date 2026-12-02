@@ -8,8 +8,8 @@ import {
 } from '@web3-react/injected-connector'
 import {
   UserRejectedRequestError as UserRejectedRequestErrorWalletConnect,
-  WalletConnectConnector,
-} from '@web3-react/walletconnect-connector'
+  WalletConnectV2Connector,
+} from 'utils/walletConnectV2Connector'
 import { ConnectorNames, connectorLocalStorageKey } from '@plantswap/uikit'
 import { connectorsByName } from 'utils/web3React'
 import { setupNetwork } from 'utils/wallet'
@@ -67,9 +67,8 @@ const useAuth = () => {
               error instanceof UserRejectedRequestErrorWalletConnect
             ) {
               trackError('user_rejected')
-              if (connector instanceof WalletConnectConnector) {
-                const walletConnector = connector as WalletConnectConnector
-                walletConnector.walletConnectProvider = null
+              if (connector instanceof WalletConnectV2Connector) {
+                connector.walletConnectProvider = null
               }
               toastError(t('Authorization Error'), t('Please authorize to access your wallet'))
             } else {
@@ -89,11 +88,8 @@ const useAuth = () => {
   const logout = useCallback(() => {
     profileClear()
     deactivate()
-    // This localStorage key is set by @web3-react/walletconnect-connector
-    if (window.localStorage.getItem('walletconnect')) {
-      connectorsByName.walletconnect.close()
-      connectorsByName.walletconnect.walletConnectProvider = null
-    }
+    // Ends the WalletConnect v2 session (no-op when none was started)
+    connectorsByName.walletconnect.close()
   }, [deactivate])
 
   return { login, logout }

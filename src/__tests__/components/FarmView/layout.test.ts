@@ -4,14 +4,14 @@ import {
   getCoinSlots,
   getFarmLayout,
   getTowerSize,
-} from 'views/VerticalGardens/components/FarmView/layout'
-import { FarmToken, FarmTower } from 'views/VerticalGardens/components/FarmView/types'
+} from 'components/FarmView/layout'
+import { FarmToken, FarmTower } from 'components/FarmView/types'
 
 const token = (symbol: string): FarmToken => ({ key: symbol, symbol, imageUrl: `/${symbol}.svg` })
 
 const tower = (overrides: Partial<FarmTower> = {}): FarmTower => ({
   id: 1,
-  stakingToken: token('CAKE'),
+  stakingTokens: [token('CAKE')],
   rewardTokens: [token('PLANT'), token('CAKE')],
   isFinished: false,
   isStaked: false,
@@ -81,6 +81,14 @@ describe('getCoinSlots', () => {
     expect(fixed).toHaveLength(8)
     expect(fixed.slice(0, 4).map((slot) => slot.token.symbol)).toEqual(['CAKE', 'CAKE', 'CAKE', 'CAKE'])
     expect(fixed.slice(4).map((slot) => slot.token.symbol)).toEqual(['PLANT', 'CAKE', 'PLANT', 'CAKE'])
+  })
+
+  it('alternates the two tokens of a liquidity pair around the lower tier', () => {
+    const fixed = getCoinSlots(tower({ stakingTokens: [token('PLANT'), token('BNB')] })).filter(
+      (slot) => slot.motion === 'fixed',
+    )
+
+    expect(fixed.slice(0, 4).map((slot) => slot.token.symbol)).toEqual(['PLANT', 'BNB', 'PLANT', 'BNB'])
   })
 
   it('floats more coins on larger towers', () => {

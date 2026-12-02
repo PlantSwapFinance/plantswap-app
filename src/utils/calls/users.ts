@@ -184,7 +184,7 @@ const readUsersType = (refId) => {
 }
 
 const readUsersTypesByUsersTypeId = (userId) => {
-  return fetch(`/.netlify/functions/usersTypes-read-by-userId/${userId}`).then((response) => {
+  return fetch(`/.netlify/functions/usersTypes-read-by-usersTypeId/${userId}`).then((response) => {
     return response.json()
   })
 }

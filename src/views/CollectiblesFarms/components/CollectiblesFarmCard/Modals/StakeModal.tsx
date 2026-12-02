@@ -6,6 +6,8 @@ import { useTranslation } from 'contexts/Localization'
 import Nfts from 'config/constants/nfts'
 import useTheme from 'hooks/useTheme'
 import useToast from 'hooks/useToast'
+import { useTransactionAdder } from 'state/transactions/hooks'
+import { submitAndWait } from 'utils/calls'
 import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
 import collectiblesFarmsBagsApi from 'utils/calls/collectiblesFarmsBags'
 import { useGetCollectibles } from 'state/hooks'
@@ -54,6 +56,7 @@ const StakeModal: React.FC<StakeModalProps> = ({ collectiblesFarm, isRemovingSta
   const { onUnstake } = useUnstakeCollectiblesFarm(cfId)
   const plantswapGardenersContract = usePlantswapGardeners()
   const { toastSuccess, toastError } = useToast()
+  const addTransaction = useTransactionAdder()
   const [pendingTx, setPendingTx] = useState(false)
   // eslint-disable-next-line
   const [stakeAmount, setStakeAmount] = useState('')
@@ -87,14 +90,18 @@ const StakeModal: React.FC<StakeModalProps> = ({ collectiblesFarm, isRemovingSta
       setStakedTokenCreated(true)
     }
 
-    const tx = await plantswapGardenersContract.approve(getAddress(collectiblesFarmingPoolContract), selectedNftTokenId)
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      setIsApproving(false)
+    try {
+      // ethers v6 tx.wait() throws if the transaction reverts, so resolving means it succeeded
+      await submitAndWait(
+        plantswapGardenersContract.approve(getAddress(collectiblesFarmingPoolContract), selectedNftTokenId),
+        (tx) => addTransaction(tx, { summary: 'Approve collectible for farm' }),
+      )
       setIsApproved(true)
-    } else {
+    } catch (e) {
+      console.error(e)
       toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+    } finally {
       setIsApproving(false)
     }
   }

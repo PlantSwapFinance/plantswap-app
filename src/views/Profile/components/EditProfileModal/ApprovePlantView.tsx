@@ -3,6 +3,8 @@ import { AutoRenewIcon, Button, Flex, InjectedModalProps, Text } from '@plantswa
 import { useTranslation } from 'contexts/Localization'
 import { usePlant } from 'hooks/useContract'
 import useToast from 'hooks/useToast'
+import { useTransactionAdder } from 'state/transactions/hooks'
+import { submitAndWait } from 'utils/calls'
 import { useProfile } from 'state/profile/hooks'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
 import { getFullDisplayBalance } from 'utils/formatBalance'
@@ -20,15 +22,19 @@ const ApprovePlantPage: React.FC<ApprovePlantPageProps> = ({ goToChange, onDismi
   const { numberPlantToUpdate, numberPlantToReactivate } = useGetProfileCosts()
   const plantContract = usePlant()
   const { toastError } = useToast()
+  const addTransaction = useTransactionAdder()
   const cost = profile.isActive ? numberPlantToUpdate : numberPlantToReactivate
 
   const handleApprove = async () => {
-    const tx = await plantContract.approve(getPlantProfileAddress(), cost.times(2).toJSON())
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
+    try {
+      // ethers v6 tx.wait() throws if the transaction reverts, so resolving means it succeeded
+      await submitAndWait(plantContract.approve(getPlantProfileAddress(), cost.times(2).toJSON()), (tx) =>
+        addTransaction(tx, { summary: 'Enable PLANT for profile' }),
+      )
       goToChange()
-    } else {
+    } catch (e) {
+      console.error(e)
       toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
       setIsApproving(false)
     }

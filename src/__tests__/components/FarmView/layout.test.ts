@@ -91,6 +91,13 @@ describe('getCoinSlots', () => {
     expect(fixed.slice(0, 4).map((slot) => slot.token.symbol)).toEqual(['PLANT', 'BNB', 'PLANT', 'BNB'])
   })
 
+  it('wears the reward token all over when what is staked has no coin', () => {
+    const slots = getCoinSlots(tower({ stakingTokens: [], rewardTokens: [token('PLANT')] }))
+
+    expect(slots.length).toBeGreaterThan(0)
+    expect(slots.every((slot) => slot.token.symbol === 'PLANT')).toBe(true)
+  })
+
   it('floats more coins on larger towers', () => {
     const small = count(getCoinSlots(tower({ size: 0 })), 'spin')
     const medium = count(getCoinSlots(tower({ size: 1 })), 'spin')

@@ -122,7 +122,8 @@ const QUARTER_TURNS = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2)
  */
 export const getCoinSlots = (tower: FarmTower): CoinSlot[] => {
   const slots: CoinSlot[] = []
-  const staked = tower.stakingTokens
+  // What is staked is not always a token (NFTs): the tower then wears its reward all over.
+  const staked = tower.stakingTokens.length > 0 ? tower.stakingTokens : tower.rewardTokens
   const rewards = tower.rewardTokens.length > 0 ? tower.rewardTokens : staked
   if (staked.length === 0) return slots
 

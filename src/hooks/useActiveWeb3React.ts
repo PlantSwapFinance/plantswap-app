@@ -40,18 +40,27 @@ const useActiveWeb3React = () => {
     }
   }, [context.library])
 
+  // `context` is a new object after every wallet state change, while its
+  // `activate` and `deactivate` are stable. Depending on the whole object made
+  // `activate` change on every update, which made `login` change, which made
+  // `useEagerConnect` log in again: an endless reconnect loop that re-rendered
+  // the whole app for as long as a wallet was connected.
+  const { activate: contextActivate, deactivate: contextDeactivate } = context
+  const connectorRef = useRef(context.connector)
+  connectorRef.current = context.connector
+
   const activate = useCallback(
     async (connector?: Connector, callback?: (error: Error) => void) => {
-      const target = connector ?? context.connector
+      const target = connector ?? connectorRef.current
       if (!target) throw new Error('No active connector to activate')
-      await context.activate(target, callback)
+      await contextActivate(target, callback)
     },
-    [context],
+    [contextActivate],
   )
 
   const deactivate = useCallback(() => {
-    void context.deactivate()
-  }, [context])
+    void contextDeactivate()
+  }, [contextDeactivate])
 
   const active = Boolean(context.active)
 

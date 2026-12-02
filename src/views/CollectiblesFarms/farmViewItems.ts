@@ -29,6 +29,7 @@ export const toFarmViewItem = (collectiblesFarm: CollectiblesFarm, t: ContextApi
     id: cfId,
     tower: {
       id: cfId,
+      kind: 'showcase',
       stakingTokens: [],
       rewardTokens: [toFarmToken(stakingRewardToken)],
       isFinished: Boolean(isFinished),

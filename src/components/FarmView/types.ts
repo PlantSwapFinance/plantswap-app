@@ -6,6 +6,13 @@ export interface FarmToken {
   imageUrl: string
 }
 
+/**
+ * What stands on the plot. Each earn page has its own, so the pages do not look alike:
+ * a tower (vertical gardens), a crop field (farms), a raised bed with a tree (gardens),
+ * a basin with a fountain (pools) or a framed card (collectibles farms).
+ */
+export type FarmTowerKind = 'tower' | 'field' | 'bed' | 'pond' | 'showcase'
+
 /** 0 = small, 1 = medium, 2 = large. Decides how many coins float on a tower. */
 export type FarmTowerSize = 0 | 1 | 2
 
@@ -16,6 +23,8 @@ export type FarmTowerSize = 0 | 1 | 2
  */
 export interface FarmTower {
   id: number
+  /** Defaults to the tower. */
+  kind?: FarmTowerKind
   /** One token for a single-token stake, two for a liquidity pair. */
   stakingTokens: FarmToken[]
   rewardTokens: FarmToken[]

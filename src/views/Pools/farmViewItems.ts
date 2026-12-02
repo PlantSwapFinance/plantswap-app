@@ -44,6 +44,7 @@ export const toFarmViewItem = (pool: Pool, t: ContextApi['t']): FarmViewItem => 
     id: sousId,
     tower: {
       id: sousId,
+      kind: 'pond',
       stakingTokens: [toFarmToken(stakingToken)],
       rewardTokens: [toFarmToken(earningToken)],
       isFinished: Boolean(isFinished),

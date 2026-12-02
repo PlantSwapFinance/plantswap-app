@@ -2312,8 +2312,8 @@ __metadata:
   linkType: hard
 
 "@netlify/build@npm:^37.8.0":
-  version: 37.9.0
-  resolution: "@netlify/build@npm:37.9.0"
+  version: 37.8.0
+  resolution: "@netlify/build@npm:37.8.0"
   dependencies:
     "@bugsnag/js": "npm:^9.0.0"
     "@netlify/blobs": "npm:^11.0.3"
@@ -2364,7 +2364,7 @@ __metadata:
       optional: true
   bin:
     netlify-build: bin.js
-  checksum: 10c0/f136709860dc2d98db7a022cf98c1c6befe230564931ab6a4e8e4e835c457554af3439dcc87cef19bec854387aac98026efa0f9db6a0eb4f54c7fb16163034c9
+  checksum: 10c0/f604c28669e7cac69cb03750212efc19078291c75d05516fb25b5053edbfc1fbc86ae51ca8b6b54de5d225e922a64d9055c9bfbca281232985df950a2b0beb63
   languageName: node
   linkType: hard
 

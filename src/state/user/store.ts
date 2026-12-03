@@ -47,6 +47,9 @@ export interface UserState {
   timestamp: number
   audioPlay: boolean
   isDark: boolean
+
+  // whether 3D scenes may render; when false their static fallbacks are shown
+  effects3D: boolean
 }
 
 const currentTimestamp = () => new Date().getTime()
@@ -61,6 +64,7 @@ export const initialState: UserState = {
   timestamp: currentTimestamp(),
   audioPlay: true,
   isDark: false,
+  effects3D: true,
 }
 
 const pairKey = (token0Address: string, token1Address: string) => `${token0Address};${token1Address}`
@@ -166,6 +170,8 @@ export const userReducer = (state: UserState, action: UserAction): UserState => 
       return { ...state, audioPlay: true }
     case 'user/toggleTheme':
       return { ...state, isDark: !state.isDark }
+    case 'user/updateEffects3D':
+      return { ...state, effects3D: action.payload.effects3D }
     default:
       return state
   }
@@ -187,6 +193,7 @@ export type UserAction =
   | { type: 'user/muteAudio' }
   | { type: 'user/unmuteAudio' }
   | { type: 'user/toggleTheme' }
+  | { type: 'user/updateEffects3D'; payload: { effects3D: boolean } }
 
 export const useUserStore = create<UserState>()(
   devtools(
@@ -244,4 +251,7 @@ export const unmuteAudio = (): void => {
 }
 export const toggleTheme = (): void => {
   useUserStore.setState((state) => userReducer(state, { type: 'user/toggleTheme' }), false, 'user/toggleTheme')
+}
+export const updateEffects3D = (payload: { effects3D: boolean }): void => {
+  useUserStore.setState((state) => userReducer(state, { type: 'user/updateEffects3D', payload }), false, 'user/updateEffects3D')
 }

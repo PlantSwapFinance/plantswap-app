@@ -7,8 +7,9 @@ import orderBy from 'lodash/orderBy'
 import partition from 'lodash/partition'
 import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
+import useViewMode from 'hooks/useViewMode'
 import { useFetchPublicPoolsData, usePools } from 'state/pools/hooks'
-import { usePollFarmsData } from 'state/farms/hooks'
+import { usePollFarmsData, usePricePlantBusd } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
 import FlexLayout from 'components/Layout/Flex'
 import Page from 'components/Layout/Page'
@@ -19,6 +20,10 @@ import Select, { OptionProps } from 'components/Select/Select'
 import { Pool } from 'state/types'
 import Loading from 'components/Loading'
 import { ViewMode } from 'components/ToggleView'
+import FarmView from 'components/FarmView/FarmView'
+import useFarmViewAvailable from 'components/FarmView/useFarmViewAvailable'
+import { formatAmount, formatUsd, getFarmStats } from 'components/FarmView/helpers'
+import { getHighestApr, getTotalStakedUsd, toFarmViewItem } from './farmViewItems'
 import PoolCard from './components/PoolCard'
 import PoolTabButtons from './components/PoolTabButtons'
 import HelpButton from './components/HelpButton'
@@ -77,12 +82,18 @@ const Pools: React.FC = () => {
   const location = useLocation()
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
+  const { available: farmViewAvailable, markUnavailable: markFarmViewUnavailable } = useFarmViewAvailable()
+  // The view on show is in the URL (?view=card, list or 3d); a 3D choice shows the cards where 3D is not on offer.
+  const [activeViewMode, setViewMode] = useViewMode({
+    localStorageKey: 'plant_pool_view',
+    farmAvailable: farmViewAvailable,
+  })
+  const plantPrice = usePricePlantBusd()
   const { pools, userDataLoaded } = usePools(account)
   const [stakedOnly, setStakedOnly] = usePersistState(false, { localStorageKey: 'plant_pool_staked' })
   const [numberOfPoolsVisible, setNumberOfPoolsVisible] = useState(NUMBER_OF_POOLS_VISIBLE)
   const [observerIsSet, setObserverIsSet] = useState(false)
   const loadMoreRef = useRef<HTMLDivElement>(null)
-  const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_pool_view' })
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOption, setSortOption] = useState('hot')
   const chosenPoolsLength = useRef(0)
@@ -191,6 +202,38 @@ const Pools: React.FC = () => {
 
   const tableLayout = <PoolsTable pools={chosenPools} account={account} userDataLoaded={userDataLoaded} />
 
+  let layout = tableLayout
+  if (activeViewMode === ViewMode.CARD) {
+    layout = cardLayout
+  } else if (activeViewMode === ViewMode.FARM) {
+    layout = (
+      <FarmView
+        items={chosenPools.map((pool: Pool) => toFarmViewItem(pool, t))}
+        stats={getFarmStats(
+          [
+            { label: t('PLANT price'), value: plantPrice.toNumber(), format: (value) => formatUsd(value, 4) },
+            {
+              label: t('Total value staked'),
+              value: chosenPools.reduce((sum: number, pool: Pool) => sum + getTotalStakedUsd(pool), 0),
+              format: (value) => formatUsd(value),
+            },
+            {
+              label: t('Highest APR'),
+              value: getHighestApr(chosenPools),
+              format: (value) => `${formatAmount(value)}%`,
+            },
+          ],
+          { label: 'PlantSwap', value: t('Syrup Pools') },
+        )}
+        renderPanel={(id) => {
+          const pool = chosenPools.find((candidate: Pool) => candidate.sousId === id)
+          return pool ? <PoolCard pool={pool} account={account} /> : null
+        }}
+        onUnavailable={markFarmViewUnavailable}
+      />
+    )
+  }
+
   return (
     <>
       <PageHeader>
@@ -217,8 +260,9 @@ const Pools: React.FC = () => {
             stakedOnly={stakedOnly}
             setStakedOnly={setStakedOnly}
             hasStakeInFinishedPools={hasStakeInFinishedPools}
-            viewMode={viewMode}
+            viewMode={activeViewMode}
             setViewMode={setViewMode}
+            showFarmView={farmViewAvailable}
           />
           <FilterContainer>
             <LabelWrapper>
@@ -268,7 +312,7 @@ const Pools: React.FC = () => {
             <Loading />
           </Flex>
         )}
-        {viewMode === ViewMode.CARD ? cardLayout : tableLayout}
+        {layout}
         <div ref={loadMoreRef} />
         <EndPage />
       </Page>

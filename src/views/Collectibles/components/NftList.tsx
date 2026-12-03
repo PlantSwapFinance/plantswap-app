@@ -5,6 +5,7 @@ import styled from 'styled-components'
 import { Flex, RowType } from '@plantswap/uikit'
 import nfts from 'config/constants/nfts'
 import usePersistState from 'hooks/usePersistState'
+import useViewMode from 'hooks/useViewMode'
 import Loading from 'components/Loading'
 import NftListControls from 'components/NftListControls'
 import { OptionProps } from 'components/Select/Select'
@@ -58,7 +59,8 @@ const NftList = () => {
   const { profile } = useProfile()
   // const { team } = profile ?? {}
   // const masterGardeningSchoolNftContract = useMasterGardeningSchoolNftContract()
-  const [viewMode, setViewMode] = usePersistState(ViewMode.TABLE, { localStorageKey: 'plant_collectibles_view' })
+  // The view on show is in the URL (?view=card or list).
+  const [viewMode, setViewMode] = useViewMode({ localStorageKey: 'plant_collectibles_view' })
   // eslint-disable-next-line
   const [query, setQuery] = useState('')
   // eslint-disable-next-line

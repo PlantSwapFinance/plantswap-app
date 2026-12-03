@@ -10,6 +10,16 @@
         "@uniswap/token-lists"
       ],
       "allowedVersions": "<=1.0.0-beta.34"
+    },
+    {
+      "description": "The local ESLint config needs the TypeScript JS API. typescript-eslint's peer range is >=4.8.4 <6.1.0 and TypeScript 7 (the Go port) does not ship that API, so the lint toolchain stays on TypeScript 5.x while the app itself compiles with TypeScript 7.",
+      "matchFileNames": [
+        "**/tools/eslint-config/package.json"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<6"
     }
   ],
   "minimumReleaseAge": "1 day"

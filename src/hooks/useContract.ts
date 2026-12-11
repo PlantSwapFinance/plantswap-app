@@ -11,6 +11,7 @@ import {
   getCollectiblesFarmingPoolContract,
   getPlantswapGardenersContract,
   getFoundationNonProfitContract,
+  getFixedPriceSaleContract,
   getGardeningSchoolNftContract,
   getMasterGardeningSchoolNftContract,
   getPointsRewardSchoolNftContract,
@@ -110,6 +111,8 @@ export const usePlantswapGardeners = () => useContractWithOptionalSigner(getPlan
 
 // Foundations
 export const useFoundationNonProfit = () => useContractWithOptionalSigner(getFoundationNonProfitContract)
+
+export const useFixedPriceSale = () => useContractWithOptionalSigner(getFixedPriceSaleContract)
 
 // Profile
 

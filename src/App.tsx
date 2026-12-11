@@ -46,6 +46,7 @@ const Foundation = lazy(() => import('./views/Foundation'))
 const CollectiblesFarms = lazy(() => import('./views/CollectiblesFarms'))
 const FoundationProposal = lazy(() => import('./views/Foundation/Proposal'))
 const Donate = lazy(() => import('./views/Foundation/Donate'))
+const FoundationBuy = lazy(() => import('./views/Foundation/Buy'))
 const FoundationCreateProposal = lazy(() => import('./views/Foundation/CreateProposal'))
 const Pools = lazy(() => import('./views/Pools'))
 const NotFound = lazy(() => import('./views/NotFound'))
@@ -171,6 +172,7 @@ const App: React.FC = () => {
               <Route path="/foundation" element={<Foundation />} />
               <Route path="/foundation/proposal/create" element={<FoundationCreateProposal />} />
               <Route path="/foundation/donate" element={<Donate />} />
+              <Route path="/foundation/buy" element={<FoundationBuy />} />
               <Route path="/foundation/nonprofit/:id" element={<FoundationProposal />} />
               <Route path="/foundation/proposal/:id" element={<FoundationProposal />} />
               <Route path="/pools/*" element={<Pools />} />
@@ -231,6 +233,7 @@ const App: React.FC = () => {
               <Route path="/foundation" element={<Foundation />} />
               <Route path="/foundation/proposal/create" element={<FoundationCreateProposal />} />
               <Route path="/foundation/donate" element={<Donate />} />
+              <Route path="/foundation/buy" element={<FoundationBuy />} />
               <Route path="/foundation/nonprofit/:id" element={<FoundationProposal />} />
               <Route path="/foundation/proposal/:id" element={<FoundationProposal />} />
               <Route path="/pools/*" element={<Pools />} />

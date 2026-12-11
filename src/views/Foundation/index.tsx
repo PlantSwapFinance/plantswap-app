@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import PageSection from 'components/PageSection'
 import useTheme from 'hooks/useTheme'
 import Hero from './components/Hero'
-import { proposeSectionData, donateSectionData } from './components/SalesSection/data'
+import { proposeSectionData, donateSectionData, buySectionData } from './components/SalesSection/data'
 import SalesSection from './components/SalesSection'
 import PlantDataRow from './components/PlantDataRow'
 import { WedgeTopLeft, InnerWedgeWrapper, OuterWedgeWrapper } from './components/WedgeSvgs'
@@ -75,6 +75,8 @@ const Foundation: React.FC = () => {
         </InnerWedgeWrapper>
       </OuterWedgeWrapper>
         <SalesSection {...donateSectionData} />
+        <br />
+        <SalesSection {...buySectionData} />
       </PageSection>
       
       <PageSection

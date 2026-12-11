@@ -2598,21 +2598,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/build@npm:^37.10.2":
-  version: 37.10.2
-  resolution: "@netlify/build@npm:37.10.2"
+"@netlify/build@npm:^37.11.0":
+  version: 37.11.0
+  resolution: "@netlify/build@npm:37.11.0"
   dependencies:
     "@bugsnag/js": "npm:^9.0.0"
     "@netlify/blobs": "npm:^11.0.3"
     "@netlify/cache-utils": "npm:^7.1.3"
-    "@netlify/config": "npm:^25.8.1"
+    "@netlify/config": "npm:^25.9.0"
     "@netlify/edge-bundler": "npm:16.2.0"
-    "@netlify/functions-utils": "npm:^7.1.23"
+    "@netlify/functions-utils": "npm:^7.1.24"
     "@netlify/git-utils": "npm:^7.1.1"
     "@netlify/opentelemetry-utils": "npm:^4.0.1"
     "@netlify/plugins-list": "npm:^6.81.12"
     "@netlify/run-utils": "npm:^7.1.0"
-    "@netlify/zip-it-and-ship-it": "npm:16.7.0"
+    "@netlify/zip-it-and-ship-it": "npm:16.8.0"
     "@sindresorhus/slugify": "npm:^2.0.0"
     ansis: "npm:^4.1.0"
     execa: "npm:^8.0.0"
@@ -2651,7 +2651,7 @@ __metadata:
       optional: true
   bin:
     netlify-build: bin.js
-  checksum: 10c0/cecd44a12ea462cbff8753732a7a31471b2c67a95f07d575760713b7970ebc2abf44a8ffa8c5dcbb0e3a47268b18d139a192488b76a91105a5d28d3ff77f8af2
+  checksum: 10c0/af6966efd7488ba6213c97c60347dad0caf33b7c6fd73931714ef7f1800588ae49af0a458a0edc00e375e2883d1c60922b7da6a21e9bf0de0685a96caf775d99
   languageName: node
   linkType: hard
 
@@ -2701,9 +2701,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/config@npm:^25.8.0, @netlify/config@npm:^25.8.1":
-  version: 25.8.1
-  resolution: "@netlify/config@npm:25.8.1"
+"@netlify/config@npm:^25.9.0":
+  version: 25.9.0
+  resolution: "@netlify/config@npm:25.9.0"
   dependencies:
     "@netlify/api": "npm:^15.1.7"
     "@netlify/headers-parser": "npm:^10.1.1"
@@ -2725,7 +2725,7 @@ __metadata:
     zod: "npm:^4.0.5"
   bin:
     netlify-config: bin.js
-  checksum: 10c0/6f67e67b698d16411a5b3880a0fc5b832ad185545c28d5a7cef7a44503a5d47f2a3f02d206dd54a4accfc957face1958542d00d5c3dfc02a4fdb734fcc0c384a
+  checksum: 10c0/c6b0124d4108d394dd2524f24ab5ae3caf40bb5a29794fdd3a8acd311334ad1da3ddb0db3ae28081b1d532d562682933f501eea1698c1974b8c26bb6eae01889
   languageName: node
   linkType: hard
 
@@ -2910,13 +2910,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/functions-utils@npm:^7.1.23":
-  version: 7.1.23
-  resolution: "@netlify/functions-utils@npm:7.1.23"
+"@netlify/functions-utils@npm:^7.1.24":
+  version: 7.1.24
+  resolution: "@netlify/functions-utils@npm:7.1.24"
   dependencies:
-    "@netlify/zip-it-and-ship-it": "npm:16.7.0"
+    "@netlify/zip-it-and-ship-it": "npm:16.8.0"
     junk: "npm:^4.0.0"
-  checksum: 10c0/c209bf021edc3af30170a87a7e4015d4c00466b79e5db2729d60c41510b05d2f8a0c6b6021d1c0b09b4c1a9ceb4936888affe19cb29092ce083c827a8c9107f6
+  checksum: 10c0/cf95a1a2c28a49bc69129b340d0fd65a2df64e015c49e5af3a94d3d6b9c743f06ff7bd2f7515e3498c8e9d7994a90accd50b296b48b4e69e801d6d83e25f3b82
   languageName: node
   linkType: hard
 
@@ -3345,9 +3345,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/zip-it-and-ship-it@npm:16.7.0, @netlify/zip-it-and-ship-it@npm:^16.7.0":
-  version: 16.7.0
-  resolution: "@netlify/zip-it-and-ship-it@npm:16.7.0"
+"@netlify/zip-it-and-ship-it@npm:16.8.0":
+  version: 16.8.0
+  resolution: "@netlify/zip-it-and-ship-it@npm:16.8.0"
   dependencies:
     "@babel/parser": "npm:^7.22.5"
     "@babel/types": "npm:^7.28.5"
@@ -3384,7 +3384,7 @@ __metadata:
     zod: "npm:^4.0.5"
   bin:
     zip-it-and-ship-it: bin.js
-  checksum: 10c0/6ef2973ac2d5326028b032377def75b2448c5cd0a28e4b4f27df3f8acc2b3a71867767d5be5b171517105705452823c9911107ba9b13d081471c73497af0b17b
+  checksum: 10c0/0a8940df178495a235ee58c3c766f921832b3d67171bfc7675a53381ea20ea189bf72b54b7e0b9f6783f6fb44aba86d6d3a501d1249a70afa2b39f4ed4e0c244
   languageName: node
   linkType: hard
 
@@ -3428,6 +3428,49 @@ __metadata:
   bin:
     zip-it-and-ship-it: bin.js
   checksum: 10c0/85bc92542405464951ab5b7a9c32ac75bba537be38464cb162889727ff0a5cd46df0ee972d9ed58752858ccd9bdc9ae95e0ff49d915079eb2b176d1759f11df9
+  languageName: node
+  linkType: hard
+
+"@netlify/zip-it-and-ship-it@npm:^16.7.0":
+  version: 16.7.0
+  resolution: "@netlify/zip-it-and-ship-it@npm:16.7.0"
+  dependencies:
+    "@babel/parser": "npm:^7.22.5"
+    "@babel/types": "npm:^7.28.5"
+    "@netlify/binary-info": "npm:^1.0.0"
+    "@netlify/serverless-functions-api": "npm:2.24.0"
+    "@opentelemetry/api": "npm:~1.9.0"
+    "@vercel/nft": "npm:1.3.1"
+    archiver: "npm:^8.0.0"
+    common-path-prefix: "npm:^3.0.0"
+    copy-file: "npm:^11.0.0"
+    es-module-lexer: "npm:^1.0.0"
+    esbuild: "npm:0.28.1"
+    execa: "npm:^8.0.0"
+    fast-glob: "npm:^3.3.3"
+    filter-obj: "npm:^6.0.0"
+    find-up: "npm:^7.0.0"
+    is-path-inside: "npm:^4.0.0"
+    junk: "npm:^4.0.0"
+    locate-path: "npm:^7.0.0"
+    merge-options: "npm:^3.0.4"
+    minimatch: "npm:^10.2.4"
+    normalize-path: "npm:^3.0.0"
+    p-map: "npm:^7.0.0"
+    path-exists: "npm:^5.0.0"
+    precinct: "npm:^12.0.0"
+    require-package-name: "npm:^2.0.1"
+    resolve: "npm:^2.0.0-next.1"
+    semver: "npm:^7.3.8"
+    tmp-promise: "npm:^3.0.2"
+    toml: "npm:^5.0.0"
+    unixify: "npm:^1.0.0"
+    urlpattern-polyfill: "npm:8.0.2"
+    yargs: "npm:^17.0.0"
+    zod: "npm:^4.0.5"
+  bin:
+    zip-it-and-ship-it: bin.js
+  checksum: 10c0/6ef2973ac2d5326028b032377def75b2448c5cd0a28e4b4f27df3f8acc2b3a71867767d5be5b171517105705452823c9911107ba9b13d081471c73497af0b17b
   languageName: node
   linkType: hard
 
@@ -14249,17 +14292,17 @@ __metadata:
   linkType: hard
 
 "netlify-cli@npm:^27.0.0":
-  version: 27.25.0
-  resolution: "netlify-cli@npm:27.25.0"
+  version: 27.28.0
+  resolution: "netlify-cli@npm:27.28.0"
   dependencies:
     "@fastify/static": "npm:^10.0.0"
     "@inquirer/prompts": "npm:^8.7.2"
     "@netlify/ai": "npm:^1.0.2"
     "@netlify/api": "npm:^15.1.6"
     "@netlify/blobs": "npm:^11.1.9"
-    "@netlify/build": "npm:^37.10.2"
+    "@netlify/build": "npm:^37.11.0"
     "@netlify/build-info": "npm:^11.3.1"
-    "@netlify/config": "npm:^25.8.0"
+    "@netlify/config": "npm:^25.9.0"
     "@netlify/dev": "npm:^5.2.6"
     "@netlify/dev-utils": "npm:^6.1.1"
     "@netlify/edge-bundler": "npm:^16.2.0"
@@ -14350,7 +14393,7 @@ __metadata:
   bin:
     netlify: bin/run.js
     ntl: bin/run.js
-  checksum: 10c0/396f30e3d9b64391f98c11c0428673a81d8bbe52e23a764dd1df5ce6e477e354125102a420963e8be46c66dc4449c00d939631a9efdc907369f3644c1ef1d720
+  checksum: 10c0/31e695366936ad79554b15004460510761903cfd3300386b2312894e1b754ae0404b4382862a52243b9f5e9946f45675bfec5d07a8c69f527ec04d710f596c14
   languageName: node
   linkType: hard
 

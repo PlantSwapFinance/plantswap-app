@@ -1,11 +1,31 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
-import { Heading, Flex, EndPage } from '@plantswap/uikit'
+import { Button, Heading, Flex, EndPage, Skeleton, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import Divider from './components/Divider'
+import ProposalCard from './components/ProposalCard'
+import { fetchSnapshotProposals, SnapshotProposal, SNAPSHOT_SPACE_URL } from './snapshot'
 
 const Vote = () => {
   const { t } = useTranslation()
+  const [proposals, setProposals] = useState<SnapshotProposal[] | null>(null)
+  const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchSnapshotProposals()
+      .then((result) => {
+        if (!cancelled) setProposals(result)
+      })
+      .catch((error) => {
+        console.error('Failed to load Snapshot proposals', error)
+        if (!cancelled) setHasError(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <>
@@ -26,7 +46,39 @@ const Vote = () => {
           </Flex>
         </Flex>
       </PageHeader>
-      <iframe title="Snapshot Voting" src="https://snapshot.org/#/plantswap.eth" width="100%" height="900px" />
+      <Page>
+        <Flex alignItems="center" justifyContent="space-between" flexWrap="wrap" mb="24px">
+          <Heading as="h2" scale="lg" mr="16px" mb="8px">
+            {t('Proposals')}
+          </Heading>
+          <Button
+            as="a"
+            href={SNAPSHOT_SPACE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="secondary"
+            scale="sm"
+            mb="8px"
+          >
+            {t('Open space on Snapshot')}
+          </Button>
+        </Flex>
+        {hasError && (
+          <Text mb="24px">
+            {t('Proposals could not be loaded right now. You can still see and vote on them on Snapshot.')}
+          </Text>
+        )}
+        {!hasError && proposals === null && (
+          <>
+            <Skeleton height="220px" mb="24px" />
+            <Skeleton height="220px" mb="24px" />
+          </>
+        )}
+        {proposals?.length === 0 && <Text mb="24px">{t('No proposals yet.')}</Text>}
+        {proposals?.map((proposal) => (
+          <ProposalCard key={proposal.id} proposal={proposal} />
+        ))}
+      </Page>
       <Divider />
       <EndPage />
     </>

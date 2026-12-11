@@ -1,9 +1,9 @@
 import React from 'react'
-import BigNumber from 'bignumber.js'
 import { Flex, TooltipText, HelpIcon, useTooltip, Skeleton } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import Balance from 'components/Balance'
 import { CollectiblesFarm } from 'state/types'
+import { getCollectiblesFarmApr } from '../../helpers'
 
 interface AprRowProps {
   collectiblesFarm: CollectiblesFarm
@@ -12,17 +12,7 @@ interface AprRowProps {
 
 const AprRow: React.FC<AprRowProps> = ({ collectiblesFarm }) => {
   const { t } = useTranslation()
-  const { 
-    stakingRewardToken, 
-    lastNftStakedCount,
-    collectiblesFarmMasterGardenerAllocPt,
-    isFinished, 
-   } = collectiblesFarm
-
-  let rewardTokenApy = new BigNumber(collectiblesFarmMasterGardenerAllocPt).dividedBy(new BigNumber(2000)).multipliedBy(new BigNumber(10512000)).dividedBy(1).dividedBy(new BigNumber(100))
-  if (lastNftStakedCount && lastNftStakedCount.toNumber() > 1) {
-    rewardTokenApy = new BigNumber(collectiblesFarmMasterGardenerAllocPt).dividedBy(new BigNumber(2000)).multipliedBy(new BigNumber(10512000)).dividedBy(lastNftStakedCount).dividedBy(new BigNumber(100))
-  }
+  const { stakingRewardToken, isFinished } = collectiblesFarm
 
   const {
     targetRef: aprTargetRef,
@@ -49,7 +39,7 @@ const AprRow: React.FC<AprRowProps> = ({ collectiblesFarm }) => {
           <Balance
             fontSize="16px"
             isDisabled={isFinished}
-            value={rewardTokenApy.toNumber()}
+            value={getCollectiblesFarmApr(collectiblesFarm)}
             decimals={2}
             unit="%"
             bold

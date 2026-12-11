@@ -36,7 +36,10 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Frame-Options = "DENY"
+    # Only the site itself and localhost pages may frame the app (clickjacking
+    # protection still blocks any other origin). Replaces X-Frame-Options, which
+    # cannot express an allowlist and would still block the embed if kept.
+    Content-Security-Policy = "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"

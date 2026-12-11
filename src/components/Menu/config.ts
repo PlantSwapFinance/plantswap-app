@@ -108,8 +108,7 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
       },
       {
         label: t('Governance'),
-        href: 'https://snapshot.box/#/s:plantswap.eth',
-        target: '_blank',
+        href: '/vote',
       },
       {
         label: t('Blog'),

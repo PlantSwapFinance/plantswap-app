@@ -1,26 +1,3 @@
-const { getClient, formatRow } = require('./db/neon')
+const { handlers } = require('./db/repo')
 
-exports.handler = async (event, context) => {
-  const sql = getClient()
-  const data = JSON.parse(event.body || '{}')
-  console.log('Function `usersTypes-create` invoked', data)
-  try {
-    const result = await sql`
-      INSERT INTO users_types (data)
-      VALUES (${JSON.stringify(data)})
-      RETURNING id, data
-    `
-    const row = result[0]
-    const response = formatRow(row)
-    return {
-      statusCode: 200,
-      body: JSON.stringify(response)
-    }
-  } catch (error) {
-    console.log('error', error)
-    return {
-      statusCode: 400,
-      body: JSON.stringify({ error: error.message })
-    }
-  }
-}
+exports.handler = handlers('usersTypes').create

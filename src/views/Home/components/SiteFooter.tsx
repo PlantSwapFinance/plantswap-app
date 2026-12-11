@@ -133,7 +133,7 @@ const SiteFooter: React.FC = () => {
         { label: t('Telegram'), href: 'https://t.me/plantswapfinance', external: true },
         { label: t('Announcements'), href: 'https://t.me/plantswapfinance_announcement', external: true },
         { label: t('Blog'), href: 'https://plantswapfinance.medium.com', external: true },
-        { label: t('Governance'), href: 'https://snapshot.box/#/s:plantswap.eth', external: true },
+        { label: t('Governance'), href: '/vote' },
       ],
     },
     {

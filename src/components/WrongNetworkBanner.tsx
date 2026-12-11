@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react'
 import { UnsupportedChainIdError } from '@web3-react/core'
-import { WalletConnectConnector } from '@web3-react/walletconnect-connector'
 import { Button, ConnectorNames, Flex, Text } from '@plantswap/uikit'
 import styled from 'styled-components'
 import { useTranslation } from 'contexts/Localization'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import useToast from 'hooks/useToast'
 import { connectorsByName } from 'utils/web3React'
+import { WalletConnectV2Connector } from 'utils/walletConnectV2Connector'
 import { setupNetwork } from 'utils/wallet'
 
 const Wrapper = styled(Flex)`
@@ -52,7 +52,7 @@ const WrongNetworkBanner: React.FC = () => {
   }
 
   // The switch request goes through the injected provider, so it cannot help a WalletConnect session.
-  const canSwitch = Boolean(window.ethereum) && !(connector instanceof WalletConnectConnector)
+  const canSwitch = Boolean(window.ethereum) && !(connector instanceof WalletConnectV2Connector)
 
   return (
     <Wrapper role="alert">

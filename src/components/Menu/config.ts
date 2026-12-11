@@ -22,6 +22,10 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
         label: t('Liquidity'),
         href: '/pool',
       },
+      {
+        label: t('Fixed Price Buy'),
+        href: '/foundation/buy',
+      },
     ],
   },
   {

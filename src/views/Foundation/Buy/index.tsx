@@ -26,7 +26,7 @@ const parseAmount = (value: string): bigint | null => {
   }
 }
 
-const FoundationBuy: React.FC = () => {
+const FixedPriceSaleCard: React.FC = () => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const { toastSuccess } = useToast()
@@ -81,6 +81,80 @@ const FoundationBuy: React.FC = () => {
   )
 
   return (
+    <Card>
+      <CardBody>
+        {!data ? (
+          <Text>{t('Loading...')}</Text>
+        ) : (
+          <>
+            <Flex justifyContent="space-between" mb="8px">
+              <Text color="textSubtle">{t('Fixed price')}</Text>
+              <Text bold>{`${data.price} ${data.paymentSymbol} / ${data.saleSymbol}`}</Text>
+            </Flex>
+            <Flex justifyContent="space-between" mb="8px">
+              <Text color="textSubtle">{t('Market price')}</Text>
+              <Text>{market ? `$${market.toFixed(6)}` : '-'}</Text>
+            </Flex>
+            {discount !== undefined && discount > 0 && (
+              <Flex justifyContent="space-between" mb="8px">
+                <Text color="textSubtle">{t('Your discount')}</Text>
+                <Text bold color="success">{`${discount.toFixed(2)}%`}</Text>
+              </Flex>
+            )}
+            <Flex justifyContent="space-between" mb="16px">
+              <Text color="textSubtle">{t('Available')}</Text>
+              <Text>{`${data.tokensRemaining.toLocaleString()} ${data.saleSymbol}`}</Text>
+            </Flex>
+            {!data.saleOpen && (
+              <Message variant="warning" mb="16px">
+                <Text>{t('The sale is currently closed.')}</Text>
+              </Message>
+            )}
+            <Text color="textSubtle" mb="4px">
+              {t('Amount of %symbol% to buy', { symbol: data.saleSymbol })}
+            </Text>
+            <Input
+              type="number"
+              min="0"
+              inputMode="decimal"
+              placeholder="0.0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              disabled={isApproving || isConfirming}
+            />
+            <Flex justifyContent="space-between" mt="8px" mb="16px">
+              <Text color="textSubtle">{t('You pay')}</Text>
+              <Text bold>{costLabel}</Text>
+            </Flex>
+            {exceedsStock && <Text color="failure" mb="8px">{t('Not enough tokens left in the sale.')}</Text>}
+            {exceedsLimit && (
+              <Text color="failure" mb="8px">
+                {t('Maximum %max% %symbol% per purchase.', { max: data.maxPerPurchase, symbol: data.saleSymbol })}
+              </Text>
+            )}
+            {account ? (
+              <ApproveConfirmButtons
+                isApproveDisabled={!canBuy || isApproved || isApproving || isConfirming}
+                isApproving={isApproving}
+                isConfirmDisabled={!canBuy || !isApproved || isConfirming}
+                isConfirming={isConfirming}
+                onApprove={handleApprove}
+                onConfirm={handleConfirm}
+                confirmLabel={t('Buy')}
+              />
+            ) : (
+              <ConnectWalletButton width="100%" />
+            )}
+          </>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+const FoundationBuy: React.FC = () => {
+  const { t } = useTranslation()
+  return (
     <Page>
       <PageHeader>
         <Heading as="h1" scale="xxl" color="secondary" mb="24px">
@@ -92,78 +166,13 @@ const FoundationBuy: React.FC = () => {
           )}
         </Text>
       </PageHeader>
-      <Card>
-        <CardBody>
-          {!isFixedPriceSaleConfigured() ? (
-            <Message variant="warning">
-              <Text>{t('The fixed price sale is not live on this network yet.')}</Text>
-            </Message>
-          ) : !data ? (
-            <Text>{t('Loading...')}</Text>
-          ) : (
-            <>
-              <Flex justifyContent="space-between" mb="8px">
-                <Text color="textSubtle">{t('Fixed price')}</Text>
-                <Text bold>{`${data.price} ${data.paymentSymbol} / ${data.saleSymbol}`}</Text>
-              </Flex>
-              <Flex justifyContent="space-between" mb="8px">
-                <Text color="textSubtle">{t('Market price')}</Text>
-                <Text>{market ? `$${market.toFixed(6)}` : '-'}</Text>
-              </Flex>
-              {discount !== undefined && discount > 0 && (
-                <Flex justifyContent="space-between" mb="8px">
-                  <Text color="textSubtle">{t('Your discount')}</Text>
-                  <Text bold color="success">{`${discount.toFixed(2)}%`}</Text>
-                </Flex>
-              )}
-              <Flex justifyContent="space-between" mb="16px">
-                <Text color="textSubtle">{t('Available')}</Text>
-                <Text>{`${data.tokensRemaining.toLocaleString()} ${data.saleSymbol}`}</Text>
-              </Flex>
-              {!data.saleOpen && (
-                <Message variant="warning" mb="16px">
-                  <Text>{t('The sale is currently closed.')}</Text>
-                </Message>
-              )}
-              <Text color="textSubtle" mb="4px">
-                {t('Amount of %symbol% to buy', { symbol: data.saleSymbol })}
-              </Text>
-              <Input
-                type="number"
-                min="0"
-                inputMode="decimal"
-                placeholder="0.0"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                disabled={isApproving || isConfirming}
-              />
-              <Flex justifyContent="space-between" mt="8px" mb="16px">
-                <Text color="textSubtle">{t('You pay')}</Text>
-                <Text bold>{costLabel}</Text>
-              </Flex>
-              {exceedsStock && <Text color="failure" mb="8px">{t('Not enough tokens left in the sale.')}</Text>}
-              {exceedsLimit && (
-                <Text color="failure" mb="8px">
-                  {t('Maximum %max% %symbol% per purchase.', { max: data.maxPerPurchase, symbol: data.saleSymbol })}
-                </Text>
-              )}
-              {account ? (
-                <ApproveConfirmButtons
-                  isApproveDisabled={!canBuy || isApproved || isApproving || isConfirming}
-                  isApproving={isApproving}
-                  isConfirmDisabled={!canBuy || !isApproved || isConfirming}
-                  isConfirming={isConfirming}
-                  onApprove={handleApprove}
-                  onConfirm={handleConfirm}
-                  confirmLabel={t('Buy')}
-                />
-              ) : (
-                <ConnectWalletButton width="100%" />
-              )}
-            </>
-          )}
-        </CardBody>
-      </Card>
+      {isFixedPriceSaleConfigured() ? (
+        <FixedPriceSaleCard />
+      ) : (
+        <Message variant="warning">
+          <Text>{t('The fixed price sale is not live yet. Come back soon!')}</Text>
+        </Message>
+      )}
     </Page>
   )
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import BigNumber from 'bignumber.js'
 import { parseUnits, formatUnits } from 'ethers'
-import { Box, Text, Input, Flex, Message } from '@plantswap/uikit'
+import { Box, Text, Input, Flex, Message, ButtonMenu, ButtonMenuItem } from '@plantswap/uikit'
 import Page from 'views/Page'
 import { AppBody, AppHeader } from 'components/App'
 import ConnectWalletButton from 'components/ConnectWalletButton'
@@ -13,9 +13,36 @@ import { useERC20, useFixedPriceSale } from 'hooks/useContract'
 import { usePlantBusdPrice } from 'hooks/useBUSDPrice'
 import { hasSufficientAllowance } from 'utils/contractHelpers'
 import ApproveConfirmButtons from '../../Profile/components/ApproveConfirmButtons'
-import useFixedPriceSaleData, { isFixedPriceSaleConfigured, useQuote } from './useFixedPriceSale'
+import useFixedPriceSaleData, {
+  FixedPriceSaleData,
+  isFixedPriceSaleConfigured,
+  PaymentTokenOption,
+  SalePayee,
+  useQuoteIn,
+} from './useFixedPriceSale'
 
 const SALE_TOKEN_DECIMALS = 18
+
+/** Stablecoins shown, greyed out, while the sale is not live yet */
+const PREVIEW_PAYMENT_SYMBOLS = ['BUSD', 'USDT', 'USDC']
+
+/** Known sale payees (lowercase address -> label), so the split reads as purposes rather than addresses */
+const PAYEE_LABELS: Record<string, string> = {
+  '0xcab64a8d400fd7d9f563292e6135285fd9e54980': 'Foundation',
+  '0xe5ea440ff25472b09ba31371bf154ed05f1d0182': 'Buy back & burn',
+  '0x48ed3104659c4ae85ca655bb37b1e6737adc67b3': 'Dev fund',
+}
+
+const shortAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`
+
+/** Default to the contract's default stablecoin, or the first one still accepted */
+const pickDefaultPaymentToken = (data: FixedPriceSaleData): string | undefined => {
+  const isDefaultEnabled = data.paymentTokens.some(
+    (p) => p.enabled && p.address.toLowerCase() === data.defaultPaymentToken.toLowerCase(),
+  )
+  if (isDefaultEnabled) return data.defaultPaymentToken
+  return data.paymentTokens.find((p) => p.enabled)?.address
+}
 
 const parseAmount = (value: string): bigint | null => {
   try {
@@ -29,11 +56,17 @@ const parseAmount = (value: string): bigint | null => {
 interface SaleFormProps {
   loading?: boolean
   saleSymbol?: string
-  paymentSymbol?: string
+  /** Stablecoins the buyer can pick from */
+  paymentOptions: Pick<PaymentTokenOption, 'symbol' | 'enabled'>[]
+  selectedPayment: number
+  onSelectPayment: (index: number) => void
+  /** USD per whole sale token */
   price?: number
   market?: number
   discount?: number
   available?: number
+  walletLimit?: number
+  payees?: SalePayee[]
   saleOpen?: boolean
   amount: string
   onAmountChange: (value: string) => void
@@ -42,23 +75,25 @@ interface SaleFormProps {
   connected: boolean
   /** Whole form is greyed out and the buttons cannot be pressed */
   disabled?: boolean
-  canBuy: boolean
-  isApproved?: boolean
-  isApproving?: boolean
-  isConfirming?: boolean
-  onApprove?: () => void
-  onConfirm?: () => void
+  /** A transaction is pending: inputs are locked */
+  busy?: boolean
+  /** Approve and buy buttons, rendered once a wallet is connected */
+  actions: React.ReactNode
 }
 
 // Purely presentational: the same layout is used for the live sale and for the "not live yet" preview.
 const SaleForm: React.FC<SaleFormProps> = ({
   loading,
   saleSymbol = 'PLANT',
-  paymentSymbol = 'BUSD',
+  paymentOptions,
+  selectedPayment,
+  onSelectPayment,
   price,
   market,
   discount,
   available,
+  walletLimit,
+  payees,
   saleOpen = true,
   amount,
   onAmountChange,
@@ -66,81 +101,156 @@ const SaleForm: React.FC<SaleFormProps> = ({
   error,
   connected,
   disabled,
-  canBuy,
-  isApproved = false,
-  isApproving = false,
-  isConfirming = false,
-  onApprove,
-  onConfirm,
+  busy,
+  actions,
 }) => {
   const { t } = useTranslation()
   const dash = '-'
   return (
     <Box p="16px">
-        {loading ? (
-          <Text>{t('Loading...')}</Text>
-        ) : (
-          <>
-            <Flex justifyContent="space-between" mb="8px">
-              <Text color="textSubtle">{t('Fixed price')}</Text>
-              <Text bold>{price !== undefined ? `${price} ${paymentSymbol} / ${saleSymbol}` : dash}</Text>
-            </Flex>
-            <Flex justifyContent="space-between" mb="8px">
-              <Text color="textSubtle">{t('Market price')}</Text>
-              <Text>{market ? `$${market.toFixed(6)}` : dash}</Text>
-            </Flex>
-            <Flex justifyContent="space-between" mb="8px">
-              <Text color="textSubtle">{t('Your discount')}</Text>
-              <Text bold color={discount && discount > 0 ? 'success' : undefined}>
-                {discount !== undefined && discount > 0 ? `${discount.toFixed(2)}%` : dash}
-              </Text>
-            </Flex>
-            <Flex justifyContent="space-between" mb="16px">
-              <Text color="textSubtle">{t('Available')}</Text>
-              <Text>{available !== undefined ? `${available.toLocaleString()} ${saleSymbol}` : dash}</Text>
-            </Flex>
-            {!saleOpen && (
-              <Message variant="warning" mb="16px">
-                <Text>{t('The sale is currently closed.')}</Text>
-              </Message>
-            )}
-            <Text color="textSubtle" mb="4px">
-              {t('Amount of %symbol% to buy', { symbol: saleSymbol })}
+      {loading ? (
+        <Text>{t('Loading...')}</Text>
+      ) : (
+        <>
+          <Flex justifyContent="space-between" mb="8px">
+            <Text color="textSubtle">{t('Fixed price')}</Text>
+            <Text bold>{price !== undefined ? `$${price} / ${saleSymbol}` : dash}</Text>
+          </Flex>
+          <Flex justifyContent="space-between" mb="8px">
+            <Text color="textSubtle">{t('Market price')}</Text>
+            <Text>{market ? `$${market.toFixed(6)}` : dash}</Text>
+          </Flex>
+          <Flex justifyContent="space-between" mb="8px">
+            <Text color="textSubtle">{t('Your discount')}</Text>
+            <Text bold color={discount && discount > 0 ? 'success' : undefined}>
+              {discount !== undefined && discount > 0 ? `${discount.toFixed(2)}%` : dash}
             </Text>
-            <Input
-              type="number"
-              min="0"
-              inputMode="decimal"
-              placeholder="0.0"
-              value={amount}
-              onChange={(e) => onAmountChange(e.target.value)}
-              disabled={disabled || isApproving || isConfirming}
-            />
-            <Flex justifyContent="space-between" mt="8px" mb="16px">
-              <Text color="textSubtle">{t('You pay')}</Text>
-              <Text bold>{costLabel}</Text>
+          </Flex>
+          <Flex justifyContent="space-between" mb={walletLimit !== undefined ? '8px' : '16px'}>
+            <Text color="textSubtle">{t('Available')}</Text>
+            <Text>{available !== undefined ? `${available.toLocaleString()} ${saleSymbol}` : dash}</Text>
+          </Flex>
+          {walletLimit !== undefined && (
+            <Flex justifyContent="space-between" mb="16px">
+              <Text color="textSubtle">{t('Left for your wallet')}</Text>
+              <Text>{`${walletLimit.toLocaleString()} ${saleSymbol}`}</Text>
             </Flex>
-            {error && (
-              <Text color="failure" mb="8px">
-                {error}
+          )}
+          {!saleOpen && (
+            <Message variant="warning" mb="16px">
+              <Text>{t('The sale is currently closed.')}</Text>
+            </Message>
+          )}
+          <Text color="textSubtle" mb="4px">
+            {t('Pay with')}
+          </Text>
+          <Box mb="16px">
+            <ButtonMenu
+              activeIndex={selectedPayment}
+              onItemClick={(index: number) => onSelectPayment(index)}
+              scale="sm"
+              variant="subtle"
+              fullWidth
+            >
+              {paymentOptions.map((option) => (
+                <ButtonMenuItem key={option.symbol} disabled={disabled || busy || !option.enabled}>
+                  {option.symbol}
+                </ButtonMenuItem>
+              ))}
+            </ButtonMenu>
+          </Box>
+          <Text color="textSubtle" mb="4px">
+            {t('Amount of %symbol% to buy', { symbol: saleSymbol })}
+          </Text>
+          <Input
+            type="number"
+            min="0"
+            inputMode="decimal"
+            placeholder="0.0"
+            value={amount}
+            onChange={(e) => onAmountChange(e.target.value)}
+            disabled={disabled || busy}
+          />
+          <Flex justifyContent="space-between" mt="8px" mb="16px">
+            <Text color="textSubtle">{t('You pay')}</Text>
+            <Text bold>{costLabel}</Text>
+          </Flex>
+          {error && (
+            <Text color="failure" mb="8px">
+              {error}
+            </Text>
+          )}
+          {connected ? actions : <ConnectWalletButton width="100%" />}
+          {payees && payees.length > 0 && (
+            <Box mt="16px">
+              <Text color="textSubtle" fontSize="12px" mb="4px">
+                {t('Where your payment goes')}
               </Text>
-            )}
-            {connected ? (
-              <ApproveConfirmButtons
-                isApproveDisabled={disabled || !canBuy || isApproved || isApproving || isConfirming}
-                isApproving={isApproving}
-                isConfirmDisabled={disabled || !canBuy || !isApproved || isConfirming}
-                isConfirming={isConfirming}
-                onApprove={onApprove ?? (() => undefined)}
-                onConfirm={onConfirm ?? (() => undefined)}
-                confirmLabel={t('Buy')}
-              />
-            ) : (
-              <ConnectWalletButton width="100%" />
-            )}
-          </>
-        )}
+              {payees.map((payee) => (
+                <Flex key={payee.account} justifyContent="space-between">
+                  <Text fontSize="12px" color="textSubtle">
+                    {PAYEE_LABELS[payee.account.toLowerCase()]
+                      ? t(PAYEE_LABELS[payee.account.toLowerCase()])
+                      : shortAddress(payee.account)}
+                  </Text>
+                  <Text fontSize="12px">{`${payee.bps / 100}%`}</Text>
+                </Flex>
+              ))}
+            </Box>
+          )}
+        </>
+      )}
     </Box>
+  )
+}
+
+interface BuyActionsProps {
+  paymentToken: string
+  tokenAmount: bigint | null
+  cost: bigint | null
+  canBuy: boolean
+  onBusyChange: (busy: boolean) => void
+  onSuccess: () => void
+}
+
+// Remounted (keyed) for every stablecoin and cost, so the allowance is always checked for the token and amount shown.
+const BuyActions: React.FC<BuyActionsProps> = ({
+  paymentToken,
+  tokenAmount,
+  cost,
+  canBuy,
+  onBusyChange,
+  onSuccess,
+}) => {
+  const { t } = useTranslation()
+  const { account } = useActiveWeb3React()
+  const sale = useFixedPriceSale()
+  const paymentContract = useERC20(paymentToken)
+
+  const { isApproving, isApproved, isConfirming, handleApprove, handleConfirm } = useApproveConfirmTransaction({
+    onRequiresApproval: async () =>
+      hasSufficientAllowance(paymentContract, account, String(sale.target), new BigNumber((cost ?? 0n).toString())),
+    onApprove: () => paymentContract.approve(String(sale.target), cost ?? 0n),
+    // maxCost = the quoted cost: if the price changes before the transaction is mined, it reverts instead of overcharging.
+    onConfirm: () => sale.buyWith(paymentToken, tokenAmount, cost),
+    onSuccess,
+  })
+
+  useEffect(() => {
+    onBusyChange(isApproving || isConfirming)
+  }, [isApproving, isConfirming, onBusyChange])
+  useEffect(() => () => onBusyChange(false), [onBusyChange])
+
+  return (
+    <ApproveConfirmButtons
+      isApproveDisabled={!canBuy || isApproved || isApproving || isConfirming}
+      isApproving={isApproving}
+      isConfirmDisabled={!canBuy || !isApproved || isConfirming}
+      isConfirming={isConfirming}
+      onApprove={handleApprove}
+      onConfirm={handleConfirm}
+      confirmLabel={t('Buy')}
+    />
   )
 }
 
@@ -148,99 +258,146 @@ const LiveSale: React.FC = () => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const { toastSuccess } = useToast()
-  const sale = useFixedPriceSale()
-  const data = useFixedPriceSaleData()
-  const quote = useQuote()
+  const data = useFixedPriceSaleData(account)
+  const quoteIn = useQuoteIn()
   const marketPrice = usePlantBusdPrice()
-  const paymentContract = useERC20(data?.paymentToken ?? '')
 
   const [amount, setAmount] = useState('')
+  const [selectedToken, setSelectedToken] = useState<string | undefined>()
   const [cost, setCost] = useState<bigint | null>(null)
+  const [busy, setBusy] = useState(false)
   const tokenAmount = parseAmount(amount)
+
+  // Keep the selection valid: preselect the default stablecoin, and move off one the owner disabled.
+  useEffect(() => {
+    if (!data) return
+    const current = data.paymentTokens.find((p) => p.address === selectedToken)
+    if (!current?.enabled) setSelectedToken(pickDefaultPaymentToken(data))
+  }, [data, selectedToken])
+
+  const payment = data?.paymentTokens.find((p) => p.address === selectedToken)
 
   // Exact cost comes from the contract so the UI always matches what will be charged.
   useEffect(() => {
     let cancelled = false
-    if (!tokenAmount || !data) {
-      setCost(null)
-      return undefined
-    }
-    quote(tokenAmount)
+    setCost(null)
+    if (!tokenAmount || !selectedToken) return undefined
+    quoteIn(selectedToken, tokenAmount)
       .then((c) => !cancelled && setCost(c))
       .catch(() => !cancelled && setCost(null))
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amount, data?.rawPrice])
+  }, [amount, selectedToken, data?.rawPrice])
 
   const market = marketPrice ? Number(marketPrice.toSignificant(8)) : undefined
-  // The payment token is expected to be a USD stablecoin, so it is compared 1:1 with the USD market price.
+  // price() is in USD, so it compares directly with the USD market price.
   const discount = market && data && market > 0 ? ((market - data.price) / market) * 100 : undefined
 
   const exceedsStock = Boolean(data && tokenAmount && Number(amount) > data.tokensRemaining)
   const exceedsLimit = Boolean(data && data.maxPerPurchase > 0 && tokenAmount && Number(amount) > data.maxPerPurchase)
-  const canBuy = Boolean(data?.saleOpen && tokenAmount && cost && !exceedsStock && !exceedsLimit)
-
-  const { isApproving, isApproved, isConfirming, handleApprove, handleConfirm } = useApproveConfirmTransaction({
-    onRequiresApproval: async () =>
-      hasSufficientAllowance(paymentContract, account, String(sale.target), new BigNumber((cost ?? 0n).toString())),
-    onApprove: () => paymentContract.approve(String(sale.target), cost ?? 0n),
-    onConfirm: () => sale.buy(tokenAmount),
-    onSuccess: () => {
-      toastSuccess(
-        t('Purchase complete'),
-        t('%amount% %symbol% sent to your wallet', { amount, symbol: data?.saleSymbol }),
-      )
-      setAmount('')
-    },
-  })
+  const exceedsWallet = Boolean(
+    data?.remainingForWallet !== undefined && tokenAmount && Number(amount) > data.remainingForWallet,
+  )
+  const canBuy = Boolean(
+    data?.saleOpen && payment?.enabled && tokenAmount && cost && !exceedsStock && !exceedsLimit && !exceedsWallet,
+  )
 
   const costLabel = useMemo(
     () =>
-      cost !== null && data
-        ? `${Number(formatUnits(cost, data.paymentDecimals)).toLocaleString(undefined, {
+      cost !== null && payment
+        ? `${Number(formatUnits(cost, payment.decimals)).toLocaleString(undefined, {
             maximumFractionDigits: 6,
-          })} ${data.paymentSymbol}`
+          })} ${payment.symbol}`
         : '-',
-    [cost, data],
+    [cost, payment],
   )
 
   let error: string | undefined
   if (exceedsStock) error = t('Not enough tokens left in the sale.')
   else if (exceedsLimit)
     error = t('Maximum %max% %symbol% per purchase.', { max: data?.maxPerPurchase, symbol: data?.saleSymbol })
+  else if (exceedsWallet)
+    error = t('Your wallet can buy %max% %symbol% more.', { max: data?.remainingForWallet, symbol: data?.saleSymbol })
+
+  const handleSuccess = () => {
+    toastSuccess(
+      t('Purchase complete'),
+      t('%amount% %symbol% sent to your wallet', { amount, symbol: data?.saleSymbol }),
+    )
+    setAmount('')
+  }
+
+  const paymentOptions = data?.paymentTokens ?? []
+  const selectedIndex = Math.max(
+    0,
+    paymentOptions.findIndex((p) => p.address === selectedToken),
+  )
 
   return (
     <SaleForm
       loading={!data}
       saleSymbol={data?.saleSymbol}
-      paymentSymbol={data?.paymentSymbol}
+      paymentOptions={paymentOptions}
+      selectedPayment={selectedIndex}
+      onSelectPayment={(index) => setSelectedToken(paymentOptions[index]?.address)}
       price={data?.price}
       market={market}
       discount={discount}
       available={data?.tokensRemaining}
+      walletLimit={data?.remainingForWallet}
+      payees={data?.payees}
       saleOpen={data?.saleOpen}
       amount={amount}
       onAmountChange={setAmount}
       costLabel={costLabel}
       error={error}
       connected={Boolean(account)}
-      canBuy={canBuy}
-      isApproved={isApproved}
-      isApproving={isApproving}
-      isConfirming={isConfirming}
-      onApprove={handleApprove}
-      onConfirm={handleConfirm}
+      busy={busy}
+      actions={
+        selectedToken ? (
+          <BuyActions
+            key={`${selectedToken}-${cost ?? ''}`}
+            paymentToken={selectedToken}
+            tokenAmount={tokenAmount}
+            cost={cost}
+            canBuy={canBuy}
+            onBusyChange={setBusy}
+            onSuccess={handleSuccess}
+          />
+        ) : null
+      }
     />
   )
 }
 
 // Shown while no sale contract is configured: same layout, nothing can be pressed.
 const PreviewSale: React.FC = () => {
+  const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   return (
-    <SaleForm amount="" onAmountChange={() => undefined} costLabel="-" connected={Boolean(account)} canBuy={false} disabled />
+    <SaleForm
+      paymentOptions={PREVIEW_PAYMENT_SYMBOLS.map((symbol) => ({ symbol, enabled: true }))}
+      selectedPayment={0}
+      onSelectPayment={() => undefined}
+      amount=""
+      onAmountChange={() => undefined}
+      costLabel="-"
+      connected={Boolean(account)}
+      disabled
+      actions={
+        <ApproveConfirmButtons
+          isApproveDisabled
+          isApproving={false}
+          isConfirmDisabled
+          isConfirming={false}
+          onApprove={() => undefined}
+          onConfirm={() => undefined}
+          confirmLabel={t('Buy')}
+        />
+      }
+    />
   )
 }
 

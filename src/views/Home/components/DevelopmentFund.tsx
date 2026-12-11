@@ -46,7 +46,7 @@ const DevelopmentFund = () => {
           PlantSwap governance is live on Snapshot. PLANT holders vote on which causes to support, what goals to focus
           on, and how the economic incentives of this ecosystem are set.
         </Text>
-        <Link as={RouterLink} to="/voting" mt="8px">
+        <Link as={RouterLink} to="/vote" mt="8px">
           Vote on proposals
         </Link>
       </Flex>

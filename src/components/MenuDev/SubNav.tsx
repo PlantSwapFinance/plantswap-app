@@ -9,6 +9,9 @@ const StyledNav = styled.nav`
 `
 
 const getActiveIndex = (pathname: string): number => {
+  if (pathname.includes('/foundation/buy')) {
+    return 0
+  }
   if (
     pathname.includes('/pool') ||
     pathname.includes('/create') ||
@@ -17,9 +20,9 @@ const getActiveIndex = (pathname: string): number => {
     pathname.includes('/find') ||
     pathname.includes('/liquidity')
   ) {
-    return 1
+    return 2
   }
-  return 0
+  return 1
 }
 
 const Nav = () => {
@@ -28,6 +31,9 @@ const Nav = () => {
   return (
     <StyledNav>
       <ButtonMenu activeIndex={getActiveIndex(location.pathname)} scale="sm" variant="subtle">
+        <ButtonMenuItem id="buy-nav-link" to="/foundation/buy" as={Link}>
+          {t('Buy')}
+        </ButtonMenuItem>
         <ButtonMenuItem id="swap-nav-link" to="/swap" as={Link}>
           {t('Swap')}
         </ButtonMenuItem>

@@ -26,6 +26,9 @@ export const getCollectiblesFarmContractAddress = () => {
 export const getFoundationNonProfitAddress = () => {
   return getAddress(addresses.plantswapFoundationNonProfit)
 }
+export const getFixedPriceSaleAddress = () => {
+  return getAddress(addresses.plantswapFixedPriceSale)
+}
 // Profile
 export const getPlantProfileAddress = () => {
   return getAddress(addresses.plantswapProfile)

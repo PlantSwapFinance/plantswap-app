@@ -12,6 +12,7 @@ import {
   getCollectiblesFarmContractAddress,
   getPlantswapGardenersAddress,
   getFoundationNonProfitAddress,
+  getFixedPriceSaleAddress,
   getPlantswapMarketAddress,
   getPlantProfileAddress,
   getPlantProfileExtra1Address,
@@ -35,6 +36,7 @@ import sousChef from 'config/abi/sousChef.json'
 import plantswapGardenersAbi from 'config/abi/plantswapGardeners.json'
   // Foundations
 import plantswapFoundationNonProfitAbi from 'config/abi/plantswapFoundationNonProfit.json'
+import plantswapFixedPriceSaleAbi from 'config/abi/plantswapFixedPriceSale.json'
   // Market
 import plantswapPlantswapMarketAbi from 'config/abi/plantswapMarket.json'
   // Profile
@@ -101,6 +103,9 @@ export const getPlantswapMarketContract = (signer?: Signer | Provider) => {
 // Foundations
 export const getFoundationNonProfitContract = (signer?: Signer | Provider) => {
   return getContract(plantswapFoundationNonProfitAbi, getFoundationNonProfitAddress(), signer)
+}
+export const getFixedPriceSaleContract = (signer?: Signer | Provider) => {
+  return getContract(plantswapFixedPriceSaleAbi, getFixedPriceSaleAddress(), signer)
 }
 // Profile
 export const getProfileContract = (signer?: Signer | Provider) => {

@@ -4,6 +4,30 @@ import { getBep20Contract, getFixedPriceSaleContract } from 'utils/contractHelpe
 import { getFixedPriceSaleAddress } from 'utils/addressHelpers'
 import useRefresh from 'hooks/useRefresh'
 
+/** Wallet balance (raw units) of the stablecoin the buyer picked; undefined until fetched or without a wallet. */
+export const usePaymentBalance = (token?: string, account?: string | null): bigint | undefined => {
+  const [balance, setBalance] = useState<bigint | undefined>()
+  const { fastRefresh } = useRefresh()
+
+  useEffect(() => {
+    setBalance(undefined)
+  }, [token, account])
+
+  useEffect(() => {
+    if (!token || !account) return undefined
+    let cancelled = false
+    getBep20Contract(token)
+      .balanceOf(account)
+      .then((b: bigint) => !cancelled && setBalance(b))
+      .catch((e: unknown) => console.error(e))
+    return () => {
+      cancelled = true
+    }
+  }, [token, account, fastRefresh])
+
+  return balance
+}
+
 /** price() is quoted in USD with 18 decimals, whatever stablecoin the buyer pays with. */
 const PRICE_DECIMALS = 18
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import BigNumber from 'bignumber.js'
 import { parseUnits, formatUnits } from 'ethers'
-import { Box, Text, Input, Flex, Message, ButtonMenu, ButtonMenuItem } from '@plantswap/uikit'
+import { Box, Text, Input, Flex, Message, Button, ButtonMenu, ButtonMenuItem } from '@plantswap/uikit'
 import Page from 'views/Page'
 import { AppBody, AppHeader } from 'components/App'
 import ConnectWalletButton from 'components/ConnectWalletButton'
@@ -18,6 +18,7 @@ import useFixedPriceSaleData, {
   isFixedPriceSaleConfigured,
   PaymentTokenOption,
   SalePayee,
+  usePaymentBalance,
   useQuoteIn,
 } from './useFixedPriceSale'
 
@@ -65,6 +66,11 @@ interface SaleFormProps {
   market?: number
   discount?: number
   available?: number
+  /** Wallet balance of the selected stablecoin, formatted with its symbol */
+  balanceLabel?: string
+  onMax?: () => void
+  /** Amount saved against the market price, formatted */
+  savings?: string
   walletLimit?: number
   payees?: SalePayee[]
   saleOpen?: boolean
@@ -92,6 +98,9 @@ const SaleForm: React.FC<SaleFormProps> = ({
   market,
   discount,
   available,
+  balanceLabel,
+  onMax,
+  savings,
   walletLimit,
   payees,
   saleOpen = true,
@@ -159,9 +168,14 @@ const SaleForm: React.FC<SaleFormProps> = ({
               ))}
             </ButtonMenu>
           </Box>
-          <Text color="textSubtle" mb="4px">
-            {t('Amount of %symbol% to buy', { symbol: saleSymbol })}
-          </Text>
+          <Flex justifyContent="space-between" alignItems="center" mb="4px">
+            <Text color="textSubtle">{t('Amount of %symbol% to buy', { symbol: saleSymbol })}</Text>
+            {balanceLabel && (
+              <Text fontSize="14px" color="textSubtle">
+                {t('Balance: %amount%', { amount: balanceLabel })}
+              </Text>
+            )}
+          </Flex>
           <Input
             type="number"
             min="0"
@@ -171,10 +185,23 @@ const SaleForm: React.FC<SaleFormProps> = ({
             onChange={(e) => onAmountChange(e.target.value)}
             disabled={disabled || busy}
           />
-          <Flex justifyContent="space-between" mt="8px" mb="16px">
+          {onMax && (
+            <Flex justifyContent="flex-end" mt="8px">
+              <Button scale="xs" variant="secondary" onClick={onMax} disabled={disabled || busy}>
+                {t('Max')}
+              </Button>
+            </Flex>
+          )}
+          <Flex justifyContent="space-between" mt="8px" mb={savings ? '4px' : '16px'}>
             <Text color="textSubtle">{t('You pay')}</Text>
             <Text bold>{costLabel}</Text>
           </Flex>
+          {savings && (
+            <Flex justifyContent="space-between" mb="16px">
+              <Text color="textSubtle">{t('You save vs market')}</Text>
+              <Text color="success">{savings}</Text>
+            </Flex>
+          )}
           {error && (
             <Text color="failure" mb="8px">
               {error}
@@ -276,6 +303,8 @@ const LiveSale: React.FC = () => {
   }, [data, selectedToken])
 
   const payment = data?.paymentTokens.find((p) => p.address === selectedToken)
+  const rawBalance = usePaymentBalance(selectedToken, account)
+  const balance = rawBalance !== undefined && payment ? Number(formatUnits(rawBalance, payment.decimals)) : undefined
 
   // Exact cost comes from the contract so the UI always matches what will be charged.
   useEffect(() => {
@@ -300,9 +329,28 @@ const LiveSale: React.FC = () => {
   const exceedsWallet = Boolean(
     data?.remainingForWallet !== undefined && tokenAmount && Number(amount) > data.remainingForWallet,
   )
+  const insufficientBalance = Boolean(payment && cost !== null && rawBalance !== undefined && cost > rawBalance)
   const canBuy = Boolean(
-    data?.saleOpen && payment?.enabled && tokenAmount && cost && !exceedsStock && !exceedsLimit && !exceedsWallet,
+    data?.saleOpen &&
+    payment?.enabled &&
+    tokenAmount &&
+    cost &&
+    !exceedsStock &&
+    !exceedsLimit &&
+    !exceedsWallet &&
+    !insufficientBalance,
   )
+  const savingsNumber =
+    market && data && Number(amount) > 0 && market > data.price ? (market - data.price) * Number(amount) : undefined
+
+  // Largest amount the wallet can afford, capped by stock, the per-purchase limit and the wallet limit
+  const handleMax = () => {
+    if (!data || balance === undefined || data.price <= 0) return
+    let max = Math.min(balance / data.price, data.tokensRemaining)
+    if (data.maxPerPurchase > 0) max = Math.min(max, data.maxPerPurchase)
+    if (data.remainingForWallet !== undefined) max = Math.min(max, data.remainingForWallet)
+    setAmount(max > 0 ? (Math.floor(max * 1e6) / 1e6).toString() : '')
+  }
 
   const costLabel = useMemo(
     () =>
@@ -315,7 +363,8 @@ const LiveSale: React.FC = () => {
   )
 
   let error: string | undefined
-  if (exceedsStock) error = t('Not enough tokens left in the sale.')
+  if (insufficientBalance) error = t('Insufficient %symbol% balance.', { symbol: payment?.symbol })
+  else if (exceedsStock) error = t('Not enough tokens left in the sale.')
   else if (exceedsLimit)
     error = t('Maximum %max% %symbol% per purchase.', { max: data?.maxPerPurchase, symbol: data?.saleSymbol })
   else if (exceedsWallet)
@@ -346,6 +395,13 @@ const LiveSale: React.FC = () => {
       market={market}
       discount={discount}
       available={data?.tokensRemaining}
+      balanceLabel={
+        account && balance !== undefined && payment
+          ? `${balance.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${payment.symbol}`
+          : undefined
+      }
+      onMax={account && balance !== undefined ? handleMax : undefined}
+      savings={savingsNumber ? `$${savingsNumber.toFixed(2)}` : undefined}
       walletLimit={data?.remainingForWallet}
       payees={data?.payees}
       saleOpen={data?.saleOpen}

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import BigNumber from 'bignumber.js'
 import { parseUnits, formatUnits } from 'ethers'
-import { Card, CardBody, Heading, Text, Input, Flex, Message } from '@plantswap/uikit'
-import Page from 'components/Layout/Page'
-import PageHeader from 'components/PageHeader'
+import { Box, Text, Input, Flex, Message } from '@plantswap/uikit'
+import Page from 'views/Page'
+import { AppBody, AppHeader } from 'components/App'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import { useTranslation } from 'contexts/Localization'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
@@ -76,8 +76,7 @@ const SaleForm: React.FC<SaleFormProps> = ({
   const { t } = useTranslation()
   const dash = '-'
   return (
-    <Card>
-      <CardBody>
+    <Box p="16px">
         {loading ? (
           <Text>{t('Loading...')}</Text>
         ) : (
@@ -141,8 +140,7 @@ const SaleForm: React.FC<SaleFormProps> = ({
             )}
           </>
         )}
-      </CardBody>
-    </Card>
+    </Box>
   )
 }
 
@@ -250,42 +248,23 @@ const FoundationBuy: React.FC = () => {
   const { t } = useTranslation()
   const live = isFixedPriceSaleConfigured()
   return (
-    <>
-      <PageHeader>
-        <Flex justifyContent="space-between" flexDirection={['column', null, null, 'row']}>
-          <Flex flex="1" flexDirection="column" mr={['8px', 0]}>
-            <Heading as="h1" scale="xxl" color="secondary" mb="24px">
-              {t('Fixed Price Buy')}
-            </Heading>
-            <Heading scale="lg" color="text">
-              {t('The foundation sells the tokens it collects at a fixed price, often below market.')}
-              <br />
-              {t('No slippage for you, and no sell pressure on the liquidity pools.')}
-            </Heading>
-          </Flex>
-          <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
-            <img
-              src="/images/developmentFund.svg"
-              alt="Fixed Price Buy"
-              width={600}
-              height={315}
-              loading="lazy"
-              decoding="async"
-            />
-          </Flex>
-        </Flex>
-      </PageHeader>
-      <Page>
-        <Flex flexDirection="column" maxWidth="480px" mx="auto">
-          {!live && (
-            <Message variant="warning" mb="16px">
+    <Page>
+      <AppBody>
+        <AppHeader
+          title={t('Buy at a fixed price')}
+          subtitle={t('Tokens sold by the foundation at a fixed price: no slippage, no pressure on the pools')}
+          noConfig
+        />
+        {!live && (
+          <Box p="16px" pb="0">
+            <Message variant="warning">
               <Text>{t('The fixed price sale is not live yet. Come back soon!')}</Text>
             </Message>
-          )}
-          {live ? <LiveSale /> : <PreviewSale />}
-        </Flex>
-      </Page>
-    </>
+          </Box>
+        )}
+        {live ? <LiveSale /> : <PreviewSale />}
+      </AppBody>
+    </Page>
   )
 }
 

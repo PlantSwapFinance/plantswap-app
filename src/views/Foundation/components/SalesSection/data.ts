@@ -34,9 +34,9 @@ export const donateSectionData: SalesSectionProps = {
     external: false,
   },
   secondaryButton: {
-    to: '/foundation',
+    to: '/contact-us',
     text: 'Others way to contribute',
-    external: true,
+    external: false,
   },
   images: {
     path: '/images/foundation/donation/',

@@ -14249,8 +14249,8 @@ __metadata:
   linkType: hard
 
 "netlify-cli@npm:^27.0.0":
-  version: 27.23.1
-  resolution: "netlify-cli@npm:27.23.1"
+  version: 27.25.0
+  resolution: "netlify-cli@npm:27.25.0"
   dependencies:
     "@fastify/static": "npm:^10.0.0"
     "@inquirer/prompts": "npm:^8.7.2"
@@ -14350,7 +14350,7 @@ __metadata:
   bin:
     netlify: bin/run.js
     ntl: bin/run.js
-  checksum: 10c0/da645d8823fe597971db66cffbccff5de7ba91dea80b9fd391e192b65cdfc16190024927e3511afad13a81e60dc67a41307fb18f622b1161a3bbba7a235e4d84
+  checksum: 10c0/396f30e3d9b64391f98c11c0428673a81d8bbe52e23a764dd1df5ce6e477e354125102a420963e8be46c66dc4449c00d939631a9efdc907369f3644c1ef1d720
   languageName: node
   linkType: hard
 

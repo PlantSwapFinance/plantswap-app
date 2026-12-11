@@ -4,17 +4,37 @@ import { getBep20Contract, getFixedPriceSaleContract } from 'utils/contractHelpe
 import { getFixedPriceSaleAddress } from 'utils/addressHelpers'
 import useRefresh from 'hooks/useRefresh'
 
+/** price() is quoted in USD with 18 decimals, whatever stablecoin the buyer pays with. */
+const PRICE_DECIMALS = 18
+
+export interface PaymentTokenOption {
+  address: string
+  symbol: string
+  decimals: number
+  /** Listed tokens can be disabled by the owner: they are shown but cannot be used */
+  enabled: boolean
+}
+
+export interface SalePayee {
+  account: string
+  /** Share of every payment, in basis points (10000 = 100%) */
+  bps: number
+}
+
 export interface FixedPriceSaleData {
   saleToken: string
-  paymentToken: string
   saleSymbol: string
-  paymentSymbol: string
-  paymentDecimals: number
-  /** Payment token paid per 1 whole sale token */
+  /** Stablecoin preselected by the contract (its default payment token) */
+  defaultPaymentToken: string
+  paymentTokens: PaymentTokenOption[]
+  payees: SalePayee[]
+  /** USD paid per 1 whole sale token */
   price: number
   rawPrice: bigint
   tokensRemaining: number
   maxPerPurchase: number
+  /** Sale tokens the connected wallet can still buy, undefined when there is no wallet limit or no wallet */
+  remainingForWallet?: number
   saleOpen: boolean
 }
 
@@ -22,47 +42,66 @@ export interface FixedPriceSaleData {
 export const isFixedPriceSaleConfigured = () => Boolean(getFixedPriceSaleAddress())
 
 /**
- * Reads the foundation fixed price sale (price, remaining stock, limits) from the contract.
- * `quote(amount)` returns the exact payment token cost, so the UI never re-implements rounding.
+ * Reads the foundation fixed price sale (price, accepted stablecoins, payees, stock, limits) from the contract.
+ * `quoteIn(token, amount)` returns the exact cost, so the UI never re-implements rounding.
  */
-const useFixedPriceSaleData = () => {
+const useFixedPriceSaleData = (account?: string | null) => {
   const [data, setData] = useState<FixedPriceSaleData | null>(null)
   const { fastRefresh } = useRefresh()
 
   useEffect(() => {
-    if (!isFixedPriceSaleConfigured()) return
+    if (!isFixedPriceSaleConfigured()) return undefined
     let cancelled = false
     const fetchData = async () => {
       try {
         const sale = getFixedPriceSaleContract()
-        const [saleToken, paymentToken, rawPrice, remaining, maxPerPurchase, saleOpen] = await Promise.all([
+        const [
+          saleToken,
+          defaultPaymentToken,
+          [tokens, enabled],
+          [payeeAccounts, payeeBps],
+          rawPrice,
+          remaining,
+          maxPerPurchase,
+          maxPerWallet,
+          saleOpen,
+        ] = await Promise.all([
           sale.saleToken(),
           sale.paymentToken(),
+          sale.paymentTokens(),
+          sale.payees(),
           sale.price(),
           sale.tokensRemaining(),
           sale.maxPerPurchase(),
+          sale.maxPerWallet(),
           sale.saleOpen(),
         ])
         const saleErc20 = getBep20Contract(saleToken)
-        const payErc20 = getBep20Contract(paymentToken)
-        const [saleSymbol, paymentSymbol, saleDecimals, paymentDecimals] = await Promise.all([
+        const [saleSymbol, saleDecimals, walletLeft, paymentTokens] = await Promise.all([
           saleErc20.symbol(),
-          payErc20.symbol(),
           saleErc20.decimals(),
-          payErc20.decimals(),
+          account && maxPerWallet > 0n ? sale.remainingForWallet(account) : Promise.resolve(undefined),
+          Promise.all(
+            (tokens as string[]).map(async (address, i) => {
+              const erc20 = getBep20Contract(address)
+              const [symbol, decimals] = await Promise.all([erc20.symbol(), erc20.decimals()])
+              return { address, symbol, decimals: Number(decimals), enabled: Boolean(enabled[i]) }
+            }),
+          ),
         ])
         if (cancelled) return
         setData({
           saleToken,
-          paymentToken,
           saleSymbol,
-          paymentSymbol,
-          paymentDecimals: Number(paymentDecimals),
+          defaultPaymentToken,
+          paymentTokens,
+          payees: (payeeAccounts as string[]).map((a, i) => ({ account: a, bps: Number(payeeBps[i]) })),
           rawPrice,
-          price: Number(formatUnits(rawPrice, paymentDecimals)),
+          price: Number(formatUnits(rawPrice, PRICE_DECIMALS)),
           tokensRemaining: Number(formatUnits(remaining, saleDecimals)),
           // 0 means "no per-purchase limit"
           maxPerPurchase: Number(formatUnits(maxPerPurchase, saleDecimals)),
+          remainingForWallet: walletLeft !== undefined ? Number(formatUnits(walletLeft, saleDecimals)) : undefined,
           saleOpen,
         })
       } catch (e) {
@@ -73,12 +112,16 @@ const useFixedPriceSaleData = () => {
     return () => {
       cancelled = true
     }
-  }, [fastRefresh])
+  }, [fastRefresh, account])
 
   return data
 }
 
-export const useQuote = () =>
-  useCallback(async (tokenAmount: bigint): Promise<bigint> => getFixedPriceSaleContract().quote(tokenAmount), [])
+export const useQuoteIn = () =>
+  useCallback(
+    async (paymentToken: string, tokenAmount: bigint): Promise<bigint> =>
+      getFixedPriceSaleContract().quoteIn(paymentToken, tokenAmount),
+    [],
+  )
 
 export default useFixedPriceSaleData

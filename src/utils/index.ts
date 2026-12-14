@@ -60,14 +60,13 @@ export function basisPointsToPercent(num: number): Percent {
   return new Percent(JSBI.BigInt(num), JSBI.BigInt(10000))
 }
 
-export function calculateSlippageAmount(value: CurrencyAmount, slippage: number): [JSBI, JSBI] {
+// SDK v5 amounts hold native bigints (`quotient`), which JSBI arithmetic cannot take.
+export function calculateSlippageAmount(value: CurrencyAmount, slippage: number): [bigint, bigint] {
   if (slippage < 0 || slippage > 10000) {
     throw Error(`Unexpected slippage value: ${slippage}`)
   }
-  return [
-    JSBI.divide(JSBI.multiply(value.raw, JSBI.BigInt(10000 - slippage)), JSBI.BigInt(10000)),
-    JSBI.divide(JSBI.multiply(value.raw, JSBI.BigInt(10000 + slippage)), JSBI.BigInt(10000)),
-  ]
+  const amount = value.quotient
+  return [(amount * BigInt(10000 - slippage)) / 10000n, (amount * BigInt(10000 + slippage)) / 10000n]
 }
 
 // account is not optional

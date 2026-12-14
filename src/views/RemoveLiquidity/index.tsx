@@ -101,7 +101,9 @@ export default function RemoveLiquidity() {
     if (!liquidityAmount) throw new Error('missing liquidity amount')
 
     // try to gather a signature for permission
-    const nonce: bigint = await pairContract.nonces(account)
+    // The pair's EIP-712 domain uses its own ERC-20 name (e.g. "Pancake LPs"); read it so the
+    // signature matches the pair's DOMAIN_SEPARATOR instead of a hardcoded label.
+    const [nonce, lpName]: [bigint, string] = await Promise.all([pairContract.nonces(account), pairContract.name()])
 
     const EIP712Domain = [
       { name: 'name', type: 'string' },
@@ -110,7 +112,7 @@ export default function RemoveLiquidity() {
       { name: 'verifyingContract', type: 'address' },
     ]
     const domain = {
-      name: 'Plant LPs',
+      name: lpName,
       version: '1',
       chainId,
       verifyingContract: pair.liquidityToken.address,

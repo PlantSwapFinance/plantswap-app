@@ -7,6 +7,7 @@ import { getFullDisplayBalance, toSafeBigNumber } from 'utils/formatBalance'
 import useToast from 'hooks/useToast'
 import { getTxErrorToast } from 'utils/txError'
 import ZapPanel from './Zap/ZapPanel'
+import PairPanel from './Zap/PairPanel'
 import { ZapTarget } from './Zap/useZapTarget'
 
 export interface PoolDepositModalProps {
@@ -27,11 +28,15 @@ export interface PoolDepositModalProps {
    */
   useLp?: boolean
   /**
-   * The LP pair of the pool. When set, the modal offers a second tab that converts any token into
-   * this LP and stakes it. Leave it out for single-token pools.
+   * The LP pair of the pool. When set, the modal offers two more tabs: one that adds both tokens of
+   * the pair as liquidity and stakes the LP, and one that converts any token into this LP and stakes
+   * it. Leave it out for single-token pools.
    */
   zap?: ZapTarget
 }
+
+type DepositMode = 'lp' | 'pair' | 'zap'
+const DEPOSIT_MODES: DepositMode[] = ['lp', 'pair', 'zap']
 
 const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
   max,
@@ -44,7 +49,7 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
   useLp = true,
   zap,
 }) => {
-  const [mode, setMode] = useState<'lp' | 'zap'>('lp')
+  const [mode, setMode] = useState<DepositMode>('lp')
   const [val, setVal] = useState('')
   const { toastSuccess, toastError } = useToast()
   const [pendingTx, setPendingTx] = useState(false)
@@ -80,10 +85,11 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
             scale="sm"
             variant="subtle"
             fullWidth
-            activeIndex={mode === 'lp' ? 0 : 1}
-            onItemClick={(index) => setMode(index === 0 ? 'lp' : 'zap')}
+            activeIndex={DEPOSIT_MODES.indexOf(mode)}
+            onItemClick={(index) => setMode(DEPOSIT_MODES[index])}
           >
             <ButtonMenuItem>{t('I have LP')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('I have both')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Convert any token')}</ButtonMenuItem>
           </ButtonMenu>
         </Box>
@@ -96,7 +102,15 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
           })}
         </Text>
       )}
-      {zap && mode === 'zap' ? (
+      {zap && mode === 'pair' ? (
+        <PairPanel
+          target={zap}
+          lpSymbol={tokenName}
+          onStake={onConfirm}
+          onDismiss={onDismiss}
+          featureLabel={featureLabel}
+        />
+      ) : zap && mode === 'zap' ? (
         <ZapPanel
           target={zap}
           lpSymbol={tokenName}

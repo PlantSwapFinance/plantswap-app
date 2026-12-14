@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react'
 import styled from 'styled-components'
-import { Pair } from '@pancakeswap/sdk'
+import { Pair, Token } from '@pancakeswap/sdk'
 import { Text, Flex, CardBody, CardFooter, Button, AddIcon } from '@plantswap/uikit'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
@@ -12,6 +12,8 @@ import { toV2LiquidityToken, useTrackedTokenPairs } from '../../state/user/hooks
 import Dots from '../../components/Loader/Dots'
 import { AppHeader, AppBody } from '../../components/App'
 import Page from '../Page'
+import FarmLpPositions from './components/FarmLpPositions'
+import useFarmLpPositions, { useFarmTokenPairs } from './hooks/useFarmLpPositions'
 
 const Body = styled(CardBody)`
   background-color: ${({ theme }) => theme.colors.dropdownDeep};
@@ -22,11 +24,22 @@ export default function Pool() {
   const { t } = useTranslation()
 
   // fetch the user's balances of all tracked V2 LP tokens
+  // plus the LP pairs of all our farms, live and finished, so they show without importing them
   const trackedTokenPairs = useTrackedTokenPairs()
-  const tokenPairsWithLiquidityTokens = useMemo(
-    () => trackedTokenPairs.map((tokens) => ({ liquidityToken: toV2LiquidityToken(tokens), tokens })),
-    [trackedTokenPairs],
-  )
+  const farmTokenPairs = useFarmTokenPairs()
+  const tokenPairsWithLiquidityTokens = useMemo(() => {
+    const seen = new Set<string>()
+    return trackedTokenPairs
+      .concat(farmTokenPairs)
+      .reduce<{ liquidityToken: Token; tokens: [Token, Token] }[]>((pairs, tokens) => {
+        const liquidityToken = toV2LiquidityToken(tokens)
+        if (!seen.has(liquidityToken.address)) {
+          seen.add(liquidityToken.address)
+          pairs.push({ liquidityToken, tokens })
+        }
+        return pairs
+      }, [])
+  }, [trackedTokenPairs, farmTokenPairs])
   const liquidityTokens = useMemo(
     () => tokenPairsWithLiquidityTokens.map((tpwlt) => tpwlt.liquidityToken),
     [tokenPairsWithLiquidityTokens],
@@ -49,6 +62,8 @@ export default function Pool() {
   const v2IsLoading =
     fetchingV2PairBalances || v2Pairs?.length < liquidityTokensWithBalances.length || v2Pairs?.some((V2Pair) => !V2Pair)
 
+  const { positions: farmLpPositions, isLoading: farmLpPositionsLoading } = useFarmLpPositions()
+
   const allV2PairsWithLiquidity = v2Pairs.map(([, pair]) => pair).filter((v2Pair): v2Pair is Pair => Boolean(v2Pair))
 
   const renderBody = () => {
@@ -66,19 +81,37 @@ export default function Pool() {
         </Text>
       )
     }
+    const farmLps =
+      farmLpPositions.length === 0 && farmLpPositionsLoading ? (
+        <Text color="textSubtle" textAlign="center" mt="24px">
+          <Dots>{t('Checking your farm LPs')}</Dots>
+        </Text>
+      ) : (
+        <FarmLpPositions positions={farmLpPositions} />
+      )
     if (allV2PairsWithLiquidity?.length > 0) {
-      return allV2PairsWithLiquidity.map((v2Pair, index) => (
-        <FullPositionCard
-          key={v2Pair.liquidityToken.address}
-          pair={v2Pair}
-          mb={index < allV2PairsWithLiquidity.length - 1 ? '16px' : 0}
-        />
-      ))
+      return (
+        <>
+          {allV2PairsWithLiquidity.map((v2Pair, index) => (
+            <FullPositionCard
+              key={v2Pair.liquidityToken.address}
+              pair={v2Pair}
+              mb={index < allV2PairsWithLiquidity.length - 1 ? '16px' : 0}
+            />
+          ))}
+          {farmLps}
+        </>
+      )
     }
     return (
-      <Text color="textSubtle" textAlign="center">
-        {t('No liquidity found.')}
-      </Text>
+      <>
+        {farmLpPositions.length === 0 && (
+          <Text color="textSubtle" textAlign="center">
+            {t('No liquidity found.')}
+          </Text>
+        )}
+        {farmLps}
+      </>
     )
   }
 

@@ -15,7 +15,7 @@ import { useAppDispatch } from 'state'
 import { getAddress } from 'utils/addressHelpers'
 import getLiquidityUrlPathParts from 'utils/getLiquidityUrlPathParts'
 import { getBalanceAmount, getBalanceNumber, getFullDisplayBalance } from 'utils/formatBalance'
-import { PoolDepositModal, PoolWithdrawModal } from 'components/PoolModals'
+import { PoolDepositModal, PoolWithdrawModal, useZapTarget } from 'components/PoolModals'
 import useApprovePool from 'hooks/useApprovePool'
 import useStakePool from 'hooks/useStakePool'
 import useUnstakePool from 'hooks/useUnstakePool'
@@ -38,6 +38,7 @@ const Staked: React.FunctionComponent<StackedActionProps> = ({
   quoteToken,
   token,
   depositFee,
+  isTokenOnly,
   userDataReady,
 }) => {
   const { t } = useTranslation()
@@ -52,6 +53,7 @@ const Staked: React.FunctionComponent<StackedActionProps> = ({
   const isApproved = account && allowance && allowance.isGreaterThan(0)
 
   const lpAddress = getAddress(lpAddresses)
+  const zapTarget = useZapTarget({ isTokenOnly, lpAddresses, token, quoteToken })
   const liquidityUrlPathParts = getLiquidityUrlPathParts({
     quoteTokenAddress: quoteToken.address,
     tokenAddress: token.address,
@@ -88,6 +90,7 @@ const Staked: React.FunctionComponent<StackedActionProps> = ({
       depositFee={depositFee}
       featureLabel="garden"
       useLp={false}
+      zap={zapTarget}
     />,
   )
   const [onPresentWithdraw] = useModal(

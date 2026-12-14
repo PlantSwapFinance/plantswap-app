@@ -1,11 +1,13 @@
 import BigNumber from 'bignumber.js'
 import React, { useCallback, useMemo, useState } from 'react'
-import { Button, Modal, LinkExternal, Text } from '@plantswap/uikit'
+import { Box, Button, ButtonMenu, ButtonMenuItem, Modal, LinkExternal, Text } from '@plantswap/uikit'
 import { ModalActions, ModalInput } from 'components/Modal'
 import { useTranslation } from 'contexts/Localization'
 import { getFullDisplayBalance, toSafeBigNumber } from 'utils/formatBalance'
 import useToast from 'hooks/useToast'
 import { getTxErrorToast } from 'utils/txError'
+import ZapPanel from './Zap/ZapPanel'
+import { ZapTarget } from './Zap/useZapTarget'
 
 export interface PoolDepositModalProps {
   max: BigNumber
@@ -24,6 +26,11 @@ export interface PoolDepositModalProps {
    * LP pools stake an LP token; single-token pools stake the token directly.
    */
   useLp?: boolean
+  /**
+   * The LP pair of the pool. When set, the modal offers a second tab that converts any token into
+   * this LP and stakes it. Leave it out for single-token pools.
+   */
+  zap?: ZapTarget
 }
 
 const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
@@ -35,7 +42,9 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
   depositFee,
   featureLabel = 'farm',
   useLp = true,
+  zap,
 }) => {
+  const [mode, setMode] = useState<'lp' | 'zap'>('lp')
   const [val, setVal] = useState('')
   const { toastSuccess, toastError } = useToast()
   const [pendingTx, setPendingTx] = useState(false)
@@ -65,6 +74,20 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
 
   return (
     <Modal title={title} onDismiss={onDismiss}>
+      {zap && (
+        <Box mb="16px">
+          <ButtonMenu
+            scale="sm"
+            variant="subtle"
+            fullWidth
+            activeIndex={mode === 'lp' ? 0 : 1}
+            onItemClick={(index) => setMode(index === 0 ? 'lp' : 'zap')}
+          >
+            <ButtonMenuItem>{t('I have LP')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('Convert any token')}</ButtonMenuItem>
+          </ButtonMenu>
+        </Box>
+      )}
       {depositFee > 0 && (
         <Text>
           {t('This %featureLabel% has a %depositFee% deposit fee!', {
@@ -73,43 +96,55 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
           })}
         </Text>
       )}
-      <ModalInput
-        value={val}
-        onSelectMax={handleSelectMax}
-        onChange={handleChange}
-        max={fullBalance}
-        symbol={tokenName}
-        addLiquidityUrl={addLiquidityUrl}
-        inputTitle={t('Stake')}
-      />
-      <ModalActions>
-        <Button variant="secondary" onClick={onDismiss} width="100%" disabled={pendingTx}>
-          {t('Cancel')}
-        </Button>
-        <Button
-          width="100%"
-          disabled={pendingTx || !valNumber.isFinite() || valNumber.eq(0) || valNumber.gt(fullBalanceNumber)}
-          onClick={async () => {
-            setPendingTx(true)
-            try {
-              await onConfirm(val)
-              toastSuccess(t('Staked!'), t(`Your funds have been staked in the ${featureLabel}`))
-              onDismiss()
-            } catch (e) {
-              const { title: errorTitle, description } = getTxErrorToast(e)
-              toastError(t(errorTitle), t(description))
-              console.error(e)
-            } finally {
-              setPendingTx(false)
-            }
-          }}
-        >
-          {pendingTx ? t('Confirming') : t('Confirm')}
-        </Button>
-      </ModalActions>
-      <LinkExternal href={addLiquidityUrl} style={{ alignSelf: 'center' }}>
-        {t('Get %symbol%', { symbol: tokenName })}
-      </LinkExternal>
+      {zap && mode === 'zap' ? (
+        <ZapPanel
+          target={zap}
+          lpSymbol={tokenName}
+          onStake={onConfirm}
+          onDismiss={onDismiss}
+          featureLabel={featureLabel}
+        />
+      ) : (
+        <>
+          <ModalInput
+            value={val}
+            onSelectMax={handleSelectMax}
+            onChange={handleChange}
+            max={fullBalance}
+            symbol={tokenName}
+            addLiquidityUrl={addLiquidityUrl}
+            inputTitle={t('Stake')}
+          />
+          <ModalActions>
+            <Button variant="secondary" onClick={onDismiss} width="100%" disabled={pendingTx}>
+              {t('Cancel')}
+            </Button>
+            <Button
+              width="100%"
+              disabled={pendingTx || !valNumber.isFinite() || valNumber.eq(0) || valNumber.gt(fullBalanceNumber)}
+              onClick={async () => {
+                setPendingTx(true)
+                try {
+                  await onConfirm(val)
+                  toastSuccess(t('Staked!'), t(`Your funds have been staked in the ${featureLabel}`))
+                  onDismiss()
+                } catch (e) {
+                  const { title: errorTitle, description } = getTxErrorToast(e)
+                  toastError(t(errorTitle), t(description))
+                  console.error(e)
+                } finally {
+                  setPendingTx(false)
+                }
+              }}
+            >
+              {pendingTx ? t('Confirming') : t('Confirm')}
+            </Button>
+          </ModalActions>
+          <LinkExternal href={addLiquidityUrl} style={{ alignSelf: 'center' }}>
+            {t('Get %symbol%', { symbol: tokenName })}
+          </LinkExternal>
+        </>
+      )}
     </Modal>
   )
 }

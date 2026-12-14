@@ -9,7 +9,7 @@ import { useAppDispatch } from 'state'
 import { fetchFarmUserDataAsync } from 'state/farms'
 import { useLpTokenPrice } from 'state/farms/hooks'
 import { getBalanceAmount, getBalanceNumber, getFullDisplayBalance } from 'utils/formatBalance'
-import { PoolDepositModal as DepositModal, PoolWithdrawModal as WithdrawModal } from 'components/PoolModals'
+import { PoolDepositModal as DepositModal, PoolWithdrawModal as WithdrawModal, ZapTarget } from 'components/PoolModals'
 import useStakePool from 'hooks/useStakePool'
 import useUnstakePool from 'hooks/useUnstakePool'
 import { getErrorReason, trackEvent } from 'utils/analytics'
@@ -22,6 +22,7 @@ interface FarmCardActionsProps {
   pid?: number
   addLiquidityUrl?: string
   depositFee?: number
+  zap?: ZapTarget
 }
 
 const IconButtonWrapper = styled.div`
@@ -38,6 +39,7 @@ const StakeAction: React.FC<FarmCardActionsProps> = ({
   pid,
   addLiquidityUrl,
   depositFee,
+  zap,
 }) => {
   const { t } = useTranslation()
   const { onStake } = useStakePool(pid)
@@ -83,6 +85,7 @@ const StakeAction: React.FC<FarmCardActionsProps> = ({
       tokenName={tokenName}
       addLiquidityUrl={addLiquidityUrl}
       depositFee={depositFee}
+      zap={zap}
     />,
   )
   const [onPresentWithdraw] = useModal(

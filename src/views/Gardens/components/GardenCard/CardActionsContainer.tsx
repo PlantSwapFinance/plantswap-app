@@ -10,6 +10,7 @@ import { useTranslation } from 'contexts/Localization'
 import { useERC20 } from 'hooks/useContract'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import useApprovePool from 'hooks/useApprovePool'
+import { useZapTarget } from 'components/PoolModals'
 import StakeAction from './StakeAction'
 import HarvestAction from './HarvestAction'
 
@@ -41,6 +42,7 @@ const CardActions: React.FC<GardenCardActionsProps> = ({ garden, account, addLiq
   const stakedBalance = new BigNumber(stakedBalanceAsString)
   const earnings = new BigNumber(earningsAsString)
   const lpAddress = getAddress(lpAddresses)
+  const zapTarget = useZapTarget(garden)
   const isApproved = account && allowance && allowance.isGreaterThan(0)
   const dispatch = useAppDispatch()
 
@@ -68,6 +70,7 @@ const CardActions: React.FC<GardenCardActionsProps> = ({ garden, account, addLiq
         pid={pid}
         addLiquidityUrl={addLiquidityUrl}
         depositFee={depositFee}
+        zap={zapTarget}
       />
     ) : (
       <Button mt="8px" width="100%" disabled={requestedApproval} onClick={handleApprove}>

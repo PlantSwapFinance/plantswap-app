@@ -1,7 +1,6 @@
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
 import { CurrencyAmount, Pair, Percent, Price } from '@pancakeswap/sdk'
-import JSBI from 'jsbi'
 import { useCallback, useMemo } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { PairState, usePair } from 'hooks/usePairs'
@@ -11,8 +10,6 @@ import { wrappedCurrency, wrappedCurrencyAmount } from 'utils/wrappedCurrency'
 import { tryParseAmount } from '../swap/hooks'
 import { useCurrencyBalances } from '../wallet/hooks'
 import { Field, MintState, typeInput, useMintStore } from './store'
-
-const ZERO = JSBI.BigInt(0)
 
 export function useMintState(): MintState {
   return useMintStore()
@@ -78,7 +75,7 @@ export function useDerivedMintInfo(
   const totalSupply = useTotalSupply(pair?.liquidityToken)
 
   const noLiquidity: boolean =
-    pairState === PairState.NOT_EXISTS || Boolean(totalSupply && JSBI.equal(totalSupply.raw, ZERO))
+    pairState === PairState.NOT_EXISTS || Boolean(totalSupply && totalSupply.quotient === 0n)
 
   // balances
   const balances = useCurrencyBalances(account ?? undefined, [

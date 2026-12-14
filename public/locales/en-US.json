@@ -1278,5 +1278,22 @@
   "PLANT price": "PLANT price",
   "Total value staked": "Total value staked",
   "Highest APR": "Highest APR",
-  "Drag to turn the farm. Select a tower to stake.": "Drag to turn the farm. Select a tower to stake."
+  "Drag to turn the farm. Select a tower to stake.": "Drag to turn the farm. Select a tower to stake.",
+  "%amount% %symbol% was added and staked in the %featureLabel%": "%amount% %symbol% was added and staked in the %featureLabel%",
+  "Approvals already given are skipped. Dust left over by the pair ratio stays in your wallet.": "Approvals already given are skipped. Dust left over by the pair ratio stays in your wallet.",
+  "Back": "Back",
+  "Checking pair": "Checking pair",
+  "Conversion unavailable": "Conversion unavailable",
+  "Convert & stake": "Convert & stake",
+  "Convert any token": "Convert any token",
+  "I have %symbol%": "I have %symbol%",
+  "No route for this token": "No route for this token",
+  "Pay with": "Pay with",
+  "Pay with any token: half is swapped into %tokenA% and half into %tokenB%, added as liquidity, then staked.": "Pay with any token: half is swapped into %tokenA% and half into %tokenB%, added as liquidity, then staked.",
+  "Price impact too high": "Price impact too high",
+  "Price impact: %impact%%": "Price impact: %impact%%",
+  "The conversion stopped: %reason%. Tokens already swapped stay in your wallet.": "The conversion stopped: %reason%. Tokens already swapped stay in your wallet.",
+  "This LP is not from the swap router’s exchange, so it can’t be built here. Use “Get %symbol%” instead.": "This LP is not from the swap router’s exchange, so it can’t be built here. Use “Get %symbol%” instead.",
+  "Transactions to confirm": "Transactions to confirm",
+  "You will add about": "You will add about"
 }

@@ -12,13 +12,39 @@ interface MulticallOptions {
   requireSuccess?: boolean
 }
 
+const RATE_LIMIT_RETRIES = 3
+const RATE_LIMIT_BASE_DELAY_MS = 500
+
+const isRateLimitError = (error: unknown): boolean => {
+  const text = error instanceof Error ? `${error.message} ${JSON.stringify((error as any).value ?? '')}` : String(error)
+  return /-32005|rate limit|too many requests|\b429\b/i.test(text)
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Retry an RPC read with exponential backoff when the node rate limits it. */
+const withRateLimitRetry = async <T>(fn: () => Promise<T>): Promise<T> => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await fn()
+    } catch (error) {
+      if (attempt >= RATE_LIMIT_RETRIES || !isRateLimitError(error)) {
+        throw error
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await wait(RATE_LIMIT_BASE_DELAY_MS * 2 ** attempt + Math.random() * RATE_LIMIT_BASE_DELAY_MS)
+    }
+  }
+}
+
 const multicall = async <T = any>(abi: any[], calls: Call[]): Promise<T> => {
   try {
     const multi = getMulticallContract()
     const itf = new Interface(abi)
 
     const calldata = calls.map((call) => [call.address.toLowerCase(), itf.encodeFunctionData(call.name, call.params)])
-    const { returnData } = await multi.aggregate(calldata)
+    const { returnData } = await withRateLimitRetry(() => multi.aggregate(calldata))
 
     const res = returnData.map((call, i) => itf.decodeFunctionResult(calls[i].name, call))
 
@@ -49,7 +75,7 @@ export const multicallv2 = async <T = any>(
   const itf = new Interface(abi)
 
   const calldata = calls.map((call) => [call.address.toLowerCase(), itf.encodeFunctionData(call.name, call.params)])
-  const returnData = await multi.tryAggregate(requireSuccess, calldata)
+  const returnData = await withRateLimitRetry(() => multi.tryAggregate(requireSuccess, calldata))
   const res = returnData.map((call, i) => {
     const [result, data] = call
     return result ? itf.decodeFunctionResult(calls[i].name, data) : null

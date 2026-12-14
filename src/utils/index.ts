@@ -3,7 +3,6 @@ import { abi as IUniswapV2Router02ABI } from '@uniswap/v2-periphery/build/IUnisw
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
 import { ChainId, Percent, Token, CurrencyAmount } from '@pancakeswap/sdk'
-import JSBI from 'jsbi'
 import { ROUTER_ADDRESS } from '../config/constants'
 import { BASE_BSC_SCAN_URLS } from '../config'
 import { TokenAddressMap } from '../state/lists/hooks'
@@ -57,7 +56,8 @@ export function calculateGasMargin(value: bigint): bigint {
 
 // converts a basis points value to a sdk percent
 export function basisPointsToPercent(num: number): Percent {
-  return new Percent(JSBI.BigInt(num), JSBI.BigInt(10000))
+  // SDK v5 fractions take native bigints; JSBI instances throw on conversion.
+  return new Percent(BigInt(num), 10000n)
 }
 
 // SDK v5 amounts hold native bigints (`quotient`), which JSBI arithmetic cannot take.

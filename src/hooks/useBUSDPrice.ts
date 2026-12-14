@@ -1,7 +1,6 @@
 import type { Currency } from '@pancakeswap/sdk'
 import { ChainId, Price, WETH9 } from '@pancakeswap/sdk'
 import currencyEquals from './../utils/currencyEquals'
-import JSBI from 'jsbi'
 import { useMemo } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { BUSD, CAKE } from '../config/constants/tokens'
@@ -48,8 +47,8 @@ export default function useBUSDPrice(currency?: Currency): Price | undefined {
     }
 
     const ethPairETHAmount = ethPair?.reserveOf(WETH9[chainId])
-    const ethPairETHBUSDValue: JSBI =
-      ethPairETHAmount && busdEthPair ? busdEthPair.priceOf(WETH9[chainId]).quote(ethPairETHAmount).raw : JSBI.BigInt(0)
+    const ethPairETHBUSDValue: bigint =
+      ethPairETHAmount && busdEthPair ? busdEthPair.priceOf(WETH9[chainId]).quote(ethPairETHAmount).quotient : 0n
 
     // all other tokens
     // first try the busd pair

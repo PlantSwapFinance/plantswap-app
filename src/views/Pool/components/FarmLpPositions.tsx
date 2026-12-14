@@ -51,9 +51,17 @@ const FarmLpPositionCard = ({ position, mb }: { position: FarmLpPosition; mb: st
         </Text>
       )}
       <Flex mt="12px" style={{ gap: '8px' }}>
-        <Button as={Link} to={isLive ? '/farms' : '/farms/history'} variant="secondary" scale="sm" width="100%">
-          {stakedBalance.gt(0) ? t('Manage stake') : t('Stake in farm')}
-        </Button>
+        {stakedBalance.gt(0) && (
+          <Button as={Link} to={isLive ? '/farms' : '/farms/history'} variant="secondary" scale="sm" width="100%">
+            {t('Manage stake')}
+          </Button>
+        )}
+        {/* A finished farm no longer gives rewards, so only a live one is offered to stake in. */}
+        {isLive && stakedBalance.isZero() && (
+          <Button as={Link} to="/farms" variant="secondary" scale="sm" width="100%">
+            {t('Stake in farm')}
+          </Button>
+        )}
         {isSupportedPair && walletBalance.gt(0) && (
           <Button as={Link} to={`/remove/${pathParts}`} variant="secondary" scale="sm" width="100%">
             {t('Remove')}

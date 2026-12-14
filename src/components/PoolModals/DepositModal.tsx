@@ -83,7 +83,7 @@ const PoolDepositModal: React.FC<PoolDepositModalProps> = ({
             activeIndex={mode === 'lp' ? 0 : 1}
             onItemClick={(index) => setMode(index === 0 ? 'lp' : 'zap')}
           >
-            <ButtonMenuItem>{t('I have %symbol%', { symbol: tokenName })}</ButtonMenuItem>
+            <ButtonMenuItem>{t('I have LP')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Convert any token')}</ButtonMenuItem>
           </ButtonMenu>
         </Box>

@@ -1286,7 +1286,7 @@
   "Conversion unavailable": "Conversion unavailable",
   "Convert & stake": "Convert & stake",
   "Convert any token": "Convert any token",
-  "I have %symbol%": "I have %symbol%",
+  "I have LP": "I have LP",
   "No route for this token": "No route for this token",
   "Pay with": "Pay with",
   "Pay with any token: half is swapped into %tokenA% and half into %tokenB%, added as liquidity, then staked.": "Pay with any token: half is swapped into %tokenA% and half into %tokenB%, added as liquidity, then staked.",

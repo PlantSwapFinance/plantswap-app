@@ -100,10 +100,10 @@ export const useZapRouteState = (target?: ZapTarget): ZapRouteState => {
   return state
 }
 
-const applySlippage = (amount: bigint, slippageBips: number): bigint =>
+export const applySlippage = (amount: bigint, slippageBips: number): bigint =>
   (amount * (BIPS_BASE - BigInt(slippageBips))) / BIPS_BASE
 
-const sendWithGasMargin = async (
+export const sendWithGasMargin = async (
   contract: Contract,
   method: string,
   args: unknown[],

@@ -6,6 +6,7 @@ import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
 import donations from 'config/constants/donations'
+import BurnLog from './components/BurnLog'
 
 const SPLIT = [
   { share: '45%', icon: '🌲', label: 'Plant trees' },
@@ -86,6 +87,16 @@ const DevelopmentFund = () => {
               'Some pools charge deposit fees, and some Master Gardener transactions create PLANT that is sent to the Development Fund address. Balances are public on the fund wallets page.',
             )}
           </Text>
+        </Section>
+
+        <Section>
+          <Heading as="h2" size="lg" mb="16px">
+            {t('Burn log')}
+          </Heading>
+          <Text color="textSubtle" mb="16px">
+            {t('Every PLANT burned by the Development Fund split, read from the chain.')}
+          </Text>
+          <BurnLog />
         </Section>
 
         <Section>

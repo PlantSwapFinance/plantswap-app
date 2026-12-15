@@ -43,6 +43,7 @@ import {
 import { getBep20Contract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { submitAndWait } from 'utils/calls/farms'
+import { recordBurn } from 'utils/calls/burnEvents'
 import { getBscScanLink, getSigner, isAddress } from 'utils'
 import { applySlippage, RouteQuote, splitBalance } from 'utils/fundSplit'
 import getTokenLogoURL from 'utils/getTokenLogoURL'
@@ -274,7 +275,7 @@ const FundSplit: React.FC = () => {
           }),
       )
     }
-    await submitAndWait(
+    const hash = await submitAndWait(
       callWithEstimateGas(router, 'swapExactTokensForTokensSupportingFeeOnTransferTokens', [
         amountIn,
         amountOutMin,
@@ -284,6 +285,7 @@ const FundSplit: React.FC = () => {
       ]),
       (tx) => addTransaction(tx, { summary }),
     )
+    if (burns) await recordBurn(hash)
     toastSuccess(burns ? t('PLANT burned') : t('PLANT bought'), summary)
   }
 
@@ -316,10 +318,11 @@ const FundSplit: React.FC = () => {
               toTreasury: { to: OPERATING_MAIN_WALLET, summary: `Send ${amount} to the treasury` },
               burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
             }[step.kind]
-            await submitAndWait(
+            const hash = await submitAndWait(
               callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
               (tx) => addTransaction(tx, { summary }),
             )
+            if (step.kind === 'burn') await recordBurn(hash)
             toastSuccess(t('Transfer confirmed'), summary)
           }
           remaining = remaining.slice(1)

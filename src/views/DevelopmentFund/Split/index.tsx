@@ -31,9 +31,12 @@ import { DEFAULT_GAS_LIMIT } from 'config'
 import { DEFAULT_DEADLINE_FROM_NOW, ROUTER_ADDRESS } from 'config/constants'
 import {
   BURN_ADDRESS,
+  BURN_ISOLATED_WALLET,
   BURN_WALLET,
   DEVELOPMENT_FUND_SPLIT,
   DEVELOPMENT_FUND_WALLET,
+  OPERATING_DEV_WALLET,
+  OPERATING_MAIN_WALLET,
   PLANTSWAP_MAIN_WALLET,
   TREE_PLANTING_WALLET,
 } from 'config/constants/fundWallets'
@@ -51,21 +54,21 @@ import FundSaleCard from './FundSaleCard'
 import FixedPriceSaleControls from './FixedPriceSaleControls'
 import MasterGardenerControls from './MasterGardenerControls'
 
-const WALLETS = {
-  [0]: DEVELOPMENT_FUND_WALLET,
-  [1]: BURN_WALLET,
-  [2]: PLANTSWAP_MAIN_WALLET,
-  [3]: TREE_PLANTING_WALLET,
-}
+/** The wallets behind the child tabs of the burn wallet and operating expenses tabs, in tab order. */
+const BURN_WALLETS = [BURN_WALLET, BURN_ISOLATED_WALLET]
+const OPERATING_WALLETS = [OPERATING_MAIN_WALLET, OPERATING_DEV_WALLET, PLANTSWAP_MAIN_WALLET]
+
+/** The operating child tab that holds the PlantSwap Manager wallet, owner of the MasterGardener and the sale. */
+const MANAGER_CHILD = 2
 
 /** Balances under this USD value are hidden while "hide small balances" is on. */
 const MIN_VISIBLE_USD = 0.01
 
 enum Mode {
   DEVELOPMENT_FUND = 0,
-  BURN_ONLY = 1,
-  MAIN_WALLET = 2,
-  TREE_PLANTING = 3,
+  BURN = 1,
+  TREE_PLANTING = 2,
+  OPERATING_EXPENSES = 3,
 }
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
@@ -135,6 +138,8 @@ const FundSplit: React.FC = () => {
   const [slippageBips] = useUserSlippageTolerance()
 
   const [mode, setMode] = useState(Mode.DEVELOPMENT_FUND)
+  const [burnChild, setBurnChild] = useState(0)
+  const [operatingChild, setOperatingChild] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
   const [extraTokenInput, setExtraTokenInput] = useState('')
   const [extraTokens, setExtraTokens] = usePersistState([], {
@@ -145,12 +150,17 @@ const FundSplit: React.FC = () => {
   const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
 
-  const wallet = WALLETS[mode]
+  const wallet = {
+    [Mode.DEVELOPMENT_FUND]: DEVELOPMENT_FUND_WALLET,
+    [Mode.BURN]: BURN_WALLETS[burnChild],
+    [Mode.TREE_PLANTING]: TREE_PLANTING_WALLET,
+    [Mode.OPERATING_EXPENSES]: OPERATING_WALLETS[operatingChild],
+  }[mode]
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
   const { values: usdValues, loaded: pricesLoaded } = useUsdValues(balances)
-  // The main and tree planting wallets are shown for information: no split, swap or burn there.
-  const isInfoOnly = mode === Mode.MAIN_WALLET || mode === Mode.TREE_PLANTING
+  // The operating expenses and tree planting wallets are shown for information: no split, swap or burn there.
+  const isInfoOnly = mode === Mode.OPERATING_EXPENSES || mode === Mode.TREE_PLANTING
   const plantQuotes = usePlantQuotes(balances, !isInfoOnly)
   const showWallet = (target: Mode) => {
     setMode(target)
@@ -297,7 +307,7 @@ const FundSplit: React.FC = () => {
     const pending = pendingSteps[token.address]
     const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && token.balance === 0n)
     const canBuy = Boolean(plantQuotes[token.address])
-    if (mode === Mode.BURN_ONLY) {
+    if (mode === Mode.BURN) {
       const canBurn = isPlant(token) || canBuy
       return (
         <Button scale="sm" onClick={() => handleBurn(token)} disabled={disabled || !canBurn} isLoading={isBusy}>
@@ -334,13 +344,36 @@ const FundSplit: React.FC = () => {
         </Heading>
       </PageHeader>
       <Page>
-        <Flex justifyContent="center" mb="24px">
+        <Flex flexDirection="column" alignItems="center" mb="24px" style={{ gap: '12px' }}>
           <ButtonMenu activeIndex={mode} onItemClick={(index) => setMode(index)} scale="sm" variant="subtle">
             <ButtonMenuItem>{t('Development Fund')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Burn wallet')}</ButtonMenuItem>
-            <ButtonMenuItem>{t('Main wallet')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Tree planting')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('Operating expenses')}</ButtonMenuItem>
           </ButtonMenu>
+          {mode === Mode.BURN && (
+            <ButtonMenu
+              activeIndex={burnChild}
+              onItemClick={(index) => setBurnChild(index)}
+              scale="sm"
+              variant="subtle"
+            >
+              <ButtonMenuItem>{t('Main')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('Isolated')}</ButtonMenuItem>
+            </ButtonMenu>
+          )}
+          {mode === Mode.OPERATING_EXPENSES && (
+            <ButtonMenu
+              activeIndex={operatingChild}
+              onItemClick={(index) => setOperatingChild(index)}
+              scale="sm"
+              variant="subtle"
+            >
+              <ButtonMenuItem>{t('Main')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('Dev wallet')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('PlantSwap Manager')}</ButtonMenuItem>
+            </ButtonMenu>
+          )}
         </Flex>
         <Card mb="24px">
           <CardBody>
@@ -357,7 +390,14 @@ const FundSplit: React.FC = () => {
                   <Text>{t('Each split sends two transfers from the current balance of the token:')}</Text>
                   <Text>
                     🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')}{' '}
-                    <WalletLink onClick={() => showWallet(Mode.BURN_ONLY)}>{BURN_WALLET}</WalletLink>{' '}
+                    <WalletLink
+                      onClick={() => {
+                        setBurnChild(0)
+                        showWallet(Mode.BURN)
+                      }}
+                    >
+                      {BURN_WALLET}
+                    </WalletLink>{' '}
                     {t('to be burned from there')}
                   </Text>
                   <Text>
@@ -386,14 +426,22 @@ const FundSplit: React.FC = () => {
                   <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
                   {t('and funds the donations to environmental non-profits listed below.')}
                 </Text>
-              ) : mode === Mode.MAIN_WALLET ? (
+              ) : mode === Mode.OPERATING_EXPENSES ? (
                 <Text>
                   {t(
-                    'The main PlantSwap wallet owns the MasterGardener and the fixed price sale. Its balances are shown for information; its controls are below.',
+                    'The operating expense wallets are shown for information: nothing is split, swapped or burned from them. The dev wallet is used for deployment and testing. The PlantSwap Manager wallet owns the MasterGardener and the fixed price sale; its controls are on its tab.',
                   )}
                 </Text>
               ) : (
                 <>
+                  {burnChild === 1 && (
+                    <Text>
+                      🛡️{' '}
+                      {t(
+                        'The isolated burn wallet is kept apart from the main burn wallet, so a token that turns out to be malicious cannot reach it.',
+                      )}
+                    </Text>
+                  )}
                   <Text>
                     🔥 {t('PLANT held by this wallet is burned by sending it to')} {BURN_ADDRESS}
                   </Text>
@@ -478,7 +526,7 @@ const FundSplit: React.FC = () => {
                           <th>💸 {t('Treasury')}</th>
                           <th>🔁 {t('Buys')}</th>
                         </>
-                      ) : mode === Mode.BURN_ONLY ? (
+                      ) : mode === Mode.BURN ? (
                         <th>🔥 {t('PLANT burned')}</th>
                       ) : null}
                       {!isInfoOnly && <th aria-label={t('Actions')} />}
@@ -600,7 +648,7 @@ const FundSplit: React.FC = () => {
             </CardBody>
           </Card>
         )}
-        {mode === Mode.MAIN_WALLET && (
+        {mode === Mode.OPERATING_EXPENSES && operatingChild === MANAGER_CHILD && (
           <>
             <FixedPriceSaleControls />
             <MasterGardenerControls />

@@ -137,6 +137,20 @@ const tables = {
       ['blockNumber', 'block_number', 'int']
     ]
   },
+  events: {
+    table: 'events',
+    conflict: ['tx_hash', 'log_index'],
+    columns: [
+      ['txHash', 'tx_hash', 'text'],
+      ['logIndex', 'log_index', 'int'],
+      ['contractAddress', 'contract_address', 'text', WALLET],
+      ['contractName', 'contract_name', 'text'],
+      ['eventName', 'event_name', 'text'],
+      ['args', 'args', 'jsonb'],
+      ['blockNumber', 'block_number', 'int']
+      // user_id is not sent: the database fills it from the transaction (migration 006)
+    ]
+  },
   visitors: {
     table: 'visitors',
     conflict: 'user_id',

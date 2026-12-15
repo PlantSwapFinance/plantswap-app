@@ -67,25 +67,18 @@ export const quotePlant = async (token: TokenBalance, amountIn: bigint): Promise
   return res[token.address] ?? null
 }
 
-/**
- * How much PLANT each token buys, for every token but PLANT and LP tokens. Only fetched when `enabled`.
- * `getAmountIn` gives the amount to swap (the BNB balance less its gas reserve, for instance).
- */
-export const usePlantQuotes = (
-  balances: TokenBalance[],
-  getAmountIn: (token: TokenBalance) => bigint,
-  enabled: boolean,
-) => {
+/** How much PLANT each token's balance buys, for every token but PLANT, BNB and LP tokens. Only fetched when `enabled`. */
+export const usePlantQuotes = (balances: TokenBalance[], enabled: boolean) => {
   const [quotes, setQuotes] = useState<Record<string, RouteQuote | null>>({})
 
   useEffect(() => {
     if (!enabled) return undefined
     let cancelled = false
     const requests = balances
-      .filter((token) => !isPlant(token) && !token.isLp && getAmountIn(token) > 0n)
+      .filter((token) => !isPlant(token) && !token.isLp && token.address !== NATIVE_TOKEN && token.balance > 0n)
       .map((token) => ({
         key: token.address,
-        amountIn: getAmountIn(token),
+        amountIn: token.balance,
         paths: getRoutes(routerAddress(token), PLANT_ADDRESS, PLANT_HUBS),
       }))
     quoteBest(requests)
@@ -96,7 +89,7 @@ export const usePlantQuotes = (
     return () => {
       cancelled = true
     }
-  }, [balances, getAmountIn, enabled])
+  }, [balances, enabled])
 
   return quotes
 }

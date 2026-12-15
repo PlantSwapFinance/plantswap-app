@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import styled from 'styled-components'
-import { Contract, formatUnits, parseEther } from 'ethers'
+import { Contract, formatUnits } from 'ethers'
 import { abi as IUniswapV2Router02ABI } from '@uniswap/v2-periphery/build/IUniswapV2Router02.json'
 import {
   Button,
@@ -33,6 +33,7 @@ import {
   BURN_WALLET,
   DEVELOPMENT_FUND_SPLIT,
   DEVELOPMENT_FUND_WALLET,
+  TREE_PLANTING_WALLET,
 } from 'config/constants/fundWallets'
 import { getBep20Contract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
@@ -52,7 +53,8 @@ enum Mode {
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
 // 'burn': PLANT sent straight to the dead address, from the burn wallet.
 // 'buyAndBurn': swapped for PLANT on the router, with the PLANT sent straight to the dead address.
-type Step = { kind: 'toBurnWallet' | 'trees' | 'burn' | 'buyAndBurn'; amount: bigint }
+// 'buyPlant': swapped for PLANT on the router, with the PLANT sent back to the Development Fund to be split.
+type Step = { kind: 'toBurnWallet' | 'trees' | 'burn' | 'buyAndBurn' | 'buyPlant'; amount: bigint }
 
 const formatUsd = (value: number) =>
   `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}$`
@@ -65,22 +67,10 @@ const formatAmount = (amount: bigint, decimals: number) => {
 
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
 
-/** BNB left in the wallet to pay the gas of the next transfers. */
-const NATIVE_GAS_RESERVE = parseEther('0.002')
-
+/** BNB pays the wallets' gas: it is listed for information and never split, swapped or burned. */
 const isNative = (token: TokenBalance) => token.address === NATIVE_TOKEN
 
-/** What can be sent: the whole token balance, or the BNB balance less the gas reserve. */
-const getSpendable = (token: TokenBalance) => {
-  if (!isNative(token)) return token.balance
-  return token.balance > NATIVE_GAS_RESERVE ? token.balance - NATIVE_GAS_RESERVE : 0n
-}
-
-/** The split of the spendable amount; the treasury column is everything that stays in the wallet. */
-const getSplit = (token: TokenBalance) => {
-  const { burn, trees } = splitBalance(getSpendable(token), DEVELOPMENT_FUND_SPLIT)
-  return { burn, trees, treasury: token.balance - burn - trees }
-}
+const getSplit = (token: TokenBalance) => splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT)
 
 const getLogoSrcs = (address: string) => [
   `/images/tokens/${address}.svg`,
@@ -115,9 +105,6 @@ const FundSplit: React.FC = () => {
 
   const [mode, setMode] = useState(Mode.DEVELOPMENT_FUND)
   const [refreshKey, setRefreshKey] = useState(0)
-  const [treesRecipient, setTreesRecipient] = usePersistState('', {
-    localStorageKey: 'plantswap_fund_split_trees_recipient',
-  })
   const [extraTokenInput, setExtraTokenInput] = useState('')
   const [extraTokens, setExtraTokens] = usePersistState([], {
     localStorageKey: 'plantswap_fund_split_extra_tokens',
@@ -131,71 +118,58 @@ const FundSplit: React.FC = () => {
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
   const usdValues = useUsdValues(balances)
-  const plantQuotes = usePlantQuotes(balances, getSpendable, mode === Mode.BURN_ONLY)
+  const plantQuotes = usePlantQuotes(balances, true)
 
-  const treesAddress = isAddress(treesRecipient)
-  const treesAddressError =
-    treesRecipient && !treesAddress
-      ? t('Not a valid address')
-      : treesAddress &&
-          [BURN_ADDRESS, BURN_WALLET, DEVELOPMENT_FUND_WALLET].some((address) => sameAddress(treesAddress, address))
-        ? t('Use a different wallet than the fund wallets or the burn address')
-        : null
-  const canSendTrees = Boolean(treesAddress) && !treesAddressError
-
-  /** Swaps `amountIn` of the token for PLANT, sent straight to the burn address. Approves the router first if needed. */
-  const buyAndBurn = async (token: TokenBalance, amountIn: bigint, signer, contract: Contract | null) => {
+  /**
+   * Swaps `amountIn` of the token for PLANT, sent to `recipient`: the burn address, or the Development
+   * Fund itself so the PLANT bought gets split. Approves the router first if needed.
+   */
+  const buyPlant = async (
+    token: TokenBalance,
+    amountIn: bigint,
+    signer,
+    contract: Contract,
+    recipient: typeof BURN_ADDRESS | typeof DEVELOPMENT_FUND_WALLET,
+  ) => {
+    const burns = recipient === BURN_ADDRESS
     const quote = await quotePlant(token, amountIn)
     if (!quote) throw new Error(`No route from ${token.symbol} to PLANT`)
     const router = new Contract(ROUTER_ADDRESS, IUniswapV2Router02ABI, signer)
     const amountOutMin = applySlippage(quote.amountOut, slippageBips)
     const deadline = Math.floor(Date.now() / 1000) + DEFAULT_DEADLINE_FROM_NOW
     const amount = `${formatAmount(amountIn, token.decimals)} ${token.symbol}`
-    const summary = `Buy and burn ${formatAmount(quote.amountOut, 18)} PLANT with ${amount}`
-    if (contract) {
-      const allowance = BigInt((await contract.allowance(account, ROUTER_ADDRESS)).toString())
-      if (allowance < amountIn) {
-        await submitAndWait(
-          callWithEstimateGas(contract, 'approve', [ROUTER_ADDRESS, amountIn], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
-          (tx) =>
-            addTransaction(tx, {
-              summary: `Approve ${amount}`,
-              approval: { tokenAddress: token.address, spender: ROUTER_ADDRESS },
-            }),
-        )
-      }
+    const summary = `${burns ? 'Buy and burn' : 'Buy'} ${formatAmount(quote.amountOut, 18)} PLANT with ${amount}`
+    const allowance = BigInt((await contract.allowance(account, ROUTER_ADDRESS)).toString())
+    if (allowance < amountIn) {
       await submitAndWait(
-        callWithEstimateGas(router, 'swapExactTokensForTokensSupportingFeeOnTransferTokens', [
-          amountIn,
-          amountOutMin,
-          quote.path,
-          BURN_ADDRESS,
-          deadline,
-        ]),
-        (tx) => addTransaction(tx, { summary }),
-      )
-    } else {
-      await submitAndWait(
-        callWithEstimateGas(
-          router,
-          'swapExactETHForTokensSupportingFeeOnTransferTokens',
-          [amountOutMin, quote.path, BURN_ADDRESS, deadline],
-          { overrides: { value: amountIn } },
-        ),
-        (tx) => addTransaction(tx, { summary }),
+        callWithEstimateGas(contract, 'approve', [ROUTER_ADDRESS, amountIn], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
+        (tx) =>
+          addTransaction(tx, {
+            summary: `Approve ${amount}`,
+            approval: { tokenAddress: token.address, spender: ROUTER_ADDRESS },
+          }),
       )
     }
-    toastSuccess(t('PLANT burned'), summary)
+    await submitAndWait(
+      callWithEstimateGas(router, 'swapExactTokensForTokensSupportingFeeOnTransferTokens', [
+        amountIn,
+        amountOutMin,
+        quote.path,
+        recipient,
+        deadline,
+      ]),
+      (tx) => addTransaction(tx, { summary }),
+    )
+    toastSuccess(burns ? t('PLANT burned') : t('PLANT bought'), summary)
   }
 
-  const renderPlantBurned = (token: TokenBalance) => {
-    if (isPlant(token)) return formatAmount(token.balance, token.decimals)
+  /** The PLANT a token's balance buys, or why it cannot. */
+  const renderPlantQuote = (token: TokenBalance) => {
     if (token.isLp) return <Text color="textSubtle">{t('Remove liquidity first')}</Text>
-    if (getSpendable(token) === 0n) return '0'
     const quote = plantQuotes[token.address]
     if (quote === undefined) return <Skeleton width="80px" height="16px" />
     if (quote === null) return <Text color="textSubtle">{t('No route to PLANT')}</Text>
-    return `≈ ${formatAmount(quote.amountOut, 18)}`
+    return `≈ ${formatAmount(quote.amountOut, 18)} PLANT`
   }
 
   const sendSteps = useCallback(
@@ -204,22 +178,21 @@ const FundSplit: React.FC = () => {
       setPendingSteps((prev) => ({ ...prev, [token.address]: steps }))
       try {
         const signer = await getSigner(library, account)
-        const contract = isNative(token) ? null : getBep20Contract(token.address, signer)
+        const contract = getBep20Contract(token.address, signer)
         let remaining = steps
         for (const step of steps) {
           const amount = `${formatAmount(step.amount, token.decimals)} ${token.symbol}`
-          if (step.kind === 'buyAndBurn') {
-            await buyAndBurn(token, step.amount, signer, contract)
+          if (step.kind === 'buyAndBurn' || step.kind === 'buyPlant') {
+            const recipient = step.kind === 'buyAndBurn' ? BURN_ADDRESS : DEVELOPMENT_FUND_WALLET
+            await buyPlant(token, step.amount, signer, contract, recipient)
           } else {
             const { to, summary } = {
               toBurnWallet: { to: BURN_WALLET, summary: `Send ${amount} to the burn wallet` },
-              trees: { to: treesAddress as string, summary: `Send ${amount} to plant trees` },
+              trees: { to: TREE_PLANTING_WALLET, summary: `Send ${amount} to plant trees` },
               burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
             }[step.kind]
             await submitAndWait(
-              contract
-                ? callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT })
-                : signer.sendTransaction({ to, value: step.amount }),
+              callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
               (tx) => addTransaction(tx, { summary }),
             )
             toastSuccess(t('Transfer confirmed'), summary)
@@ -238,9 +211,9 @@ const FundSplit: React.FC = () => {
         setRefreshKey((key) => key + 1)
       }
     },
-    // buyAndBurn is declared below and only changes with its own dependencies, listed here.
+    // buyPlant is declared above and only changes with its own dependencies, listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [library, account, treesAddress, addTransaction, toastSuccess, toastError, t, slippageBips],
+    [library, account, addTransaction, toastSuccess, toastError, t, slippageBips],
   )
 
   const handleSplit = (token: TokenBalance) => {
@@ -257,8 +230,10 @@ const FundSplit: React.FC = () => {
     if (steps.length) sendSteps(token, steps)
   }
 
+  const handleBuyPlant = (token: TokenBalance) => sendSteps(token, [{ kind: 'buyPlant', amount: token.balance }])
+
   const handleBurn = (token: TokenBalance) =>
-    sendSteps(token, [{ kind: isPlant(token) ? 'burn' : 'buyAndBurn', amount: getSpendable(token) }])
+    sendSteps(token, [{ kind: isPlant(token) ? 'burn' : 'buyAndBurn', amount: token.balance }])
 
   const handleAddToken = () => {
     const address = isAddress(extraTokenInput)
@@ -270,28 +245,32 @@ const FundSplit: React.FC = () => {
   }
 
   const renderActions = (token: TokenBalance) => {
-    if (!account) return null
+    if (!account || isNative(token)) return null
     const isBusy = busyToken === token.address
     const pending = pendingSteps[token.address]
-    const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && getSpendable(token) === 0n)
+    const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && token.balance === 0n)
+    const canBuy = Boolean(plantQuotes[token.address])
     if (mode === Mode.BURN_ONLY) {
-      const canBurn = isPlant(token) || Boolean(plantQuotes[token.address])
+      const canBurn = isPlant(token) || canBuy
       return (
         <Button scale="sm" onClick={() => handleBurn(token)} disabled={disabled || !canBurn} isLoading={isBusy}>
           {isBusy ? t('Burning') : isPlant(token) ? t('Burn') : t('Buy PLANT & burn')}
         </Button>
       )
     }
-    const needsTrees = pending?.length ? pending.some((step) => step.kind === 'trees') : getSplit(token).trees > 0n
+    // A token other than PLANT can be split as it is or swapped for PLANT first: the wallet owner chooses.
+    // Buying is offered only while no split of the token is half done.
     return (
-      <Button
-        scale="sm"
-        onClick={() => handleSplit(token)}
-        disabled={disabled || (needsTrees && !canSendTrees)}
-        isLoading={isBusy}
-      >
-        {isBusy ? t('Sending') : pending?.length ? t('Resume split') : t('Split')}
-      </Button>
+      <Flex style={{ gap: '8px' }}>
+        <Button scale="sm" onClick={() => handleSplit(token)} disabled={disabled} isLoading={isBusy}>
+          {isBusy ? t('Sending') : pending?.length ? t('Resume split') : t('Split')}
+        </Button>
+        {!isPlant(token) && !pending?.length && (
+          <Button scale="sm" variant="secondary" onClick={() => handleBuyPlant(token)} disabled={disabled || !canBuy}>
+            {t('Buy PLANT')}
+          </Button>
+        )}
+      </Flex>
     )
   }
 
@@ -323,27 +302,26 @@ const FundSplit: React.FC = () => {
               </Flex>
               {mode === Mode.DEVELOPMENT_FUND ? (
                 <>
-                  <Text>{t('Each split sends two transfers from the current balance:')}</Text>
+                  <Text>{t('Each split sends two transfers from the current balance of the token:')}</Text>
                   <Text>
                     🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')} {BURN_WALLET}{' '}
                     {t('to be burned from there')}
                   </Text>
                   <Text>
-                    🌲 {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('goes to the wallet that funds tree planting')}
+                    🌲 {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('goes to the tree planting wallet')}{' '}
+                    <InlineLink href={getBscScanLink(TREE_PLANTING_WALLET, 'address')}>
+                      {TREE_PLANTING_WALLET}
+                    </InlineLink>
                   </Text>
                   <Text>
                     💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('stays in this wallet as treasury')}
                   </Text>
-                  <Text bold mt="8px">
-                    {t('Tree planting wallet')}
+                  <Text>
+                    🔁{' '}
+                    {t(
+                      'A token other than PLANT can also be swapped for PLANT at market price first, with the PLANT coming back to this wallet to be split.',
+                    )}
                   </Text>
-                  <Input
-                    value={treesRecipient}
-                    placeholder="0x…"
-                    isWarning={Boolean(treesAddressError)}
-                    onChange={(e) => setTreesRecipient(e.target.value.trim())}
-                  />
-                  {treesAddressError && <Text color="failure">{treesAddressError}</Text>}
                 </>
               ) : (
                 <>
@@ -356,21 +334,16 @@ const FundSplit: React.FC = () => {
                       'Every other token is swapped for PLANT at market price, and the PLANT goes straight to the burn address in the same transaction.',
                     )}
                   </Text>
-                  <Text color="textSubtle" small>
-                    {t(
-                      'Swaps use your slippage tolerance of %slippage%%. LP tokens need their liquidity removed first.',
-                      {
-                        slippage: slippageBips / 100,
-                      },
-                    )}
-                  </Text>
                 </>
               )}
+              <Text color="textSubtle" small>
+                {t('Swaps use your slippage tolerance of %slippage%%. LP tokens need their liquidity removed first.', {
+                  slippage: slippageBips / 100,
+                })}
+              </Text>
               {balances.some(isNative) && (
                 <Text color="textSubtle" small>
-                  {t('%amount% BNB stays in the wallet to pay the gas of the transfers.', {
-                    amount: formatUnits(NATIVE_GAS_RESERVE, 18),
-                  })}
+                  {t('BNB is shown for information: it stays in the wallet to pay the gas of the transfers.')}
                 </Text>
               )}
               {!account ? (
@@ -416,6 +389,7 @@ const FundSplit: React.FC = () => {
                           <th>🔥 {t('Burn')}</th>
                           <th>🌲 {t('Trees')}</th>
                           <th>💸 {t('Treasury')}</th>
+                          <th>🔁 {t('Buys')}</th>
                         </>
                       ) : (
                         <th>🔥 {t('PLANT burned')}</th>
@@ -446,14 +420,21 @@ const FundSplit: React.FC = () => {
                               <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
                             )}
                           </td>
-                          {mode === Mode.DEVELOPMENT_FUND ? (
+                          {isNative(token) ? (
+                            <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
+                              <Text color="textSubtle">{t('Kept for gas')}</Text>
+                            </td>
+                          ) : mode === Mode.DEVELOPMENT_FUND ? (
                             <>
                               <td>{formatAmount(split.burn, token.decimals)}</td>
                               <td>{formatAmount(split.trees, token.decimals)}</td>
                               <td>{formatAmount(split.treasury, token.decimals)}</td>
+                              <td>{isPlant(token) ? '—' : renderPlantQuote(token)}</td>
                             </>
                           ) : (
-                            <td>{renderPlantBurned(token)}</td>
+                            <td>
+                              {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
+                            </td>
                           )}
                           <td>{renderActions(token)}</td>
                         </tr>
@@ -482,6 +463,10 @@ const FundSplit: React.FC = () => {
     </>
   )
 }
+
+const InlineLink = styled(LinkExternal)`
+  display: inline-flex;
+`
 
 const UsdValue = styled.span`
   color: ${({ theme }) => theme.colors.textSubtle};

@@ -44,8 +44,11 @@ enum Mode {
 
 type Step = { kind: 'burn' | 'trees'; amount: bigint }
 
-const formatAmount = (amount: bigint, decimals: number) =>
-  Number(formatUnits(amount, decimals)).toLocaleString(undefined, { maximumFractionDigits: 6 })
+const formatAmount = (amount: bigint, decimals: number) => {
+  const value = Number(formatUnits(amount, decimals))
+  if (amount > 0n && value < 0.000001) return '<0.000001'
+  return value.toLocaleString(undefined, { maximumFractionDigits: 6 })
+}
 
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
 

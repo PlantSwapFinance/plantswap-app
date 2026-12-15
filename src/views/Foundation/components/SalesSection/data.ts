@@ -47,3 +47,23 @@ export const donateSectionData: SalesSectionProps = {
     ],
   },
 }
+export const buySectionData: SalesSectionProps = {
+  headingText: 'Buy tokens at a fixed price',
+  bodyText:
+    'The foundation sells the tokens it collects from its share of the pool rewards at a fixed price, potentially below market. No slippage for you, and no pressure on the liquidity pools.',
+  reverse: false,
+  primaryButton: {
+    to: '/foundation/buy',
+    text: 'Buy at fixed price',
+    external: false,
+  },
+  secondaryButton: {
+    to: '/foundation',
+    text: 'Others way to contribute',
+    external: true,
+  },
+  images: {
+    path: '/images/foundation/plant/',
+    attributes: [{ src: 'top-right', alt: 'Small 3d plant' }],
+  },
+}

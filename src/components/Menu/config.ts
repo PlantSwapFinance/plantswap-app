@@ -15,6 +15,10 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
     icon: 'TradeIcon',
     items: [
       {
+        label: t('Buy'),
+        href: '/foundation/buy',
+      },
+      {
         label: t('Exchange'),
         href: '/swap',
       },

@@ -9,6 +9,9 @@ import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { getBscScanLink } from 'utils'
 import { isFixedPriceSaleConfigured } from 'views/Foundation/Buy/useFixedPriceSale'
 import { formatToken } from './AdminUi'
+
+const formatUsd = (usd: bigint) =>
+  `${Number(formatUnits(usd, 18)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}$`
 import useSendTx from './useSendTx'
 
 interface FundSaleCardProps {
@@ -23,15 +26,24 @@ const FundSaleCard: React.FC<FundSaleCardProps> = ({ balance, canSend, onSent })
   const { t } = useTranslation()
   const { send, pending } = useSendTx()
   const [amount, setAmount] = useState('')
-  const [sale, setSale] = useState<{ saleToken: string; tokensRemaining: bigint } | null>(null)
+  const [sale, setSale] = useState<{
+    saleToken: string
+    tokensRemaining: bigint
+    /** USD (18 decimals) per PLANT */
+    price: bigint
+    minPrice: bigint
+  } | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     if (!isFixedPriceSaleConfigured()) return undefined
     let cancelled = false
     const contract = getFixedPriceSaleContract()
-    Promise.all([contract.saleToken(), contract.tokensRemaining()])
-      .then(([saleToken, tokensRemaining]) => !cancelled && setSale({ saleToken, tokensRemaining }))
+    Promise.all([contract.saleToken(), contract.tokensRemaining(), contract.price(), contract.minPrice()])
+      .then(
+        ([saleToken, tokensRemaining, price, minPrice]) =>
+          !cancelled && setSale({ saleToken, tokensRemaining, price, minPrice }),
+      )
       .catch((e) => console.error('Failed to read the fixed price sale', e))
     return () => {
       cancelled = true
@@ -51,6 +63,9 @@ const FundSaleCard: React.FC<FundSaleCardProps> = ({ balance, canSend, onSent })
       error = t('Not a number')
     }
   }
+
+  /** What `raw` PLANT sells for at `price` (USD with 18 decimals per PLANT). */
+  const usdFor = (price: bigint) => formatUsd(((raw ?? 0n) * price) / 10n ** 18n)
 
   const handleSend = async () => {
     if (!sale || raw === null) return
@@ -104,6 +119,26 @@ const FundSaleCard: React.FC<FundSaleCardProps> = ({ balance, canSend, onSent })
           <Text color="failure" small mt="4px">
             {error}
           </Text>
+        )}
+        {sale && raw !== null && !error && (
+          <Flex flexDirection="column" mt="12px" style={{ gap: '4px' }}>
+            <Text bold>
+              {t('Expected proceeds')}:{' '}
+              {sale.minPrice > 0n && sale.minPrice < sale.price
+                ? `${usdFor(sale.minPrice)} – ${usdFor(sale.price)}`
+                : usdFor(sale.price)}
+            </Text>
+            <Text color="textSubtle" small>
+              {sale.minPrice > 0n && sale.minPrice < sale.price
+                ? t(
+                    'From the floor price (%min%$) to the current price (%price%$) per PLANT. More if the price is raised before it sells.',
+                    { min: formatToken(sale.minPrice), price: formatToken(sale.price) },
+                  )
+                : t('At the current price of %price%$ per PLANT. More if the price is raised before it sells.', {
+                    price: formatToken(sale.price),
+                  })}
+            </Text>
+          </Flex>
         )}
       </CardBody>
     </Card>

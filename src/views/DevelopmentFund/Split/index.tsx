@@ -83,6 +83,19 @@ const formatAmount = (amount: bigint, decimals: number) => {
   return value.toLocaleString(undefined, { maximumFractionDigits: 6 })
 }
 
+/** The chain a donation was sent on, from its explorer link. */
+const getExplorerChain = (txUrl: string) => {
+  const host = new URL(txUrl).hostname
+  if (host.includes('etherscan')) return 'Ethereum'
+  if (host.includes('bscscan')) return 'BNB Smart Chain'
+  return host
+}
+
+const shortTx = (txUrl: string) => {
+  const hash = txUrl.split('/').pop() ?? txUrl
+  return `${hash.slice(0, 10)}…${hash.slice(-6)}`
+}
+
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
 
 /** BNB pays the wallets' gas: it is listed for information and never split, swapped or burned. */
@@ -550,21 +563,40 @@ const FundSplit: React.FC = () => {
               <Text color="textSubtle" small mb="12px">
                 {t('Each donation links to its transaction, so anyone can check it.')}
               </Text>
-              {donations.map((donation) => (
-                <Flex
-                  key={donation.txUrl}
-                  justifyContent="space-between"
-                  alignItems="center"
-                  flexWrap="wrap"
-                  py="8px"
-                  style={{ gap: '8px' }}
-                >
-                  <Text>
-                    {donation.amountUsd.toLocaleString()}$ · {donation.recipient}
-                  </Text>
-                  <LinkExternal href={donation.txUrl}>{t('Transaction')}</LinkExternal>
-                </Flex>
-              ))}
+              <TableWrapper>
+                <Table>
+                  <thead>
+                    <tr>
+                      <th>{t('Recipient')}</th>
+                      <th>{t('Amount')}</th>
+                      <th>{t('Chain')}</th>
+                      <th>{t('Transaction')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {donations.map((donation) => (
+                      <tr key={donation.txUrl}>
+                        <td>{donation.recipient}</td>
+                        <td>{formatUsd(donation.amountUsd)}</td>
+                        <td>{getExplorerChain(donation.txUrl)}</td>
+                        <td>
+                          <LinkExternal href={donation.txUrl}>{shortTx(donation.txUrl)}</LinkExternal>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th>
+                        {t('Total')} ({donations.length} {t('donations')})
+                      </th>
+                      <th>{formatUsd(donations.reduce((sum, donation) => sum + donation.amountUsd, 0))}</th>
+                      <th aria-label={t('Chain')} />
+                      <th aria-label={t('Transaction')} />
+                    </tr>
+                  </tfoot>
+                </Table>
+              </TableWrapper>
             </CardBody>
           </Card>
         )}
@@ -617,10 +649,15 @@ const Table = styled.table`
     border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
   }
 
-  th {
+  thead th {
     color: ${({ theme }) => theme.colors.textSubtle};
     font-size: 12px;
     text-transform: uppercase;
+  }
+
+  tfoot th {
+    font-weight: 600;
+    border-bottom: none;
   }
 `
 

@@ -75,7 +75,8 @@ enum Mode {
 // 'burn': PLANT sent straight to the dead address, from the burn wallet.
 // 'buyAndBurn': swapped for PLANT on the router, with the PLANT sent straight to the dead address.
 // 'buyPlant': swapped for PLANT on the router, with the PLANT sent back to the Development Fund to be split.
-type Step = { kind: 'toBurnWallet' | 'trees' | 'burn' | 'buyAndBurn' | 'buyPlant'; amount: bigint }
+// 'toTreasury': the split's treasury share, sent to the main operating expenses wallet.
+type Step = { kind: 'toBurnWallet' | 'trees' | 'toTreasury' | 'burn' | 'buyAndBurn' | 'buyPlant'; amount: bigint }
 
 const formatUsd = (value: number) =>
   `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}$`
@@ -312,6 +313,7 @@ const FundSplit: React.FC = () => {
             const { to, summary } = {
               toBurnWallet: { to: BURN_WALLET, summary: `Send ${amount} to the burn wallet` },
               trees: { to: TREE_PLANTING_WALLET, summary: `Send ${amount} to plant trees` },
+              toTreasury: { to: OPERATING_MAIN_WALLET, summary: `Send ${amount} to the treasury` },
               burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
             }[step.kind]
             await submitAndWait(
@@ -345,10 +347,11 @@ const FundSplit: React.FC = () => {
       sendSteps(token, pending)
       return
     }
-    const { burn, trees } = getSplit(token)
+    const { burn, trees, treasury } = getSplit(token)
     const steps: Step[] = [
       { kind: 'toBurnWallet' as const, amount: burn },
       { kind: 'trees' as const, amount: trees },
+      { kind: 'toTreasury' as const, amount: treasury },
     ].filter((step) => step.amount > 0n)
     if (steps.length) sendSteps(token, steps)
   }
@@ -467,7 +470,7 @@ const FundSplit: React.FC = () => {
               </Flex>
               {mode === Mode.DEVELOPMENT_FUND ? (
                 <>
-                  <Text>{t('Each split sends two transfers from the current balance of the token:')}</Text>
+                  <Text>{t('Each split sends three transfers from the current balance of the token:')}</Text>
                   <Text>
                     🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')}{' '}
                     <WalletLink
@@ -485,13 +488,8 @@ const FundSplit: React.FC = () => {
                     <WalletLink onClick={() => showWallet(Mode.TREE_PLANTING)}>{TREE_PLANTING_WALLET}</WalletLink>
                   </Text>
                   <Text>
-                    💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('stays in this wallet as treasury')} (
-                    <WalletLink
-                      onClick={() => document.getElementById('tokens-held')?.scrollIntoView({ behavior: 'smooth' })}
-                    >
-                      {t('see what it holds')}
-                    </WalletLink>
-                    )
+                    💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('goes to the treasury wallet')}{' '}
+                    <WalletLink onClick={() => showWallet(Mode.OPERATING_EXPENSES)}>{OPERATING_MAIN_WALLET}</WalletLink>
                   </Text>
                   <Text>
                     🔁{' '}

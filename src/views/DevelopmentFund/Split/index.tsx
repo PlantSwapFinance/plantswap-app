@@ -502,17 +502,31 @@ const FundSplit: React.FC = () => {
                   </Text>
                 </>
               ) : mode === Mode.TREE_PLANTING ? (
-                <Text>
-                  🌲 {t('Receives')} {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('of every split of the')}{' '}
-                  <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
-                  {t('and funds the donations to environmental non-profits listed below.')}
-                </Text>
+                <>
+                  <Text>
+                    🌲 {t('Receives')} {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('of every split of the')}{' '}
+                    <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
+                    {t('and funds the donations to environmental non-profits listed below.')}
+                  </Text>
+                  <Text>
+                    {t(
+                      'PLANT or another token received here is usually converted to USDC and kept in this wallet until the amount is large enough to make sense to transfer to the selected non-profits. PLANT is sold slowly to avoid a large price impact.',
+                    )}
+                  </Text>
+                </>
               ) : mode === Mode.OPERATING_EXPENSES ? (
-                <Text>
-                  {t(
-                    'The operating expense wallets are shown for information: nothing is split, swapped or burned from them. The dev wallet is used for deployment and testing. The PlantSwap Manager wallet owns the MasterGardener and the fixed price sale; its controls are on its tab.',
-                  )}
-                </Text>
+                <>
+                  <Text>
+                    {t(
+                      'The operating expense wallets are shown for information: nothing is split, swapped or burned from them. The dev wallet is used for deployment and testing. The PlantSwap Manager wallet owns the MasterGardener and the fixed price sale; its controls are on its tab.',
+                    )}
+                  </Text>
+                  <Text>
+                    {t(
+                      'The treasury share of the Development Fund can cover operating expenses such as hosting, development and more.',
+                    )}
+                  </Text>
+                </>
               ) : (
                 <>
                   {burnChild === 1 && (

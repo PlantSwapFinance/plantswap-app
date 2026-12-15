@@ -21,6 +21,7 @@ import { ToastListener } from './contexts/ToastsContext'
 import PageLoader from './components/Loader/PageLoader'
 import EasterEgg from './components/EasterEgg'
 import WrongNetworkBanner from './components/WrongNetworkBanner'
+import SiteFooter from './components/SiteFooter'
 // Views included in the main bundle
 import VerticalGardens from './views/VerticalGardens'
 import Swap from './views/Swap'
@@ -222,6 +223,7 @@ const App: React.FC = () => {
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <SiteFooter />
         </MenuDev>
       ) : (
         <Menu>
@@ -289,6 +291,7 @@ const App: React.FC = () => {
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <SiteFooter />
         </Menu>
       )}
       <EasterEgg iterations={2} />

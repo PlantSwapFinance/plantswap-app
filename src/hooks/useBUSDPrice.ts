@@ -3,7 +3,7 @@ import { ChainId, Price, WETH9 } from '@pancakeswap/sdk'
 import currencyEquals from './../utils/currencyEquals'
 import { useMemo } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import { BUSD, CAKE } from '../config/constants/tokens'
+import { BUSD, PLANT } from '../config/constants/tokens'
 import { PairState, usePairs } from './usePairs'
 import { wrappedCurrency } from '../utils/wrappedCurrency'
 
@@ -75,6 +75,6 @@ export default function useBUSDPrice(currency?: Currency): Price | undefined {
 export const usePlantBusdPrice = (): Price | undefined => {
   const { chainId } = useActiveWeb3React()
   const currentChaindId = chainId || ChainId.BSC
-  const plantBusdPrice = useBUSDPrice(CAKE[currentChaindId])
+  const plantBusdPrice = useBUSDPrice(PLANT[currentChaindId])
   return plantBusdPrice
 }

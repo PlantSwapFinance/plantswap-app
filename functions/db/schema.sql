@@ -187,3 +187,23 @@ CREATE TABLE IF NOT EXISTS visitors (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- On-chain transactions sent from the app (one row per hash; user_id = sender wallet) --
+CREATE TABLE IF NOT EXISTS transactions (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tx_hash          TEXT NOT NULL UNIQUE,
+  user_id          TEXT REFERENCES users (user_id) ON UPDATE CASCADE ON DELETE CASCADE,
+  chain_id         INTEGER,
+  contract_address TEXT,
+  contract_name    TEXT,
+  action           TEXT,
+  params           JSONB,
+  summary          TEXT,
+  status           TEXT,
+  block_number     INTEGER,
+  extra            JSONB NOT NULL DEFAULT '{}',
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_transactions_user_id_created ON transactions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_transactions_action ON transactions (action);

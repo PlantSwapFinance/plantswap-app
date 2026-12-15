@@ -118,6 +118,22 @@ const tables = {
     ],
     ignore: ['dateAdded', 'dateUpdated']
   },
+  transactions: {
+    table: 'transactions',
+    conflict: 'tx_hash',
+    columns: [
+      ['txHash', 'tx_hash', 'text'],
+      ['userId', 'user_id', 'text', WALLET_FK],
+      ['chainId', 'chain_id', 'int'],
+      ['contractAddress', 'contract_address', 'text', WALLET],
+      ['contractName', 'contract_name', 'text'],
+      ['action', 'action', 'text'],
+      ['params', 'params', 'jsonb'],
+      ['summary', 'summary', 'text'],
+      ['status', 'status', 'text'],
+      ['blockNumber', 'block_number', 'int']
+    ]
+  },
   visitors: {
     table: 'visitors',
     conflict: 'user_id',

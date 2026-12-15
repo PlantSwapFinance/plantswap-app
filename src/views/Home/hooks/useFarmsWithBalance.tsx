@@ -28,7 +28,11 @@ const useFarmsWithBalance = () => {
       }))
 
       const rawResults = await multicall(masterGardenerABI, calls)
-      const results = farmsConfig.map((farm, index) => ({ ...farm, balance: new BigNumber(rawResults[index]) }))
+      // Each decoded multicall result is an array-like; the pending amount is its first element.
+      const results = farmsConfig.map((farm, index) => ({
+        ...farm,
+        balance: new BigNumber(rawResults[index][0].toString()),
+      }))
       const farmsWithBalances = results.filter((balanceType) => balanceType.balance.gt(0))
       const totalEarned = farmsWithBalances.reduce((accum, earning) => {
         const earningNumber = new BigNumber(earning.balance)

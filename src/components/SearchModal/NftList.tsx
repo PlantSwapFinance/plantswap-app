@@ -20,7 +20,7 @@ import { CurrencyLogo } from '../Logo'
 import CircleLoader from '../Loader/CircleLoader'
 import { isTokenOnList } from '../../utils'
 
-function currencyKey(currency: Currency): string {
+function currencyKey(currency: Currency | undefined): string {
   return currency instanceof Token ? currency.address : currency === Ether ? 'Ether' : ''
 }
 
@@ -117,16 +117,10 @@ type RowProps = {
 function NftListRow({ index, style, ...rowProps }: RowComponentProps<RowProps>) {
   const { itemData, selectedCurrency, otherCurrency, onCurrencySelect, breakIndex, showImportView, setImportNft, chainId, inactiveTokens, t } =
     rowProps
-  const currency: Currency = itemData[index]
-  const isSelected = Boolean(selectedCurrency && currencyEquals(selectedCurrency, currency))
-  const otherSelected = Boolean(otherCurrency && currencyEquals(otherCurrency, currency))
-  const handleSelect = () => onCurrencySelect(currency)
+  const currency = itemData?.[index]
 
-  const token = wrappedCurrency(currency, chainId)
-
-  const showImport = inactiveTokens && token && Object.keys(inactiveTokens).includes(token.address)
-
-  if (index === breakIndex || !itemData) {
+  // The row at breakIndex is an undefined placeholder for the inactive-lists divider
+  if (index === breakIndex || !currency) {
     return (
       <FixedContentRow style={style}>
         <LightGreyCard padding="8px 12px" borderRadius="8px">
@@ -143,6 +137,14 @@ function NftListRow({ index, style, ...rowProps }: RowComponentProps<RowProps>) 
       </FixedContentRow>
     )
   }
+
+  const isSelected = Boolean(selectedCurrency && currencyEquals(selectedCurrency, currency))
+  const otherSelected = Boolean(otherCurrency && currencyEquals(otherCurrency, currency))
+  const handleSelect = () => onCurrencySelect(currency)
+
+  const token = wrappedCurrency(currency, chainId)
+
+  const showImport = inactiveTokens && token && Object.keys(inactiveTokens).includes(token.address)
 
   if (showImport && token) {
     return null

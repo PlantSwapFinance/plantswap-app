@@ -3,7 +3,7 @@ import { ChainId, Price, WETH9 } from '@pancakeswap/sdk'
 import currencyEquals from './../utils/currencyEquals'
 import { useMemo } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import { BUSD, PLANT } from '../config/constants/tokens'
+import { BUSD, CAKE } from '../config/constants/tokens'
 import { PairState, usePairs } from './usePairs'
 import { wrappedCurrency } from '../utils/wrappedCurrency'
 
@@ -47,8 +47,6 @@ export default function useBUSDPrice(currency?: Currency): Price | undefined {
     }
 
     const ethPairETHAmount = ethPair?.reserveOf(WETH9[chainId])
-    // sdk v5: amounts expose `quotient` (bigint); the old `.raw` is undefined and made `greaterThan` throw
-    // "'numerator' in undefined".
     const ethPairETHBUSDValue: bigint =
       ethPairETHAmount && busdEthPair ? busdEthPair.priceOf(WETH9[chainId]).quote(ethPairETHAmount).quotient : 0n
 
@@ -77,6 +75,6 @@ export default function useBUSDPrice(currency?: Currency): Price | undefined {
 export const usePlantBusdPrice = (): Price | undefined => {
   const { chainId } = useActiveWeb3React()
   const currentChaindId = chainId || ChainId.BSC
-  const plantBusdPrice = useBUSDPrice(PLANT[currentChaindId])
+  const plantBusdPrice = useBUSDPrice(CAKE[currentChaindId])
   return plantBusdPrice
 }

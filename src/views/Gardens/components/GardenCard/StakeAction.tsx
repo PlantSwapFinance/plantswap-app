@@ -9,7 +9,7 @@ import { useAppDispatch } from 'state'
 import { fetchFarmUserDataAsync } from 'state/farms'
 import { useLpTokenPrice } from 'state/farms/hooks'
 import { getBalanceAmount, getBalanceNumber, getFullDisplayBalance } from 'utils/formatBalance'
-import { PoolDepositModal, PoolWithdrawModal } from 'components/PoolModals'
+import { PoolDepositModal, PoolWithdrawModal, ZapTarget } from 'components/PoolModals'
 import useStakePool from 'hooks/useStakePool'
 import useUnstakePool from 'hooks/useUnstakePool'
 import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
@@ -21,6 +21,7 @@ interface GardenCardActionsProps {
   pid?: number
   addLiquidityUrl?: string
   depositFee?: number
+  zap?: ZapTarget
 }
 
 const IconButtonWrapper = styled.div`
@@ -37,6 +38,7 @@ const StakeAction: React.FC<GardenCardActionsProps> = ({
   pid,
   addLiquidityUrl,
   depositFee,
+  zap,
 }) => {
   const { t } = useTranslation()
   const { onStake } = useStakePool(pid)
@@ -74,6 +76,7 @@ const StakeAction: React.FC<GardenCardActionsProps> = ({
       tokenName={tokenName}
       addLiquidityUrl={addLiquidityUrl}
       depositFee={depositFee}
+      zap={zap}
       featureLabel="garden"
       useLp={false}
     />,

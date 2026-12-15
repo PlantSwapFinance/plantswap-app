@@ -2598,21 +2598,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/build@npm:^37.10.2":
-  version: 37.10.2
-  resolution: "@netlify/build@npm:37.10.2"
+"@netlify/build@npm:^37.11.0":
+  version: 37.11.0
+  resolution: "@netlify/build@npm:37.11.0"
   dependencies:
     "@bugsnag/js": "npm:^9.0.0"
     "@netlify/blobs": "npm:^11.0.3"
     "@netlify/cache-utils": "npm:^7.1.3"
-    "@netlify/config": "npm:^25.8.1"
+    "@netlify/config": "npm:^25.9.0"
     "@netlify/edge-bundler": "npm:16.2.0"
-    "@netlify/functions-utils": "npm:^7.1.23"
+    "@netlify/functions-utils": "npm:^7.1.24"
     "@netlify/git-utils": "npm:^7.1.1"
     "@netlify/opentelemetry-utils": "npm:^4.0.1"
     "@netlify/plugins-list": "npm:^6.81.12"
     "@netlify/run-utils": "npm:^7.1.0"
-    "@netlify/zip-it-and-ship-it": "npm:16.7.0"
+    "@netlify/zip-it-and-ship-it": "npm:16.8.0"
     "@sindresorhus/slugify": "npm:^2.0.0"
     ansis: "npm:^4.1.0"
     execa: "npm:^8.0.0"
@@ -2651,7 +2651,7 @@ __metadata:
       optional: true
   bin:
     netlify-build: bin.js
-  checksum: 10c0/cecd44a12ea462cbff8753732a7a31471b2c67a95f07d575760713b7970ebc2abf44a8ffa8c5dcbb0e3a47268b18d139a192488b76a91105a5d28d3ff77f8af2
+  checksum: 10c0/af6966efd7488ba6213c97c60347dad0caf33b7c6fd73931714ef7f1800588ae49af0a458a0edc00e375e2883d1c60922b7da6a21e9bf0de0685a96caf775d99
   languageName: node
   linkType: hard
 
@@ -2701,9 +2701,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/config@npm:^25.8.0, @netlify/config@npm:^25.8.1":
-  version: 25.8.1
-  resolution: "@netlify/config@npm:25.8.1"
+"@netlify/config@npm:^25.9.0":
+  version: 25.9.0
+  resolution: "@netlify/config@npm:25.9.0"
   dependencies:
     "@netlify/api": "npm:^15.1.7"
     "@netlify/headers-parser": "npm:^10.1.1"
@@ -2725,7 +2725,7 @@ __metadata:
     zod: "npm:^4.0.5"
   bin:
     netlify-config: bin.js
-  checksum: 10c0/6f67e67b698d16411a5b3880a0fc5b832ad185545c28d5a7cef7a44503a5d47f2a3f02d206dd54a4accfc957face1958542d00d5c3dfc02a4fdb734fcc0c384a
+  checksum: 10c0/c6b0124d4108d394dd2524f24ab5ae3caf40bb5a29794fdd3a8acd311334ad1da3ddb0db3ae28081b1d532d562682933f501eea1698c1974b8c26bb6eae01889
   languageName: node
   linkType: hard
 
@@ -2910,13 +2910,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/functions-utils@npm:^7.1.23":
-  version: 7.1.23
-  resolution: "@netlify/functions-utils@npm:7.1.23"
+"@netlify/functions-utils@npm:^7.1.24":
+  version: 7.1.24
+  resolution: "@netlify/functions-utils@npm:7.1.24"
   dependencies:
-    "@netlify/zip-it-and-ship-it": "npm:16.7.0"
+    "@netlify/zip-it-and-ship-it": "npm:16.8.0"
     junk: "npm:^4.0.0"
-  checksum: 10c0/c209bf021edc3af30170a87a7e4015d4c00466b79e5db2729d60c41510b05d2f8a0c6b6021d1c0b09b4c1a9ceb4936888affe19cb29092ce083c827a8c9107f6
+  checksum: 10c0/cf95a1a2c28a49bc69129b340d0fd65a2df64e015c49e5af3a94d3d6b9c743f06ff7bd2f7515e3498c8e9d7994a90accd50b296b48b4e69e801d6d83e25f3b82
   languageName: node
   linkType: hard
 
@@ -3345,9 +3345,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@netlify/zip-it-and-ship-it@npm:16.7.0, @netlify/zip-it-and-ship-it@npm:^16.7.0":
-  version: 16.7.0
-  resolution: "@netlify/zip-it-and-ship-it@npm:16.7.0"
+"@netlify/zip-it-and-ship-it@npm:16.8.0":
+  version: 16.8.0
+  resolution: "@netlify/zip-it-and-ship-it@npm:16.8.0"
   dependencies:
     "@babel/parser": "npm:^7.22.5"
     "@babel/types": "npm:^7.28.5"
@@ -3384,7 +3384,7 @@ __metadata:
     zod: "npm:^4.0.5"
   bin:
     zip-it-and-ship-it: bin.js
-  checksum: 10c0/6ef2973ac2d5326028b032377def75b2448c5cd0a28e4b4f27df3f8acc2b3a71867767d5be5b171517105705452823c9911107ba9b13d081471c73497af0b17b
+  checksum: 10c0/0a8940df178495a235ee58c3c766f921832b3d67171bfc7675a53381ea20ea189bf72b54b7e0b9f6783f6fb44aba86d6d3a501d1249a70afa2b39f4ed4e0c244
   languageName: node
   linkType: hard
 
@@ -3428,6 +3428,49 @@ __metadata:
   bin:
     zip-it-and-ship-it: bin.js
   checksum: 10c0/85bc92542405464951ab5b7a9c32ac75bba537be38464cb162889727ff0a5cd46df0ee972d9ed58752858ccd9bdc9ae95e0ff49d915079eb2b176d1759f11df9
+  languageName: node
+  linkType: hard
+
+"@netlify/zip-it-and-ship-it@npm:^16.7.0":
+  version: 16.7.0
+  resolution: "@netlify/zip-it-and-ship-it@npm:16.7.0"
+  dependencies:
+    "@babel/parser": "npm:^7.22.5"
+    "@babel/types": "npm:^7.28.5"
+    "@netlify/binary-info": "npm:^1.0.0"
+    "@netlify/serverless-functions-api": "npm:2.24.0"
+    "@opentelemetry/api": "npm:~1.9.0"
+    "@vercel/nft": "npm:1.3.1"
+    archiver: "npm:^8.0.0"
+    common-path-prefix: "npm:^3.0.0"
+    copy-file: "npm:^11.0.0"
+    es-module-lexer: "npm:^1.0.0"
+    esbuild: "npm:0.28.1"
+    execa: "npm:^8.0.0"
+    fast-glob: "npm:^3.3.3"
+    filter-obj: "npm:^6.0.0"
+    find-up: "npm:^7.0.0"
+    is-path-inside: "npm:^4.0.0"
+    junk: "npm:^4.0.0"
+    locate-path: "npm:^7.0.0"
+    merge-options: "npm:^3.0.4"
+    minimatch: "npm:^10.2.4"
+    normalize-path: "npm:^3.0.0"
+    p-map: "npm:^7.0.0"
+    path-exists: "npm:^5.0.0"
+    precinct: "npm:^12.0.0"
+    require-package-name: "npm:^2.0.1"
+    resolve: "npm:^2.0.0-next.1"
+    semver: "npm:^7.3.8"
+    tmp-promise: "npm:^3.0.2"
+    toml: "npm:^5.0.0"
+    unixify: "npm:^1.0.0"
+    urlpattern-polyfill: "npm:8.0.2"
+    yargs: "npm:^17.0.0"
+    zod: "npm:^4.0.5"
+  bin:
+    zip-it-and-ship-it: bin.js
+  checksum: 10c0/6ef2973ac2d5326028b032377def75b2448c5cd0a28e4b4f27df3f8acc2b3a71867767d5be5b171517105705452823c9911107ba9b13d081471c73497af0b17b
   languageName: node
   linkType: hard
 
@@ -3851,9 +3894,9 @@ __metadata:
   languageName: node
   linkType: soft
 
-"@plantswap/uikit@npm:1.2.2":
-  version: 1.2.2
-  resolution: "@plantswap/uikit@npm:1.2.2"
+"@plantswap/uikit@npm:1.2.3":
+  version: 1.2.3
+  resolution: "@plantswap/uikit@npm:1.2.3"
   dependencies:
     "@emotion/is-prop-valid": "npm:^1.4.0"
     "@popperjs/core": "npm:^2.9.2"
@@ -3866,7 +3909,7 @@ __metadata:
     react-dom: ^17.0.2 || ^18.0.0 || ^19.0.0
     react-router-dom: ^5.2.0 || ^6.0.0 || ^7.0.0
     styled-components: ^5.2.3 || ^6.0.0
-  checksum: 10c0/4bf2e0cb1ae96af0c4f41588054458a6b985f13af5d32b7ed45fa4e7fb695618edc34e2b670253e72183f3eae72d0f0e383f98d5b8abd387bf288e12d987a844
+  checksum: 10c0/1b3685e3d925e825ab6b4a6c94f5e7df02b376f0320976e78bcc10f59a0c22b70bd19e98d406a5439016e9068b735e73fbb9cd6903877249c3827640993b8251
   languageName: node
   linkType: hard
 
@@ -5740,13 +5783,6 @@ __metadata:
   version: 1.4.10
   resolution: "@types/draco3d@npm:1.4.10"
   checksum: 10c0/431e333b2fd67e2b081e8697e71dfb82a125fc04b2cbfa0205e4d521719d3749c964b2bf82bb7944ba0a12e5bc3d9afe387a58e68b195d838fcdbc65c8572a35
-  languageName: node
-  linkType: hard
-
-"@types/esrecurse@npm:^4.3.1":
-  version: 4.3.1
-  resolution: "@types/esrecurse@npm:4.3.1"
-  checksum: 10c0/90dad74d5da3ad27606d8e8e757322f33171cfeaa15ad558b615cf71bb2a516492d18f55f4816384685a3eb2412142e732bbae9a4a7cd2cf3deb7572aa4ebe03
   languageName: node
   linkType: hard
 
@@ -10095,15 +10131,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-scope@npm:^9.1.2":
-  version: 9.1.2
-  resolution: "eslint-scope@npm:9.1.2"
+"eslint-scope@npm:^9.1.3":
+  version: 9.1.3
+  resolution: "eslint-scope@npm:9.1.3"
   dependencies:
-    "@types/esrecurse": "npm:^4.3.1"
     "@types/estree": "npm:^1.0.8"
-    esrecurse: "npm:^4.3.0"
     estraverse: "npm:^5.2.0"
-  checksum: 10c0/9fb8bca5a73e5741efb6cec84467027b6cb6f4203ff9b43a938e272c5cd30800bde46a5c20dfd1609f840225f0b62b7673be391b20acadf8658ca9fa4729b3dd
+  checksum: 10c0/37ff8b55e639e9e53a23999ba5264c491750c3897f8b1bd83d82ec06b57ecd007f83038c7fc4c65d175cea33842c2e92e5acd5d586360dfc61183b231f358825
   languageName: node
   linkType: hard
 
@@ -10122,8 +10156,8 @@ __metadata:
   linkType: hard
 
 "eslint@npm:^10.0.0":
-  version: 10.16.0
-  resolution: "eslint@npm:10.16.0"
+  version: 10.17.0
+  resolution: "eslint@npm:10.17.0"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.8.0"
     "@eslint-community/regexpp": "npm:^4.12.2"
@@ -10139,7 +10173,7 @@ __metadata:
     cross-spawn: "npm:^7.0.6"
     debug: "npm:^4.3.2"
     escape-string-regexp: "npm:^4.0.0"
-    eslint-scope: "npm:^9.1.2"
+    eslint-scope: "npm:^9.1.3"
     eslint-visitor-keys: "npm:^5.0.1"
     espree: "npm:^11.2.0"
     esquery: "npm:^1.7.0"
@@ -10162,7 +10196,7 @@ __metadata:
       optional: true
   bin:
     eslint: bin/eslint.js
-  checksum: 10c0/64e67dc2e943a596987f4f7ed721b0de5fdc3dcbfbeef64866c6415bf3d21d0a69a0b0d9e26b4092e295a5020f6f3ddd8e98d074e25e6528e53288e5dc48f771
+  checksum: 10c0/82e8ff51ed4b36f98a80b337bf20995fccfe66b612aedf88e381204806429ce129460e34a0c0c7049ab61b9eb00bf76ae9a649f5ecc5c7632c01014361a8b327
   languageName: node
   linkType: hard
 
@@ -10193,15 +10227,6 @@ __metadata:
   dependencies:
     estraverse: "npm:^5.1.0"
   checksum: 10c0/77d5173db450b66f3bc685d11af4c90cffeedb340f34a39af96d43509a335ce39c894fd79233df32d38f5e4e219fa0f7076f6ec90bae8320170ba082c0db4793
-  languageName: node
-  linkType: hard
-
-"esrecurse@npm:^4.3.0":
-  version: 4.3.0
-  resolution: "esrecurse@npm:4.3.0"
-  dependencies:
-    estraverse: "npm:^5.2.0"
-  checksum: 10c0/81a37116d1408ded88ada45b9fb16dbd26fba3aadc369ce50fcaf82a0bac12772ebd7b24cd7b91fc66786bf2c1ac7b5f196bc990a473efff972f5cb338877cf5
   languageName: node
   linkType: hard
 
@@ -14249,17 +14274,17 @@ __metadata:
   linkType: hard
 
 "netlify-cli@npm:^27.0.0":
-  version: 27.27.0
-  resolution: "netlify-cli@npm:27.27.0"
+  version: 27.29.0
+  resolution: "netlify-cli@npm:27.29.0"
   dependencies:
     "@fastify/static": "npm:^10.0.0"
     "@inquirer/prompts": "npm:^8.7.2"
     "@netlify/ai": "npm:^1.0.2"
-    "@netlify/api": "npm:^15.1.6"
+    "@netlify/api": "npm:^15.1.7"
     "@netlify/blobs": "npm:^11.1.9"
-    "@netlify/build": "npm:^37.10.2"
+    "@netlify/build": "npm:^37.11.0"
     "@netlify/build-info": "npm:^11.3.1"
-    "@netlify/config": "npm:^25.8.0"
+    "@netlify/config": "npm:^25.9.0"
     "@netlify/dev": "npm:^5.2.6"
     "@netlify/dev-utils": "npm:^6.1.1"
     "@netlify/edge-bundler": "npm:^16.2.0"
@@ -14350,7 +14375,7 @@ __metadata:
   bin:
     netlify: bin/run.js
     ntl: bin/run.js
-  checksum: 10c0/86f6d5b49538deeb532f5f4a9b177026864b0fc61849c163fed761a6e2eb6fed5587609da0a018b40f89444fd4f3bfcb0a84a33ab88e32d968f7e6ab3b78ae96
+  checksum: 10c0/a4b58e91a0da372cec8530bbff951d16be499a70cc02e8da51ccd7d28e5f95b514bf68f63b71267760bdaa4443185ea18ff08f89d1acd9e886c6c4159d6ec672
   languageName: node
   linkType: hard
 
@@ -15371,7 +15396,7 @@ __metadata:
     "@neondatabase/serverless": "npm:^1.0.2"
     "@pancakeswap/sdk": "npm:5.9.4"
     "@plantswap/eslint-config-local": "portal:./tools/eslint-config"
-    "@plantswap/uikit": "npm:1.2.2"
+    "@plantswap/uikit": "npm:1.2.3"
     "@react-three/cannon": "npm:^6.0.0"
     "@react-three/drei": "npm:^10.0.0"
     "@react-three/fiber": "npm:^9.0.0"
@@ -15606,11 +15631,11 @@ __metadata:
   linkType: hard
 
 "prettier@npm:^3.0.0":
-  version: 3.10.2
-  resolution: "prettier@npm:3.10.2"
+  version: 3.10.3
+  resolution: "prettier@npm:3.10.3"
   bin:
     prettier: bin/prettier.cjs
-  checksum: 10c0/827f6f739cf44e9fda5ac2da2cb7da16687c236d92faefa6a4b7d655a6785b5f9d73b319567c4ef8c4626778a8b6a773f2324731b8f1391db83fdb808034b1dc
+  checksum: 10c0/28437b5b3df06d93413e9e058a831896d1489eb685007ce88305a859127ec756ca59d7a50869b4165b01b7f0d18c334d24976848c2f1a63259b2b94db83fa471
   languageName: node
   linkType: hard
 
@@ -16113,8 +16138,8 @@ __metadata:
   linkType: hard
 
 "react-window@npm:^2.0.0":
-  version: 2.5.5
-  resolution: "react-window@npm:2.5.5"
+  version: 2.5.6
+  resolution: "react-window@npm:2.5.6"
   peerDependencies:
     "@types/react": ^18.2.6 || ^19.0.0
     react: ^18.0.0 || ^19.0.0
@@ -16122,7 +16147,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/038170f92cf97b94bd4231458634b08fcc738d70a075afcee89c7941baea187e733a3aaa5295e03053641397db6a60e81d799cdabf58e49b9093596665cdf821
+  checksum: 10c0/100617aee4b474588010075b950a67c6060878654415518c1782321c3898291c0ec09b1643e1a16557cb3741578dd6cb6b916b31cb79bc91eadb5354fa63b510
   languageName: node
   linkType: hard
 
@@ -16408,8 +16433,8 @@ __metadata:
   linkType: hard
 
 "resend@npm:^6.0.0":
-  version: 6.43.1
-  resolution: "resend@npm:6.43.1"
+  version: 6.44.0
+  resolution: "resend@npm:6.44.0"
   dependencies:
     postal-mime: "npm:2.7.6"
     standardwebhooks: "npm:1.1.1"
@@ -16418,7 +16443,7 @@ __metadata:
   peerDependenciesMeta:
     "@react-email/render":
       optional: true
-  checksum: 10c0/75ed684a5837ab6fb1b7ce676b4e1ff14077b91379689466701f6125876f11ae970d2317956e6c4aac0419abfb1aca5f06d4110a334232e9aa5a04a7d7dfb525
+  checksum: 10c0/28763bed7eda822abe8ccfa9e4f9e49c49c133444f439033e67978d6b39a996c6bda9831652944648dc4b738f142b6542d2e03ef4d33c9546ac370447eca169c
   languageName: node
   linkType: hard
 
@@ -18092,8 +18117,8 @@ __metadata:
   linkType: hard
 
 "tsx@npm:^4.23.1":
-  version: 4.23.15
-  resolution: "tsx@npm:4.23.15"
+  version: 4.23.16
+  resolution: "tsx@npm:4.23.16"
   dependencies:
     esbuild: "npm:~0.28.0"
     fsevents: "npm:~2.3.3"
@@ -18102,7 +18127,7 @@ __metadata:
       optional: true
   bin:
     tsx: dist/cli.mjs
-  checksum: 10c0/3c5fc53e578da87d3a63565286b1ecbb0e01b9bb646daec1957294ef890d14f22cc67bb4b09b5daffab0e7ce0217b1e7645393feb0f524b1ddf26ae9595d7e75
+  checksum: 10c0/6ed1322e3ddcf7bbed66c8a70ae80fb7408a70611ac2b92211b6de0e23fc1c4baed1c82af5aac8b88541faa0a4961bd51c6b57582d6dac65e9c40cfe5a8fdfad
   languageName: node
   linkType: hard
 

@@ -165,10 +165,13 @@ export function useToken(tokenAddress?: string): Token | undefined | null {
     if (!chainId || !address) return undefined
     if (decimals.loading || symbol.loading || tokenName.loading) return null
     if (decimals.result) {
+      // ethers v6 decodes uint8 as bigint; the SDK Token requires an integer number
+      const tokenDecimals = Number(decimals.result[0])
+      if (!Number.isInteger(tokenDecimals) || tokenDecimals < 0 || tokenDecimals >= 255) return undefined
       return new Token(
         chainId,
         address,
-        decimals.result[0],
+        tokenDecimals,
         parseStringOrBytes32(symbol.result?.[0], symbolBytes32.result?.[0], 'UNKNOWN'),
         parseStringOrBytes32(tokenName.result?.[0], tokenNameBytes32.result?.[0], 'Unknown Token'),
       )

@@ -5,7 +5,7 @@ import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
 import { Percent, WETH9 } from '@pancakeswap/sdk'
 import currencyEquals from './../../utils/currencyEquals'
-import { Button, Text, AddIcon, ArrowDownIcon, CardBody, Slider, Box, Flex, useModal } from '@plantswap/uikit'
+import { Button, Text, AddIcon, ArrowDownIcon, CardBody, Box, Flex, useModal } from '@plantswap/uikit'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
 import { AutoColumn, ColumnCenter } from '../../components/Layout/Column'
@@ -33,6 +33,7 @@ import useDebouncedChangeHandler from '../../hooks/useDebouncedChangeHandler'
 import { wrappedCurrency } from '../../utils/wrappedCurrency'
 import { useApproveCallback, ApprovalState } from '../../hooks/useApproveCallback'
 import Dots from '../../components/Loader/Dots'
+import PercentSlider from '../../components/PercentSlider'
 import { useBurnActionHandlers, useDerivedBurnInfo, useBurnState } from '../../state/burn/hooks'
 
 import { Field } from '../../state/burn/actions'
@@ -76,14 +77,14 @@ export default function RemoveLiquidity() {
     [Field.LIQUIDITY_PERCENT]: parsedAmounts[Field.LIQUIDITY_PERCENT].equalTo('0')
       ? '0'
       : parsedAmounts[Field.LIQUIDITY_PERCENT].lessThan(new Percent('1', '100'))
-      ? '<1'
-      : parsedAmounts[Field.LIQUIDITY_PERCENT].toFixed(0),
+        ? '<1'
+        : parsedAmounts[Field.LIQUIDITY_PERCENT].toFixed(0),
     [Field.LIQUIDITY]:
-      independentField === Field.LIQUIDITY ? typedValue : parsedAmounts[Field.LIQUIDITY]?.toSignificant(6) ?? '',
+      independentField === Field.LIQUIDITY ? typedValue : (parsedAmounts[Field.LIQUIDITY]?.toSignificant(6) ?? ''),
     [Field.CURRENCY_A]:
-      independentField === Field.CURRENCY_A ? typedValue : parsedAmounts[Field.CURRENCY_A]?.toSignificant(6) ?? '',
+      independentField === Field.CURRENCY_A ? typedValue : (parsedAmounts[Field.CURRENCY_A]?.toSignificant(6) ?? ''),
     [Field.CURRENCY_B]:
-      independentField === Field.CURRENCY_B ? typedValue : parsedAmounts[Field.CURRENCY_B]?.toSignificant(6) ?? '',
+      independentField === Field.CURRENCY_B ? typedValue : (parsedAmounts[Field.CURRENCY_B]?.toSignificant(6) ?? ''),
   }
 
   const atMaxAmount = parsedAmounts[Field.LIQUIDITY_PERCENT]?.equalTo(new Percent('1'))
@@ -101,7 +102,9 @@ export default function RemoveLiquidity() {
     if (!liquidityAmount) throw new Error('missing liquidity amount')
 
     // try to gather a signature for permission
-    const nonce: bigint = await pairContract.nonces(account)
+    // The pair's EIP-712 domain uses its own ERC-20 name (e.g. "Pancake LPs"); read it so the
+    // signature matches the pair's DOMAIN_SEPARATOR instead of a hardcoded label.
+    const [nonce, lpName]: [bigint, string] = await Promise.all([pairContract.nonces(account), pairContract.name()])
 
     const EIP712Domain = [
       { name: 'name', type: 'string' },
@@ -110,7 +113,7 @@ export default function RemoveLiquidity() {
       { name: 'verifyingContract', type: 'address' },
     ]
     const domain = {
-      name: 'Plant LPs',
+      name: lpName,
       version: '1',
       chainId,
       verifyingContract: pair.liquidityToken.address,
@@ -269,7 +272,8 @@ export default function RemoveLiquidity() {
 
     const safeGasEstimates: (bigint | undefined)[] = await Promise.all(
       methodNames.map((methodName) =>
-        router[methodName].estimateGas(...args)
+        router[methodName]
+          .estimateGas(...args)
           .then(calculateGasMargin)
           .catch((err) => {
             console.error(`estimateGas failed`, methodName, args, err)
@@ -396,8 +400,8 @@ export default function RemoveLiquidity() {
   const oneCurrencyIsETH = currencyA === Ether || currencyB === Ether
   const oneCurrencyIsWETH = Boolean(
     chainId &&
-      ((currencyA && currencyEquals(WETH9[chainId], currencyA)) ||
-        (currencyB && currencyEquals(WETH9[chainId], currencyB))),
+    ((currencyA && currencyEquals(WETH9[chainId], currencyA)) ||
+      (currencyB && currencyEquals(WETH9[chainId], currencyB))),
   )
 
   const handleSelectCurrencyA = useCallback(
@@ -475,27 +479,25 @@ export default function RemoveLiquidity() {
                 <Text fontSize="40px" bold mb="16px" style={{ lineHeight: 1 }}>
                   {formattedAmounts[Field.LIQUIDITY_PERCENT]}%
                 </Text>
-                <Slider
+                <PercentSlider
                   name="lp-amount"
-                  min={0}
-                  max={100}
+                  aria-label={t('Amount')}
                   value={innerLiquidityPercentage}
                   onValueChanged={(value) => setInnerLiquidityPercentage(Math.ceil(value))}
-                  mb="16px"
+                  mb="20px"
                 />
-                <Flex flexWrap="wrap" justifyContent="space-evenly">
-                  <Button variant="tertiary" scale="sm" onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, '25')}>
-                    25%
-                  </Button>
-                  <Button variant="tertiary" scale="sm" onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, '50')}>
-                    50%
-                  </Button>
-                  <Button variant="tertiary" scale="sm" onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, '75')}>
-                    75%
-                  </Button>
-                  <Button variant="tertiary" scale="sm" onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, '100')}>
-                    Max
-                  </Button>
+                <Flex justifyContent="space-between" style={{ gap: '8px' }}>
+                  {[25, 50, 75, 100].map((percent) => (
+                    <Button
+                      key={percent}
+                      variant={innerLiquidityPercentage === percent ? 'primary' : 'tertiary'}
+                      scale="sm"
+                      style={{ flex: 1 }}
+                      onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, String(percent))}
+                    >
+                      {percent === 100 ? t('Max') : `${percent}%`}
+                    </Button>
+                  ))}
                 </Flex>
               </BorderCard>
             )}

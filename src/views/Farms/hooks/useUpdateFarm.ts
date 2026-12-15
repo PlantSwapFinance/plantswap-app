@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { DEFAULT_GAS_LIMIT } from 'config'
 import { useMasterchef } from 'hooks/useContract'
+import { callWithEstimateGas } from 'utils/calls'
 
 /**
  * Wraps `masterGardener.set(pid, allocPoint, depositFeeBP, withUpdate)` and
@@ -10,13 +10,14 @@ import { useMasterchef } from 'hooks/useContract'
  * The contract will revert with `not owner` if the connected wallet is not
  * the MasterGardener owner — that error is surfaced through the thrown
  * exception and handled by the caller's toast.
+ *
+ * With `withUpdate = true` the contract runs massUpdatePools over every pool, so
+ * the gas needed grows with the pool count: estimate it rather than use a fixed
+ * limit (a fixed 200k ran out of gas). There is no fallback limit, as a fixed one
+ * would fail the same way: a failed estimation is thrown to the caller.
  */
-const options = {
-  gasLimit: DEFAULT_GAS_LIMIT,
-}
-
 const updatePool = async (masterGardenerContract, pid, allocPoint, depositFeeBP, withUpdate) => {
-  const tx = await masterGardenerContract.set(pid, allocPoint, depositFeeBP, withUpdate, options)
+  const tx = await callWithEstimateGas(masterGardenerContract, 'set', [pid, allocPoint, depositFeeBP, withUpdate])
   const receipt = await tx.wait()
   if (receipt.status !== 1) {
     throw new Error('Transaction failed')

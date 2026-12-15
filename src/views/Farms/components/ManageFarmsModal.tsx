@@ -285,7 +285,10 @@ const ManageFarmsModal: React.FC<ManageFarmsModalProps> = ({ tokenMode = false, 
               id={`alloc-${pool.pid}`}
               type="number"
               value={editState.allocPoint}
-              onChange={(e) => setEditState((p) => ({ ...p, allocPoint: e.currentTarget.value }))}
+              onChange={(e) => {
+                const { value } = e.currentTarget
+                setEditState((p) => ({ ...p, allocPoint: value }))
+              }}
               scale="md"
             />
             {editErrors.allocPoint && <FormErrors errors={editErrors.allocPoint} />}
@@ -296,7 +299,10 @@ const ManageFarmsModal: React.FC<ManageFarmsModalProps> = ({ tokenMode = false, 
               id={`bp-${pool.pid}`}
               type="number"
               value={editState.depositFeeBP}
-              onChange={(e) => setEditState((p) => ({ ...p, depositFeeBP: e.currentTarget.value }))}
+              onChange={(e) => {
+                const { value } = e.currentTarget
+                setEditState((p) => ({ ...p, depositFeeBP: value }))
+              }}
               scale="md"
             />
             {editErrors.depositFeeBP && <FormErrors errors={editErrors.depositFeeBP} />}

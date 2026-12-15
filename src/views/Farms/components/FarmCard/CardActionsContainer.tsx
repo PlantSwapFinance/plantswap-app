@@ -12,6 +12,7 @@ import LowBnbBalanceNotice from 'components/LowBnbBalanceNotice'
 import { trackEvent } from 'utils/analytics'
 import useFarmApprove from '../../hooks/useFarmApprove'
 import getFarmTokenPath from '../../getFarmTokenPath'
+import { useZapTarget } from 'components/PoolModals'
 import StakeAction from './StakeAction'
 import HarvestAction from './HarvestAction'
 
@@ -42,6 +43,7 @@ const CardActions: React.FC<FarmCardActionsProps> = ({ farm, account, addLiquidi
   const stakedBalance = new BigNumber(stakedBalanceAsString)
   const earnings = new BigNumber(earningsAsString)
   const lpAddress = getAddress(lpAddresses)
+  const zapTarget = useZapTarget(farm)
   const isApproved = account && allowance && allowance.isGreaterThan(0)
   const { userDataLoaded } = useFarms()
   // Only steer to "Get LP" once balances are known, so it never flashes before user data loads.
@@ -93,6 +95,7 @@ const CardActions: React.FC<FarmCardActionsProps> = ({ farm, account, addLiquidi
         pid={pid}
         addLiquidityUrl={addLiquidityUrl}
         depositFee={depositFee}
+        zap={zapTarget}
       />
     ) : (
       renderApproval()

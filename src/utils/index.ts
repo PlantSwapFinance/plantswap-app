@@ -3,7 +3,6 @@ import { abi as IUniswapV2Router02ABI } from '@uniswap/v2-periphery/build/IUnisw
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
 import { ChainId, Percent, Token, CurrencyAmount } from '@pancakeswap/sdk'
-import JSBI from 'jsbi'
 import { ROUTER_ADDRESS } from '../config/constants'
 import { BASE_BSC_SCAN_URLS } from '../config'
 import { TokenAddressMap } from '../state/lists/hooks'
@@ -57,17 +56,17 @@ export function calculateGasMargin(value: bigint): bigint {
 
 // converts a basis points value to a sdk percent
 export function basisPointsToPercent(num: number): Percent {
-  return new Percent(JSBI.BigInt(num), JSBI.BigInt(10000))
+  // SDK v5 fractions take native bigints; JSBI instances throw on conversion.
+  return new Percent(BigInt(num), 10000n)
 }
 
-export function calculateSlippageAmount(value: CurrencyAmount, slippage: number): [JSBI, JSBI] {
+// SDK v5 amounts hold native bigints (`quotient`), which JSBI arithmetic cannot take.
+export function calculateSlippageAmount(value: CurrencyAmount, slippage: number): [bigint, bigint] {
   if (slippage < 0 || slippage > 10000) {
     throw Error(`Unexpected slippage value: ${slippage}`)
   }
-  return [
-    JSBI.divide(JSBI.multiply(value.raw, JSBI.BigInt(10000 - slippage)), JSBI.BigInt(10000)),
-    JSBI.divide(JSBI.multiply(value.raw, JSBI.BigInt(10000 + slippage)), JSBI.BigInt(10000)),
-  ]
+  const amount = value.quotient
+  return [(amount * BigInt(10000 - slippage)) / 10000n, (amount * BigInt(10000 + slippage)) / 10000n]
 }
 
 // account is not optional
@@ -82,7 +81,14 @@ export async function getProviderOrSigner(
   library: BrowserProvider,
   account?: string,
 ): Promise<BrowserProvider | JsonRpcSigner> {
-  return account ? getSigner(library, account) : library
+  if (!account) return library
+  try {
+    return await getSigner(library, account)
+  } catch {
+    // ethers v6 throws "invalid account" when the provider doesn't (yet) expose this account,
+    // e.g. while the wallet reconnects. Fall back to read-only so contracts still resolve.
+    return library
+  }
 }
 
 // account is optional — async because the signer must be resolved in ethers v6

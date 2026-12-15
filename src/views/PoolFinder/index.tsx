@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react'
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
 import { CurrencyAmount } from '@pancakeswap/sdk'
-import JSBI from 'jsbi'
 import { Button, ChevronDownIcon, Text, AddIcon, useModal } from '@plantswap/uikit'
 import styled from 'styled-components'
 import { useTranslation } from 'contexts/Localization'
@@ -55,12 +54,12 @@ export default function PoolFinder() {
     Boolean(
       pairState === PairState.EXISTS &&
         pair &&
-        JSBI.equal(pair.reserve0.raw, JSBI.BigInt(0)) &&
-        JSBI.equal(pair.reserve1.raw, JSBI.BigInt(0)),
+        pair.reserve0.quotient === 0n &&
+        pair.reserve1.quotient === 0n,
     )
 
   const position: CurrencyAmount | undefined = useTokenBalance(account ?? undefined, pair?.liquidityToken)
-  const hasPosition = Boolean(position && JSBI.greaterThan(position.raw, JSBI.BigInt(0)))
+  const hasPosition = Boolean(position && position.quotient > 0n)
 
   const handleCurrencySelect = useCallback(
     (currency: Currency) => {

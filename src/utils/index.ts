@@ -81,7 +81,14 @@ export async function getProviderOrSigner(
   library: BrowserProvider,
   account?: string,
 ): Promise<BrowserProvider | JsonRpcSigner> {
-  return account ? getSigner(library, account) : library
+  if (!account) return library
+  try {
+    return await getSigner(library, account)
+  } catch {
+    // ethers v6 throws "invalid account" when the provider doesn't (yet) expose this account,
+    // e.g. while the wallet reconnects. Fall back to read-only so contracts still resolve.
+    return library
+  }
 }
 
 // account is optional — async because the signer must be resolved in ethers v6

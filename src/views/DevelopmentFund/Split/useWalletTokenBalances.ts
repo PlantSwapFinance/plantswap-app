@@ -27,6 +27,14 @@ export interface TokenBalance extends KnownToken {
 
 const CHUNK_SIZE = 100
 
+/** The last result for one wallet: its balances, or why they could not be loaded. */
+interface WalletEntry {
+  balances: TokenBalance[]
+  error: Error | null
+}
+
+const NO_BALANCES: TokenBalance[] = []
+
 /**
  * Every token the fund wallets can collect: the listed tokens plus the farm and garden
  * staking tokens, since garden deposit fees are paid in the staked token (LP tokens included).
@@ -78,19 +86,18 @@ const fetchCustomTokens = async (addresses: string[]): Promise<KnownToken[]> => 
 
 /**
  * Non-zero BNB and ERC20 balances held by `wallet`, across the known tokens and any extra
- * token addresses. Refetches whenever `refreshKey` changes.
+ * token addresses. Refetches whenever `refreshKey` changes. Each wallet keeps its own result, so
+ * switching wallets never shows the balances of the previous one.
  */
 const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], refreshKey: number) => {
   const knownTokens = useMemo(getKnownTokens, [])
-  const [balances, setBalances] = useState<TokenBalance[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<Error | null>(null)
+  const [entries, setEntries] = useState<Record<string, WalletEntry>>({})
   const extraKey = extraTokenAddresses.join(',')
+  const walletKey = wallet.toLowerCase()
 
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      setIsLoading(true)
       try {
         const known = new Set(knownTokens.map((token) => token.address.toLowerCase()))
         const custom = await fetchCustomTokens(
@@ -120,15 +127,17 @@ const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], r
           balance: BigInt(nativeBalance.toString()),
         }
         const held = native.balance > 0n ? [native, ...tokenBalances] : tokenBalances
-        if (!cancelled) {
-          setBalances(held)
-          setError(null)
-        }
+        if (!cancelled) setEntries((prev) => ({ ...prev, [walletKey]: { balances: held, error: null } }))
       } catch (e) {
         console.error('Failed to fetch fund wallet balances', e)
-        if (!cancelled) setError(e instanceof Error ? e : new Error(String(e)))
-      } finally {
-        if (!cancelled) setIsLoading(false)
+        const failure = e instanceof Error ? e : new Error(String(e))
+        // Keep the last balances this wallet showed, if any, next to the error.
+        if (!cancelled) {
+          setEntries((prev) => ({
+            ...prev,
+            [walletKey]: { balances: prev[walletKey]?.balances ?? NO_BALANCES, error: failure },
+          }))
+        }
       }
     }
     load()
@@ -138,7 +147,9 @@ const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], r
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wallet, extraKey, refreshKey, knownTokens])
 
-  return { balances, isLoading, error }
+  const entry = entries[walletKey]
+  // Until this wallet has a result, nothing is shown in its place: another wallet's balances never are.
+  return { balances: entry?.balances ?? NO_BALANCES, isLoading: !entry, error: entry?.error ?? null }
 }
 
 export default useWalletTokenBalances

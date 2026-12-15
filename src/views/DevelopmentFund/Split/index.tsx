@@ -31,9 +31,12 @@ import { DEFAULT_GAS_LIMIT } from 'config'
 import { DEFAULT_DEADLINE_FROM_NOW, ROUTER_ADDRESS } from 'config/constants'
 import {
   BURN_ADDRESS,
+  BURN_ISOLATED_WALLET,
   BURN_WALLET,
   DEVELOPMENT_FUND_SPLIT,
   DEVELOPMENT_FUND_WALLET,
+  OPERATING_DEV_WALLET,
+  OPERATING_MAIN_WALLET,
   PLANTSWAP_MAIN_WALLET,
   TREE_PLANTING_WALLET,
 } from 'config/constants/fundWallets'
@@ -41,7 +44,7 @@ import { getBep20Contract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { submitAndWait } from 'utils/calls/farms'
 import { getBscScanLink, getSigner, isAddress } from 'utils'
-import { applySlippage, splitBalance } from 'utils/fundSplit'
+import { applySlippage, RouteQuote, splitBalance } from 'utils/fundSplit'
 import getTokenLogoURL from 'utils/getTokenLogoURL'
 import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
@@ -51,21 +54,21 @@ import FundSaleCard from './FundSaleCard'
 import FixedPriceSaleControls from './FixedPriceSaleControls'
 import MasterGardenerControls from './MasterGardenerControls'
 
-const WALLETS = {
-  [0]: DEVELOPMENT_FUND_WALLET,
-  [1]: BURN_WALLET,
-  [2]: PLANTSWAP_MAIN_WALLET,
-  [3]: TREE_PLANTING_WALLET,
-}
+/** The wallets behind the child tabs of the burn wallet and operating expenses tabs, in tab order. */
+const BURN_WALLETS = [BURN_WALLET, BURN_ISOLATED_WALLET]
+const OPERATING_WALLETS = [OPERATING_MAIN_WALLET, OPERATING_DEV_WALLET, PLANTSWAP_MAIN_WALLET]
+
+/** The operating child tab that holds the PlantSwap Manager wallet, owner of the MasterGardener and the sale. */
+const MANAGER_CHILD = 2
 
 /** Balances under this USD value are hidden while "hide small balances" is on. */
 const MIN_VISIBLE_USD = 0.01
 
 enum Mode {
   DEVELOPMENT_FUND = 0,
-  BURN_ONLY = 1,
-  MAIN_WALLET = 2,
-  TREE_PLANTING = 3,
+  BURN = 1,
+  TREE_PLANTING = 2,
+  OPERATING_EXPENSES = 3,
 }
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
@@ -103,6 +106,71 @@ const isNative = (token: TokenBalance) => token.address === NATIVE_TOKEN
 
 const getSplit = (token: TokenBalance) => splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT)
 
+/**
+ * Columns the table can be sorted by. Amounts of different tokens are not comparable, so the
+ * balance and split columns sort by USD value, and the PLANT columns by the PLANT they amount to.
+ */
+type SortKey = 'token' | 'balance' | 'burn' | 'trees' | 'treasury' | 'buys' | 'burned'
+type Sort = { key: SortKey; direction: 'asc' | 'desc' }
+
+/** The value a row sorts by in `key`, or null when it has none (such rows sort last). */
+const sortValue = (
+  token: TokenBalance,
+  key: SortKey,
+  usdValues: Record<string, number>,
+  plantQuotes: Record<string, RouteQuote | null>,
+): string | number | null => {
+  if (key === 'token') return token.symbol.toLowerCase()
+  const usd = usdValues[token.address]
+  // A part of the balance is worth its share of the token's USD value.
+  const shareUsd = (amount: bigint) =>
+    usd === undefined || token.balance === 0n ? null : (usd * Number(amount)) / Number(token.balance)
+  const plantBought = () => {
+    const quote = plantQuotes[token.address]
+    return quote ? Number(formatUnits(quote.amountOut, 18)) : null
+  }
+  switch (key) {
+    case 'balance':
+      return usd ?? null
+    case 'burn':
+      return isNative(token) ? null : shareUsd(getSplit(token).burn)
+    case 'trees':
+      return isNative(token) ? null : shareUsd(getSplit(token).trees)
+    case 'treasury':
+      return isNative(token) ? null : shareUsd(getSplit(token).treasury)
+    case 'buys':
+      return isNative(token) || isPlant(token) || token.isLp ? null : plantBought()
+    case 'burned':
+      if (isPlant(token)) return Number(formatUnits(token.balance, token.decimals))
+      return isNative(token) || token.isLp ? null : plantBought()
+    default:
+      return null
+  }
+}
+
+const compareRows = (a: string | number | null, b: string | number | null, direction: Sort['direction']) => {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  const order = typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b) : Number(a) - Number(b)
+  return direction === 'asc' ? order : -order
+}
+
+const SortableHeader: React.FC<{ label: string; sortKey: SortKey; sort: Sort; onSort: (key: SortKey) => void }> = ({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}) => {
+  const active = sort.key === sortKey
+  const arrow = active ? (sort.direction === 'asc' ? '▲' : '▼') : '↕'
+  return (
+    <th aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <SortButton type="button" onClick={() => onSort(sortKey)}>
+        {label} <span aria-hidden="true">{arrow}</span>
+      </SortButton>
+    </th>
+  )
+}
+
 const getLogoSrcs = (address: string) => [
   `/images/tokens/${address}.svg`,
   `/images/tokens/${address}.png`,
@@ -135,6 +203,8 @@ const FundSplit: React.FC = () => {
   const [slippageBips] = useUserSlippageTolerance()
 
   const [mode, setMode] = useState(Mode.DEVELOPMENT_FUND)
+  const [burnChild, setBurnChild] = useState(0)
+  const [operatingChild, setOperatingChild] = useState(0)
   const [refreshKey, setRefreshKey] = useState(0)
   const [extraTokenInput, setExtraTokenInput] = useState('')
   const [extraTokens, setExtraTokens] = usePersistState([], {
@@ -144,13 +214,19 @@ const FundSplit: React.FC = () => {
   // when its second transfer fails it resumes with the same amounts instead of re-splitting what is left.
   const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
+  const [sort, setSort] = useState<Sort>({ key: 'token', direction: 'asc' })
 
-  const wallet = WALLETS[mode]
+  const wallet = {
+    [Mode.DEVELOPMENT_FUND]: DEVELOPMENT_FUND_WALLET,
+    [Mode.BURN]: BURN_WALLETS[burnChild],
+    [Mode.TREE_PLANTING]: TREE_PLANTING_WALLET,
+    [Mode.OPERATING_EXPENSES]: OPERATING_WALLETS[operatingChild],
+  }[mode]
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
   const { values: usdValues, loaded: pricesLoaded } = useUsdValues(balances)
-  // The main and tree planting wallets are shown for information: no split, swap or burn there.
-  const isInfoOnly = mode === Mode.MAIN_WALLET || mode === Mode.TREE_PLANTING
+  // The operating expenses and tree planting wallets are shown for information: no split, swap or burn there.
+  const isInfoOnly = mode === Mode.OPERATING_EXPENSES || mode === Mode.TREE_PLANTING
   const plantQuotes = usePlantQuotes(balances, !isInfoOnly)
   const showWallet = (target: Mode) => {
     setMode(target)
@@ -297,7 +373,7 @@ const FundSplit: React.FC = () => {
     const pending = pendingSteps[token.address]
     const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && token.balance === 0n)
     const canBuy = Boolean(plantQuotes[token.address])
-    if (mode === Mode.BURN_ONLY) {
+    if (mode === Mode.BURN) {
       const canBurn = isPlant(token) || canBuy
       return (
         <Button scale="sm" onClick={() => handleBurn(token)} disabled={disabled || !canBurn} isLoading={isBusy}>
@@ -321,6 +397,20 @@ const FundSplit: React.FC = () => {
     )
   }
 
+  const onSort = (key: SortKey) =>
+    setSort((prev) =>
+      prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: key === 'token' ? 'asc' : 'desc' },
+    )
+  const sortedBalances = [...visibleBalances].sort((a, b) =>
+    compareRows(
+      sortValue(a, sort.key, usdValues, plantQuotes),
+      sortValue(b, sort.key, usdValues, plantQuotes),
+      sort.direction,
+    ),
+  )
+
   return (
     <>
       <PageHeader>
@@ -334,13 +424,36 @@ const FundSplit: React.FC = () => {
         </Heading>
       </PageHeader>
       <Page>
-        <Flex justifyContent="center" mb="24px">
+        <Flex flexDirection="column" alignItems="center" mb="24px" style={{ gap: '12px' }}>
           <ButtonMenu activeIndex={mode} onItemClick={(index) => setMode(index)} scale="sm" variant="subtle">
             <ButtonMenuItem>{t('Development Fund')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Burn wallet')}</ButtonMenuItem>
-            <ButtonMenuItem>{t('Main wallet')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Tree planting')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('Operating expenses')}</ButtonMenuItem>
           </ButtonMenu>
+          {mode === Mode.BURN && (
+            <ButtonMenu
+              activeIndex={burnChild}
+              onItemClick={(index) => setBurnChild(index)}
+              scale="sm"
+              variant="subtle"
+            >
+              <ButtonMenuItem>{t('Main')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('Isolated')}</ButtonMenuItem>
+            </ButtonMenu>
+          )}
+          {mode === Mode.OPERATING_EXPENSES && (
+            <ButtonMenu
+              activeIndex={operatingChild}
+              onItemClick={(index) => setOperatingChild(index)}
+              scale="sm"
+              variant="subtle"
+            >
+              <ButtonMenuItem>{t('Main')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('Dev wallet')}</ButtonMenuItem>
+              <ButtonMenuItem>{t('PlantSwap Manager')}</ButtonMenuItem>
+            </ButtonMenu>
+          )}
         </Flex>
         <Card mb="24px">
           <CardBody>
@@ -357,7 +470,14 @@ const FundSplit: React.FC = () => {
                   <Text>{t('Each split sends two transfers from the current balance of the token:')}</Text>
                   <Text>
                     🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')}{' '}
-                    <WalletLink onClick={() => showWallet(Mode.BURN_ONLY)}>{BURN_WALLET}</WalletLink>{' '}
+                    <WalletLink
+                      onClick={() => {
+                        setBurnChild(0)
+                        showWallet(Mode.BURN)
+                      }}
+                    >
+                      {BURN_WALLET}
+                    </WalletLink>{' '}
                     {t('to be burned from there')}
                   </Text>
                   <Text>
@@ -386,14 +506,22 @@ const FundSplit: React.FC = () => {
                   <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
                   {t('and funds the donations to environmental non-profits listed below.')}
                 </Text>
-              ) : mode === Mode.MAIN_WALLET ? (
+              ) : mode === Mode.OPERATING_EXPENSES ? (
                 <Text>
                   {t(
-                    'The main PlantSwap wallet owns the MasterGardener and the fixed price sale. Its balances are shown for information; its controls are below.',
+                    'The operating expense wallets are shown for information: nothing is split, swapped or burned from them. The dev wallet is used for deployment and testing. The PlantSwap Manager wallet owns the MasterGardener and the fixed price sale; its controls are on its tab.',
                   )}
                 </Text>
               ) : (
                 <>
+                  {burnChild === 1 && (
+                    <Text>
+                      🛡️{' '}
+                      {t(
+                        'The isolated burn wallet is kept apart from the main burn wallet, so a token that turns out to be malicious cannot reach it.',
+                      )}
+                    </Text>
+                  )}
                   <Text>
                     🔥 {t('PLANT held by this wallet is burned by sending it to')} {BURN_ADDRESS}
                   </Text>
@@ -469,23 +597,33 @@ const FundSplit: React.FC = () => {
                 <Table>
                   <thead>
                     <tr>
-                      <th>{t('Token')}</th>
-                      <th>{t('Balance')}</th>
+                      <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
+                      <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
                       {mode === Mode.DEVELOPMENT_FUND ? (
                         <>
-                          <th>🔥 {t('Burn')}</th>
-                          <th>🌲 {t('Trees')}</th>
-                          <th>💸 {t('Treasury')}</th>
-                          <th>🔁 {t('Buys')}</th>
+                          <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
+                          <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
+                          <SortableHeader
+                            label={`💸 ${t('Treasury')}`}
+                            sortKey="treasury"
+                            sort={sort}
+                            onSort={onSort}
+                          />
+                          <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
                         </>
-                      ) : mode === Mode.BURN_ONLY ? (
-                        <th>🔥 {t('PLANT burned')}</th>
+                      ) : mode === Mode.BURN ? (
+                        <SortableHeader
+                          label={`🔥 ${t('PLANT burned')}`}
+                          sortKey="burned"
+                          sort={sort}
+                          onSort={onSort}
+                        />
                       ) : null}
                       {!isInfoOnly && <th aria-label={t('Actions')} />}
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleBalances.map((token) => {
+                    {sortedBalances.map((token) => {
                       const split = getSplit(token)
                       return (
                         <tr key={token.address}>
@@ -600,7 +738,7 @@ const FundSplit: React.FC = () => {
             </CardBody>
           </Card>
         )}
-        {mode === Mode.MAIN_WALLET && (
+        {mode === Mode.OPERATING_EXPENSES && operatingChild === MANAGER_CHILD && (
           <>
             <FixedPriceSaleControls />
             <MasterGardenerControls />
@@ -621,6 +759,17 @@ const WalletLink = styled.button`
   color: ${({ theme }) => theme.colors.primary};
   text-decoration: underline;
   word-break: break-all;
+`
+
+const SortButton = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  text-transform: inherit;
+  color: inherit;
+  white-space: nowrap;
 `
 
 const UsdValue = styled.span`

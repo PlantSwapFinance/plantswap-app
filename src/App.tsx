@@ -60,6 +60,7 @@ const Proposal = lazy(() => import('./views/Voting/Proposal'))
 const CreateProposal = lazy(() => import('./views/Voting/CreateProposal'))
 
 const DevelopmentFund = lazy(() => import('./views/DevelopmentFund'))
+const DevelopmentFundSplit = lazy(() => import('./views/DevelopmentFund/Split'))
 const Project = lazy(() => import('./views/Project'))
 const Roadmap = lazy(() => import('./views/Roadmap'))
 const Tree = lazy(() => import('./views/Tree'))
@@ -183,6 +184,7 @@ const App: React.FC = () => {
               <Route path="/teams/:id" element={<Team />} />
               <Route path="/profile/*" element={<Profile />} />
               <Route path="/developmentFund" element={<DevelopmentFund />} />
+              <Route path="/developmentFund/split" element={<DevelopmentFundSplit />} />
               <Route path="/project" element={<Project />} />
               <Route path="/roadmap" element={<Roadmap />} />
               <Route path="/tree" element={<Tree />} />
@@ -253,6 +255,7 @@ const App: React.FC = () => {
               <Route path="/teams/:id" element={<Team />} />
               <Route path="/profile/*" element={<Profile />} />
               <Route path="/developmentFund" element={<DevelopmentFund />} />
+              <Route path="/developmentFund/split" element={<DevelopmentFundSplit />} />
               <Route path="/project" element={<Project />} />
               <Route path="/roadmap" element={<Roadmap />} />
               <Route path="/tree" element={<Tree />} />

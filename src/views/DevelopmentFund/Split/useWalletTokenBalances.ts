@@ -1,0 +1,116 @@
+import { useEffect, useMemo, useState } from 'react'
+import erc20ABI from 'config/abi/erc20.json'
+import tokens from 'config/constants/tokens'
+import farms from 'config/constants/farms'
+import { Token } from 'config/constants/types'
+import { getAddress } from 'utils/addressHelpers'
+import { multicallv2 } from 'utils/multicall'
+import { isAddress } from 'utils'
+
+export interface KnownToken {
+  address: string
+  symbol: string
+  decimals: number
+}
+
+export interface TokenBalance extends KnownToken {
+  balance: bigint
+}
+
+const CHUNK_SIZE = 100
+
+/**
+ * Every token the fund wallets can collect: the listed tokens plus the farm and garden
+ * staking tokens, since garden deposit fees are paid in the staked token (LP tokens included).
+ */
+const getKnownTokens = (): KnownToken[] => {
+  const byAddress = new Map<string, KnownToken>()
+  const add = (address: string | undefined, symbol: string, decimals = 18) => {
+    const checksummed = address && isAddress(address)
+    if (checksummed && !byAddress.has(checksummed.toLowerCase())) {
+      byAddress.set(checksummed.toLowerCase(), { address: checksummed, symbol, decimals })
+    }
+  }
+  Object.values(tokens as Record<string, Token>).forEach((token) => {
+    if (token.address) add(getAddress(token.address), token.symbol, token.decimals)
+  })
+  farms.forEach((farm) => {
+    add(getAddress(farm.lpAddresses), farm.lpSymbol, farm.isTokenOnly ? farm.token.decimals : 18)
+  })
+  return Array.from(byAddress.values())
+}
+
+const chunk = <T>(items: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size))
+
+const fetchCustomTokens = async (addresses: string[]): Promise<KnownToken[]> => {
+  if (addresses.length === 0) return []
+  const calls = addresses.flatMap((address) => [
+    { address, name: 'symbol' },
+    { address, name: 'decimals' },
+  ])
+  const res = await multicallv2(erc20ABI, calls, { requireSuccess: false })
+  return addresses.map((address, i) => ({
+    address,
+    symbol: res[i * 2]?.[0] ?? `${address.slice(0, 6)}…${address.slice(-4)}`,
+    decimals: res[i * 2 + 1] ? Number(res[i * 2 + 1][0]) : 18,
+  }))
+}
+
+/**
+ * Non-zero ERC20 balances held by `wallet`, across the known tokens and any extra
+ * token addresses. Refetches whenever `refreshKey` changes.
+ */
+const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], refreshKey: number) => {
+  const knownTokens = useMemo(getKnownTokens, [])
+  const [balances, setBalances] = useState<TokenBalance[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
+  const extraKey = extraTokenAddresses.join(',')
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      setIsLoading(true)
+      try {
+        const known = new Set(knownTokens.map((token) => token.address.toLowerCase()))
+        const custom = await fetchCustomTokens(
+          extraTokenAddresses.filter((address) => !known.has(address.toLowerCase())),
+        )
+        const candidates = [...knownTokens, ...custom]
+        const results = await Promise.all(
+          chunk(candidates, CHUNK_SIZE).map((part) =>
+            multicallv2(
+              erc20ABI,
+              part.map((token) => ({ address: token.address, name: 'balanceOf', params: [wallet] })),
+              { requireSuccess: false },
+            ),
+          ),
+        )
+        const flat = results.flat()
+        const held = candidates
+          .map((token, i) => ({ ...token, balance: flat[i] ? BigInt(flat[i][0].toString()) : 0n }))
+          .filter((token) => token.balance > 0n)
+          .sort((a, b) => a.symbol.localeCompare(b.symbol))
+        if (!cancelled) {
+          setBalances(held)
+          setError(null)
+        }
+      } catch (e) {
+        console.error('Failed to fetch fund wallet balances', e)
+        if (!cancelled) setError(e instanceof Error ? e : new Error(String(e)))
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wallet, extraKey, refreshKey, knownTokens])
+
+  return { balances, isLoading, error }
+}
+
+export default useWalletTokenBalances

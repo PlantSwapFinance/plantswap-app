@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react'
 import styled from 'styled-components'
-import { formatUnits } from 'ethers'
+import { formatUnits, parseEther } from 'ethers'
 import {
   Button,
   ButtonMenu,
+  BinanceIcon,
   ButtonMenuItem,
   Card,
   CardBody,
@@ -35,14 +36,18 @@ import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { submitAndWait } from 'utils/calls/farms'
 import { getBscScanLink, getSigner, isAddress } from 'utils'
 import { splitBalance } from 'utils/fundSplit'
-import useWalletTokenBalances, { TokenBalance } from './useWalletTokenBalances'
+import getTokenLogoURL from 'utils/getTokenLogoURL'
+import Logo from 'components/Logo/Logo'
+import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
 
 enum Mode {
   DEVELOPMENT_FUND = 0,
   BURN_ONLY = 1,
 }
 
-type Step = { kind: 'burn' | 'trees'; amount: bigint }
+// 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
+// 'burn': sent straight to the dead address, from the burn wallet.
+type Step = { kind: 'toBurnWallet' | 'trees' | 'burn'; amount: bigint }
 
 const formatAmount = (amount: bigint, decimals: number) => {
   const value = Number(formatUnits(amount, decimals))
@@ -51,6 +56,47 @@ const formatAmount = (amount: bigint, decimals: number) => {
 }
 
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
+
+/** BNB left in the wallet to pay the gas of the next transfers. */
+const NATIVE_GAS_RESERVE = parseEther('0.002')
+
+const isNative = (token: TokenBalance) => token.address === NATIVE_TOKEN
+
+/** What can be sent: the whole token balance, or the BNB balance less the gas reserve. */
+const getSpendable = (token: TokenBalance) => {
+  if (!isNative(token)) return token.balance
+  return token.balance > NATIVE_GAS_RESERVE ? token.balance - NATIVE_GAS_RESERVE : 0n
+}
+
+/** The split of the spendable amount; the treasury column is everything that stays in the wallet. */
+const getSplit = (token: TokenBalance) => {
+  const { burn, trees } = splitBalance(getSpendable(token), DEVELOPMENT_FUND_SPLIT)
+  return { burn, trees, treasury: token.balance - burn - trees }
+}
+
+const getLogoSrcs = (address: string) => [
+  `/images/tokens/${address}.svg`,
+  `/images/tokens/${address}.png`,
+  getTokenLogoURL(address),
+]
+
+const TokenIcon: React.FC<{ token: TokenBalance }> = ({ token }) => {
+  if (isNative(token)) return <BinanceIcon width="24px" />
+  return (
+    <Flex>
+      {token.logos.map((address, i) => (
+        <TokenLogo
+          key={address}
+          srcs={getLogoSrcs(address)}
+          alt={`${token.symbol} logo`}
+          width="24px"
+          height="24px"
+          style={i > 0 ? { marginLeft: '-8px' } : undefined}
+        />
+      ))}
+    </Flex>
+  )
+}
 
 const FundSplit: React.FC = () => {
   const { t } = useTranslation()
@@ -80,8 +126,9 @@ const FundSplit: React.FC = () => {
   const treesAddressError =
     treesRecipient && !treesAddress
       ? t('Not a valid address')
-      : treesAddress && (sameAddress(treesAddress, BURN_ADDRESS) || sameAddress(treesAddress, wallet))
-        ? t('Use a different wallet than the fund or the burn address')
+      : treesAddress &&
+          [BURN_ADDRESS, BURN_WALLET, DEVELOPMENT_FUND_WALLET].some((address) => sameAddress(treesAddress, address))
+        ? t('Use a different wallet than the fund wallets or the burn address')
         : null
   const canSendTrees = Boolean(treesAddress) && !treesAddressError
 
@@ -91,16 +138,19 @@ const FundSplit: React.FC = () => {
       setPendingSteps((prev) => ({ ...prev, [token.address]: steps }))
       try {
         const signer = await getSigner(library, account)
-        const contract = getBep20Contract(token.address, signer)
+        const contract = isNative(token) ? null : getBep20Contract(token.address, signer)
         let remaining = steps
         for (const step of steps) {
-          const to = step.kind === 'burn' ? BURN_ADDRESS : (treesAddress as string)
-          const summary =
-            step.kind === 'burn'
-              ? `Burn ${formatAmount(step.amount, token.decimals)} ${token.symbol}`
-              : `Send ${formatAmount(step.amount, token.decimals)} ${token.symbol} to plant trees`
+          const amount = `${formatAmount(step.amount, token.decimals)} ${token.symbol}`
+          const { to, summary } = {
+            toBurnWallet: { to: BURN_WALLET, summary: `Send ${amount} to the burn wallet` },
+            trees: { to: treesAddress as string, summary: `Send ${amount} to plant trees` },
+            burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
+          }[step.kind]
           await submitAndWait(
-            callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
+            contract
+              ? callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT })
+              : signer.sendTransaction({ to, value: step.amount }),
             (tx) => addTransaction(tx, { summary }),
           )
           remaining = remaining.slice(1)
@@ -127,15 +177,15 @@ const FundSplit: React.FC = () => {
       sendSteps(token, pending)
       return
     }
-    const { burn, trees } = splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT)
+    const { burn, trees } = getSplit(token)
     const steps: Step[] = [
-      { kind: 'burn' as const, amount: burn },
+      { kind: 'toBurnWallet' as const, amount: burn },
       { kind: 'trees' as const, amount: trees },
     ].filter((step) => step.amount > 0n)
     if (steps.length) sendSteps(token, steps)
   }
 
-  const handleBurnAll = (token: TokenBalance) => sendSteps(token, [{ kind: 'burn', amount: token.balance }])
+  const handleBurnAll = (token: TokenBalance) => sendSteps(token, [{ kind: 'burn', amount: getSpendable(token) }])
 
   const handleAddToken = () => {
     const address = isAddress(extraTokenInput)
@@ -149,7 +199,8 @@ const FundSplit: React.FC = () => {
   const renderActions = (token: TokenBalance) => {
     if (!account) return null
     const isBusy = busyToken === token.address
-    const disabled = !isWalletOwner || busyToken !== null
+    const pending = pendingSteps[token.address]
+    const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && getSpendable(token) === 0n)
     if (mode === Mode.BURN_ONLY) {
       return (
         <Button scale="sm" onClick={() => handleBurnAll(token)} disabled={disabled} isLoading={isBusy}>
@@ -157,10 +208,7 @@ const FundSplit: React.FC = () => {
         </Button>
       )
     }
-    const pending = pendingSteps[token.address]
-    const needsTrees = pending?.length
-      ? pending.some((step) => step.kind === 'trees')
-      : splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT).trees > 0n
+    const needsTrees = pending?.length ? pending.some((step) => step.kind === 'trees') : getSplit(token).trees > 0n
     return (
       <Button
         scale="sm"
@@ -201,7 +249,8 @@ const FundSplit: React.FC = () => {
                 <>
                   <Text>{t('Each split sends two transfers from the current balance:')}</Text>
                   <Text>
-                    🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('is burned to')} {BURN_ADDRESS}
+                    🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')} {BURN_WALLET}{' '}
+                    {t('to be burned from there')}
                   </Text>
                   <Text>
                     🌲 {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('goes to the wallet that funds tree planting')}
@@ -223,6 +272,13 @@ const FundSplit: React.FC = () => {
               ) : (
                 <Text>
                   {t('Every token held by this wallet is burned by sending it to')} {BURN_ADDRESS}
+                </Text>
+              )}
+              {balances.some(isNative) && (
+                <Text color="textSubtle" small>
+                  {t('%amount% BNB stays in the wallet to pay the gas of the transfers.', {
+                    amount: formatUnits(NATIVE_GAS_RESERVE, 18),
+                  })}
                 </Text>
               )}
               {!account ? (
@@ -277,11 +333,20 @@ const FundSplit: React.FC = () => {
                   </thead>
                   <tbody>
                     {balances.map((token) => {
-                      const split = splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT)
+                      const split = getSplit(token)
                       return (
                         <tr key={token.address}>
                           <td>
-                            <LinkExternal href={getBscScanLink(token.address, 'token')}>{token.symbol}</LinkExternal>
+                            <Flex alignItems="center" style={{ gap: '8px' }}>
+                              <TokenIcon token={token} />
+                              {isNative(token) ? (
+                                <Text bold>{token.symbol}</Text>
+                              ) : (
+                                <LinkExternal href={getBscScanLink(token.address, 'token')}>
+                                  {token.symbol}
+                                </LinkExternal>
+                              )}
+                            </Flex>
                           </td>
                           <td>{formatAmount(token.balance, token.decimals)}</td>
                           {mode === Mode.DEVELOPMENT_FUND ? (
@@ -291,7 +356,7 @@ const FundSplit: React.FC = () => {
                               <td>{formatAmount(split.treasury, token.decimals)}</td>
                             </>
                           ) : (
-                            <td>{formatAmount(token.balance, token.decimals)}</td>
+                            <td>{formatAmount(getSpendable(token), token.decimals)}</td>
                           )}
                           <td>{renderActions(token)}</td>
                         </tr>
@@ -320,6 +385,11 @@ const FundSplit: React.FC = () => {
     </>
   )
 }
+
+const TokenLogo = styled(Logo)`
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.background};
+`
 
 const TableWrapper = styled.div`
   overflow-x: auto;

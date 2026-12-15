@@ -6,11 +6,17 @@ import { Token } from 'config/constants/types'
 import { getAddress } from 'utils/addressHelpers'
 import { multicallv2 } from 'utils/multicall'
 import { isAddress } from 'utils'
+import { simpleRpcProvider } from 'utils/providers'
+
+/** Stands in for a token address for the chain's native coin (BNB), which has no contract. */
+export const NATIVE_TOKEN = 'BNB'
 
 export interface KnownToken {
   address: string
   symbol: string
   decimals: number
+  /** Token addresses to draw the icon from: one for a token, two for an LP pair, none for BNB. */
+  logos: string[]
 }
 
 export interface TokenBalance extends KnownToken {
@@ -25,17 +31,26 @@ const CHUNK_SIZE = 100
  */
 const getKnownTokens = (): KnownToken[] => {
   const byAddress = new Map<string, KnownToken>()
-  const add = (address: string | undefined, symbol: string, decimals = 18) => {
+  const add = (address: string | undefined, symbol: string, decimals = 18, logos?: string[]) => {
     const checksummed = address && isAddress(address)
     if (checksummed && !byAddress.has(checksummed.toLowerCase())) {
-      byAddress.set(checksummed.toLowerCase(), { address: checksummed, symbol, decimals })
+      byAddress.set(checksummed.toLowerCase(), {
+        address: checksummed,
+        symbol,
+        decimals,
+        logos: logos ?? [checksummed],
+      })
     }
   }
   Object.values(tokens as Record<string, Token>).forEach((token) => {
     if (token.address) add(getAddress(token.address), token.symbol, token.decimals)
   })
   farms.forEach((farm) => {
-    add(getAddress(farm.lpAddresses), farm.lpSymbol, farm.isTokenOnly ? farm.token.decimals : 18)
+    const logos =
+      farm.isTokenOnly || !farm.token.address || !farm.quoteToken.address
+        ? undefined
+        : [getAddress(farm.token.address), getAddress(farm.quoteToken.address)]
+    add(getAddress(farm.lpAddresses), farm.lpSymbol, farm.isTokenOnly ? farm.token.decimals : 18, logos)
   })
   return Array.from(byAddress.values())
 }
@@ -54,11 +69,12 @@ const fetchCustomTokens = async (addresses: string[]): Promise<KnownToken[]> => 
     address,
     symbol: res[i * 2]?.[0] ?? `${address.slice(0, 6)}…${address.slice(-4)}`,
     decimals: res[i * 2 + 1] ? Number(res[i * 2 + 1][0]) : 18,
+    logos: [address],
   }))
 }
 
 /**
- * Non-zero ERC20 balances held by `wallet`, across the known tokens and any extra
+ * Non-zero BNB and ERC20 balances held by `wallet`, across the known tokens and any extra
  * token addresses. Refetches whenever `refreshKey` changes.
  */
 const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], refreshKey: number) => {
@@ -78,20 +94,29 @@ const useWalletTokenBalances = (wallet: string, extraTokenAddresses: string[], r
           extraTokenAddresses.filter((address) => !known.has(address.toLowerCase())),
         )
         const candidates = [...knownTokens, ...custom]
-        const results = await Promise.all(
-          chunk(candidates, CHUNK_SIZE).map((part) =>
+        const [nativeBalance, ...results] = await Promise.all([
+          simpleRpcProvider.getBalance(wallet),
+          ...chunk(candidates, CHUNK_SIZE).map((part) =>
             multicallv2(
               erc20ABI,
               part.map((token) => ({ address: token.address, name: 'balanceOf', params: [wallet] })),
               { requireSuccess: false },
             ),
           ),
-        )
-        const flat = results.flat()
-        const held = candidates
+        ])
+        const flat = (results as unknown[][]).flat()
+        const tokenBalances = candidates
           .map((token, i) => ({ ...token, balance: flat[i] ? BigInt(flat[i][0].toString()) : 0n }))
           .filter((token) => token.balance > 0n)
           .sort((a, b) => a.symbol.localeCompare(b.symbol))
+        const native: TokenBalance = {
+          address: NATIVE_TOKEN,
+          symbol: 'BNB',
+          decimals: 18,
+          logos: [],
+          balance: BigInt(nativeBalance.toString()),
+        }
+        const held = native.balance > 0n ? [native, ...tokenBalances] : tokenBalances
         if (!cancelled) {
           setBalances(held)
           setError(null)

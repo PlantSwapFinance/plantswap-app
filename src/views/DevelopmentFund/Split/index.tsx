@@ -44,7 +44,7 @@ import { getBep20Contract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { submitAndWait } from 'utils/calls/farms'
 import { getBscScanLink, getSigner, isAddress } from 'utils'
-import { applySlippage, splitBalance } from 'utils/fundSplit'
+import { applySlippage, RouteQuote, splitBalance } from 'utils/fundSplit'
 import getTokenLogoURL from 'utils/getTokenLogoURL'
 import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
@@ -106,6 +106,71 @@ const isNative = (token: TokenBalance) => token.address === NATIVE_TOKEN
 
 const getSplit = (token: TokenBalance) => splitBalance(token.balance, DEVELOPMENT_FUND_SPLIT)
 
+/**
+ * Columns the table can be sorted by. Amounts of different tokens are not comparable, so the
+ * balance and split columns sort by USD value, and the PLANT columns by the PLANT they amount to.
+ */
+type SortKey = 'token' | 'balance' | 'burn' | 'trees' | 'treasury' | 'buys' | 'burned'
+type Sort = { key: SortKey; direction: 'asc' | 'desc' }
+
+/** The value a row sorts by in `key`, or null when it has none (such rows sort last). */
+const sortValue = (
+  token: TokenBalance,
+  key: SortKey,
+  usdValues: Record<string, number>,
+  plantQuotes: Record<string, RouteQuote | null>,
+): string | number | null => {
+  if (key === 'token') return token.symbol.toLowerCase()
+  const usd = usdValues[token.address]
+  // A part of the balance is worth its share of the token's USD value.
+  const shareUsd = (amount: bigint) =>
+    usd === undefined || token.balance === 0n ? null : (usd * Number(amount)) / Number(token.balance)
+  const plantBought = () => {
+    const quote = plantQuotes[token.address]
+    return quote ? Number(formatUnits(quote.amountOut, 18)) : null
+  }
+  switch (key) {
+    case 'balance':
+      return usd ?? null
+    case 'burn':
+      return isNative(token) ? null : shareUsd(getSplit(token).burn)
+    case 'trees':
+      return isNative(token) ? null : shareUsd(getSplit(token).trees)
+    case 'treasury':
+      return isNative(token) ? null : shareUsd(getSplit(token).treasury)
+    case 'buys':
+      return isNative(token) || isPlant(token) || token.isLp ? null : plantBought()
+    case 'burned':
+      if (isPlant(token)) return Number(formatUnits(token.balance, token.decimals))
+      return isNative(token) || token.isLp ? null : plantBought()
+    default:
+      return null
+  }
+}
+
+const compareRows = (a: string | number | null, b: string | number | null, direction: Sort['direction']) => {
+  if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
+  const order = typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b) : Number(a) - Number(b)
+  return direction === 'asc' ? order : -order
+}
+
+const SortableHeader: React.FC<{ label: string; sortKey: SortKey; sort: Sort; onSort: (key: SortKey) => void }> = ({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}) => {
+  const active = sort.key === sortKey
+  const arrow = active ? (sort.direction === 'asc' ? '▲' : '▼') : '↕'
+  return (
+    <th aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <SortButton type="button" onClick={() => onSort(sortKey)}>
+        {label} <span aria-hidden="true">{arrow}</span>
+      </SortButton>
+    </th>
+  )
+}
+
 const getLogoSrcs = (address: string) => [
   `/images/tokens/${address}.svg`,
   `/images/tokens/${address}.png`,
@@ -149,6 +214,7 @@ const FundSplit: React.FC = () => {
   // when its second transfer fails it resumes with the same amounts instead of re-splitting what is left.
   const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
+  const [sort, setSort] = useState<Sort>({ key: 'token', direction: 'asc' })
 
   const wallet = {
     [Mode.DEVELOPMENT_FUND]: DEVELOPMENT_FUND_WALLET,
@@ -330,6 +396,20 @@ const FundSplit: React.FC = () => {
       </Flex>
     )
   }
+
+  const onSort = (key: SortKey) =>
+    setSort((prev) =>
+      prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: key === 'token' ? 'asc' : 'desc' },
+    )
+  const sortedBalances = [...visibleBalances].sort((a, b) =>
+    compareRows(
+      sortValue(a, sort.key, usdValues, plantQuotes),
+      sortValue(b, sort.key, usdValues, plantQuotes),
+      sort.direction,
+    ),
+  )
 
   return (
     <>
@@ -517,23 +597,33 @@ const FundSplit: React.FC = () => {
                 <Table>
                   <thead>
                     <tr>
-                      <th>{t('Token')}</th>
-                      <th>{t('Balance')}</th>
+                      <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
+                      <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
                       {mode === Mode.DEVELOPMENT_FUND ? (
                         <>
-                          <th>🔥 {t('Burn')}</th>
-                          <th>🌲 {t('Trees')}</th>
-                          <th>💸 {t('Treasury')}</th>
-                          <th>🔁 {t('Buys')}</th>
+                          <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
+                          <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
+                          <SortableHeader
+                            label={`💸 ${t('Treasury')}`}
+                            sortKey="treasury"
+                            sort={sort}
+                            onSort={onSort}
+                          />
+                          <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
                         </>
                       ) : mode === Mode.BURN ? (
-                        <th>🔥 {t('PLANT burned')}</th>
+                        <SortableHeader
+                          label={`🔥 ${t('PLANT burned')}`}
+                          sortKey="burned"
+                          sort={sort}
+                          onSort={onSort}
+                        />
                       ) : null}
                       {!isInfoOnly && <th aria-label={t('Actions')} />}
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleBalances.map((token) => {
+                    {sortedBalances.map((token) => {
                       const split = getSplit(token)
                       return (
                         <tr key={token.address}>
@@ -669,6 +759,17 @@ const WalletLink = styled.button`
   color: ${({ theme }) => theme.colors.primary};
   text-decoration: underline;
   word-break: break-all;
+`
+
+const SortButton = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  text-transform: inherit;
+  color: inherit;
+  white-space: nowrap;
 `
 
 const UsdValue = styled.span`

@@ -97,9 +97,11 @@ export const usePlantQuotes = (balances: TokenBalance[], enabled: boolean) => {
 /** Each held token's value in USD, priced in BUSD on the router. LP tokens are valued from their pair's reserves. */
 export const useUsdValues = (balances: TokenBalance[]) => {
   const [values, setValues] = useState<Record<string, number>>({})
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     let cancelled = false
+    setLoaded(false)
     const load = async () => {
       // Break each LP balance down into the two tokens it is a claim on.
       const lps = balances.filter((token) => token.isLp)
@@ -166,7 +168,10 @@ export const useUsdValues = (balances: TokenBalance[]) => {
           result[lp.address] = partValues.reduce((sum, value) => sum + value, 0)
         }
       })
-      if (!cancelled) setValues(result)
+      if (!cancelled) {
+        setValues(result)
+        setLoaded(true)
+      }
     }
     load().catch((e) => console.error('Failed to price fund wallet tokens', e))
     return () => {
@@ -174,5 +179,6 @@ export const useUsdValues = (balances: TokenBalance[]) => {
     }
   }, [balances])
 
-  return values
+  /** `loaded` is false while the prices of the current balances are being fetched. */
+  return { values, loaded }
 }

@@ -16,6 +16,7 @@ import {
   Message,
   Skeleton,
   Text,
+  Toggle,
 } from '@plantswap/uikit'
 import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
@@ -33,6 +34,7 @@ import {
   BURN_WALLET,
   DEVELOPMENT_FUND_SPLIT,
   DEVELOPMENT_FUND_WALLET,
+  PLANTSWAP_MAIN_WALLET,
   TREE_PLANTING_WALLET,
 } from 'config/constants/fundWallets'
 import { getBep20Contract } from 'utils/contractHelpers'
@@ -44,10 +46,26 @@ import getTokenLogoURL from 'utils/getTokenLogoURL'
 import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
 import { isPlant, quotePlant, usePlantQuotes, useUsdValues } from './routerQuotes'
+import donations from 'config/constants/donations'
+import FundSaleCard from './FundSaleCard'
+import FixedPriceSaleControls from './FixedPriceSaleControls'
+import MasterGardenerControls from './MasterGardenerControls'
+
+const WALLETS = {
+  [0]: DEVELOPMENT_FUND_WALLET,
+  [1]: BURN_WALLET,
+  [2]: PLANTSWAP_MAIN_WALLET,
+  [3]: TREE_PLANTING_WALLET,
+}
+
+/** Balances under this USD value are hidden while "hide small balances" is on. */
+const MIN_VISIBLE_USD = 0.01
 
 enum Mode {
   DEVELOPMENT_FUND = 0,
   BURN_ONLY = 1,
+  MAIN_WALLET = 2,
+  TREE_PLANTING = 3,
 }
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
@@ -114,11 +132,27 @@ const FundSplit: React.FC = () => {
   const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
 
-  const wallet = mode === Mode.DEVELOPMENT_FUND ? DEVELOPMENT_FUND_WALLET : BURN_WALLET
+  const wallet = WALLETS[mode]
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
-  const usdValues = useUsdValues(balances)
-  const plantQuotes = usePlantQuotes(balances, true)
+  const { values: usdValues, loaded: pricesLoaded } = useUsdValues(balances)
+  // The main and tree planting wallets are shown for information: no split, swap or burn there.
+  const isInfoOnly = mode === Mode.MAIN_WALLET || mode === Mode.TREE_PLANTING
+  const plantQuotes = usePlantQuotes(balances, !isInfoOnly)
+  const showWallet = (target: Mode) => {
+    setMode(target)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const [hideSmall, setHideSmall] = usePersistState(true, { localStorageKey: 'plantswap_fund_split_hide_small' })
+  // Hide only once prices are in, and never a token whose split is half done.
+  const visibleBalances =
+    hideSmall && pricesLoaded
+      ? balances.filter(
+          (token) => (usdValues[token.address] ?? 0) >= MIN_VISIBLE_USD || pendingSteps[token.address]?.length,
+        )
+      : balances
+  const hiddenCount = balances.length - visibleBalances.length
+  const plantBalance = balances.find(isPlant)?.balance ?? 0n
 
   /**
    * Swaps `amountIn` of the token for PLANT, sent to `recipient`: the burn address, or the Development
@@ -245,7 +279,7 @@ const FundSplit: React.FC = () => {
   }
 
   const renderActions = (token: TokenBalance) => {
-    if (!account || isNative(token)) return null
+    if (!account || isNative(token) || isInfoOnly) return null
     const isBusy = busyToken === token.address
     const pending = pendingSteps[token.address]
     const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && token.balance === 0n)
@@ -278,11 +312,11 @@ const FundSplit: React.FC = () => {
     <>
       <PageHeader>
         <Heading as="h1" scale="xxl" color="secondary" mb="24px">
-          {t('Fee split & PLANT burn')}
+          {t('PlantSwap wallets')}
         </Heading>
         <Heading scale="lg" color="text">
           {t(
-            'Split the fees collected by the Development Fund 45/45/10, and turn what the burn wallet collects into burned PLANT',
+            'Split the Development Fund fees 45/45/10, burn PLANT with what the burn wallet collects, and run the sale and the MasterGardener from the main wallet',
           )}
         </Heading>
       </PageHeader>
@@ -291,6 +325,8 @@ const FundSplit: React.FC = () => {
           <ButtonMenu activeIndex={mode} onItemClick={(index) => setMode(index)} scale="sm" variant="subtle">
             <ButtonMenuItem>{t('Development Fund')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Burn wallet')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('Main wallet')}</ButtonMenuItem>
+            <ButtonMenuItem>{t('Tree planting')}</ButtonMenuItem>
           </ButtonMenu>
         </Flex>
         <Card mb="24px">
@@ -299,22 +335,30 @@ const FundSplit: React.FC = () => {
               <Flex alignItems="center" flexWrap="wrap" style={{ gap: '8px' }}>
                 <Text bold>{t('Wallet')}</Text>
                 <LinkExternal href={getBscScanLink(wallet, 'address')}>{wallet}</LinkExternal>
+                <Text color="textSubtle" small>
+                  {t('Every transaction of this wallet is public on BscScan.')}
+                </Text>
               </Flex>
               {mode === Mode.DEVELOPMENT_FUND ? (
                 <>
                   <Text>{t('Each split sends two transfers from the current balance of the token:')}</Text>
                   <Text>
-                    🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')} {BURN_WALLET}{' '}
+                    🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')}{' '}
+                    <WalletLink onClick={() => showWallet(Mode.BURN_ONLY)}>{BURN_WALLET}</WalletLink>{' '}
                     {t('to be burned from there')}
                   </Text>
                   <Text>
                     🌲 {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('goes to the tree planting wallet')}{' '}
-                    <InlineLink href={getBscScanLink(TREE_PLANTING_WALLET, 'address')}>
-                      {TREE_PLANTING_WALLET}
-                    </InlineLink>
+                    <WalletLink onClick={() => showWallet(Mode.TREE_PLANTING)}>{TREE_PLANTING_WALLET}</WalletLink>
                   </Text>
                   <Text>
-                    💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('stays in this wallet as treasury')}
+                    💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('stays in this wallet as treasury')} (
+                    <WalletLink
+                      onClick={() => document.getElementById('tokens-held')?.scrollIntoView({ behavior: 'smooth' })}
+                    >
+                      {t('see what it holds')}
+                    </WalletLink>
+                    )
                   </Text>
                   <Text>
                     🔁{' '}
@@ -323,6 +367,18 @@ const FundSplit: React.FC = () => {
                     )}
                   </Text>
                 </>
+              ) : mode === Mode.TREE_PLANTING ? (
+                <Text>
+                  🌲 {t('Receives')} {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('of every split of the')}{' '}
+                  <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
+                  {t('and funds the donations to environmental non-profits listed below.')}
+                </Text>
+              ) : mode === Mode.MAIN_WALLET ? (
+                <Text>
+                  {t(
+                    'The main PlantSwap wallet owns the MasterGardener and the fixed price sale. Its balances are shown for information; its controls are below.',
+                  )}
+                </Text>
               ) : (
                 <>
                   <Text>
@@ -336,11 +392,16 @@ const FundSplit: React.FC = () => {
                   </Text>
                 </>
               )}
-              <Text color="textSubtle" small>
-                {t('Swaps use your slippage tolerance of %slippage%%. LP tokens need their liquidity removed first.', {
-                  slippage: slippageBips / 100,
-                })}
-              </Text>
+              {!isInfoOnly && (
+                <Text color="textSubtle" small>
+                  {t(
+                    'Swaps use your slippage tolerance of %slippage%%. LP tokens need their liquidity removed first.',
+                    {
+                      slippage: slippageBips / 100,
+                    },
+                  )}
+                </Text>
+              )}
               {balances.some(isNative) && (
                 <Text color="textSubtle" small>
                   {t('BNB is shown for information: it stays in the wallet to pay the gas of the transfers.')}
@@ -349,7 +410,8 @@ const FundSplit: React.FC = () => {
               {!account ? (
                 <ConnectWalletButton width="fit-content" />
               ) : (
-                !isWalletOwner && (
+                !isWalletOwner &&
+                !isInfoOnly && (
                   <Message variant="warning">
                     <Text>
                       {t('Connect with this wallet to send the transfers. The balances below are read-only.')}
@@ -360,13 +422,19 @@ const FundSplit: React.FC = () => {
             </Flex>
           </CardBody>
         </Card>
-        <Card mb="24px">
+        <Card mb="24px" id="tokens-held">
           <CardBody>
-            <Flex justifyContent="space-between" alignItems="center" mb="16px">
+            <Flex justifyContent="space-between" alignItems="center" mb="16px" flexWrap="wrap" style={{ gap: '8px' }}>
               <Heading scale="md">{t('Tokens held')}</Heading>
-              <Button scale="sm" variant="secondary" onClick={() => setRefreshKey((key) => key + 1)}>
-                {t('Refresh')}
-              </Button>
+              <Flex alignItems="center" style={{ gap: '12px' }}>
+                <Flex alignItems="center" style={{ gap: '8px' }}>
+                  <Toggle scale="sm" checked={hideSmall} onChange={() => setHideSmall(!hideSmall)} />
+                  <Text small>{t('Hide tokens under %value%', { value: formatUsd(MIN_VISIBLE_USD) })}</Text>
+                </Flex>
+                <Button scale="sm" variant="secondary" onClick={() => setRefreshKey((key) => key + 1)}>
+                  {t('Refresh')}
+                </Button>
+              </Flex>
             </Flex>
             {error && (
               <Message variant="danger" mb="16px">
@@ -375,8 +443,14 @@ const FundSplit: React.FC = () => {
             )}
             {isLoading && balances.length === 0 ? (
               <Skeleton height="120px" />
-            ) : balances.length === 0 ? (
-              <Text>{t('This wallet holds none of the known tokens.')}</Text>
+            ) : visibleBalances.length === 0 ? (
+              <Text>
+                {balances.length === 0
+                  ? t('This wallet holds none of the known tokens.')
+                  : t('Every token this wallet holds is worth less than %value%.', {
+                      value: formatUsd(MIN_VISIBLE_USD),
+                    })}
+              </Text>
             ) : (
               <TableWrapper>
                 <Table>
@@ -391,14 +465,14 @@ const FundSplit: React.FC = () => {
                           <th>💸 {t('Treasury')}</th>
                           <th>🔁 {t('Buys')}</th>
                         </>
-                      ) : (
+                      ) : mode === Mode.BURN_ONLY ? (
                         <th>🔥 {t('PLANT burned')}</th>
-                      )}
-                      <th aria-label={t('Actions')} />
+                      ) : null}
+                      {!isInfoOnly && <th aria-label={t('Actions')} />}
                     </tr>
                   </thead>
                   <tbody>
-                    {balances.map((token) => {
+                    {visibleBalances.map((token) => {
                       const split = getSplit(token)
                       return (
                         <tr key={token.address}>
@@ -420,7 +494,7 @@ const FundSplit: React.FC = () => {
                               <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
                             )}
                           </td>
-                          {isNative(token) ? (
+                          {isInfoOnly ? null : isNative(token) ? (
                             <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
                               <Text color="textSubtle">{t('Kept for gas')}</Text>
                             </td>
@@ -436,13 +510,18 @@ const FundSplit: React.FC = () => {
                               {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
                             </td>
                           )}
-                          <td>{renderActions(token)}</td>
+                          {!isInfoOnly && <td>{renderActions(token)}</td>}
                         </tr>
                       )
                     })}
                   </tbody>
                 </Table>
               </TableWrapper>
+            )}
+            {hiddenCount > 0 && (
+              <Text color="textSubtle" small mt="8px">
+                {t('%count% tokens under %value% hidden.', { count: hiddenCount, value: formatUsd(MIN_VISIBLE_USD) })}
+              </Text>
             )}
             <Text bold mt="24px" mb="8px">
               {t('Token not listed? Add its address')}
@@ -459,13 +538,57 @@ const FundSplit: React.FC = () => {
             </Flex>
           </CardBody>
         </Card>
+        {mode === Mode.DEVELOPMENT_FUND && (
+          <FundSaleCard balance={plantBalance} canSend={isWalletOwner} onSent={() => setRefreshKey((key) => key + 1)} />
+        )}
+        {mode === Mode.TREE_PLANTING && (
+          <Card mb="24px">
+            <CardBody>
+              <Heading scale="md" mb="8px">
+                {t('Last donations')}
+              </Heading>
+              <Text color="textSubtle" small mb="12px">
+                {t('Each donation links to its transaction, so anyone can check it.')}
+              </Text>
+              {donations.map((donation) => (
+                <Flex
+                  key={donation.txUrl}
+                  justifyContent="space-between"
+                  alignItems="center"
+                  flexWrap="wrap"
+                  py="8px"
+                  style={{ gap: '8px' }}
+                >
+                  <Text>
+                    {donation.amountUsd.toLocaleString()}$ · {donation.recipient}
+                  </Text>
+                  <LinkExternal href={donation.txUrl}>{t('Transaction')}</LinkExternal>
+                </Flex>
+              ))}
+            </CardBody>
+          </Card>
+        )}
+        {mode === Mode.MAIN_WALLET && (
+          <>
+            <FixedPriceSaleControls />
+            <MasterGardenerControls />
+          </>
+        )}
       </Page>
     </>
   )
 }
 
-const InlineLink = styled(LinkExternal)`
-  display: inline-flex;
+const WalletLink = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.primary};
+  text-decoration: underline;
+  word-break: break-all;
 `
 
 const UsdValue = styled.span`

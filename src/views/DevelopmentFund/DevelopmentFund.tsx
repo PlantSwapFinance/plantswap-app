@@ -1,12 +1,42 @@
 import React from 'react'
 import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
-import { Heading, Text, Flex, EndPage } from '@plantswap/uikit'
+import { Heading, Text, Flex, Button, Card, CardBody, Link, EndPage } from '@plantswap/uikit'
 import styled from 'styled-components'
+import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
 import donations from 'config/constants/donations'
-import Divider from './components/Divider'
-import MasterGardener from './MasterGardener'
+
+const SPLIT = [
+  { share: '45%', icon: '🌲', label: 'Plant trees' },
+  { share: '45%', icon: '🔥', label: 'Burned to lower the total supply' },
+  { share: '10%', icon: '💸', label: 'Treasury for operating expenses' },
+]
+
+const SplitGrid = styled.div`
+  display: grid;
+  grid-gap: 16px;
+  grid-template-columns: 1fr;
+
+  ${({ theme }) => theme.mediaQueries.md} {
+    grid-template-columns: repeat(3, 1fr);
+  }
+`
+
+const Section = styled.section`
+  margin-bottom: 48px;
+`
+
+const DonationList = styled.ul`
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    padding: 8px 0;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.inputSecondary};
+  }
+`
 
 const DevelopmentFund = () => {
   const { t } = useTranslation()
@@ -14,116 +44,96 @@ const DevelopmentFund = () => {
   return (
     <>
       <PageHeader>
-        <Flex justifyContent="space-between" flexDirection={['column', null, null, 'row']}>
-          <Flex flex="1" flexDirection="column" mr={['8px', 0]}>
-            <Heading as="h1" scale="xxl" color="secondary" mb="24px">
-              {t('Development Fund')}
-            </Heading>
-            <Heading scale="lg" color="text">
-              {t('Find the details on the PlantSwap Development Fund')}
-              <br />
-              {t('The contribution to non-profits and proof of burn')}
-            </Heading>
-          </Flex>
-          <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
-            <img
-              src="/images/developmentFund.svg"
-              alt="PlantSwap Development Fund — proof of burn and donations to environmental non-profits"
-              width={600}
-              height={315}
-              loading="lazy"
-              decoding="async"
-            />
+        <Flex flexDirection="column">
+          <Heading as="h1" scale="xxl" color="secondary" mb="16px">
+            {t('Development Fund')}
+          </Heading>
+          <Heading scale="lg" color="text" mb="24px">
+            {t('Part of the farming fees plants trees and funds environmental non-profits.')}
+          </Heading>
+          <Flex flexWrap="wrap" style={{ gap: '8px' }}>
+            <Button as={RouterLink} to="/developmentFund/split">
+              {t('See the fund wallets')}
+            </Button>
+            <Button as={RouterLink} to="/foundation" variant="secondary">
+              {t('Suggest a non-profit')}
+            </Button>
           </Flex>
         </Flex>
       </PageHeader>
-      <MasterGardener />
+
       <Page>
-        <Heading as="h2" size="xl" mb="14px">
-          What is the PlantSwap Development Fund?
-        </Heading>
-        <br />
-        <Text>
-          The PlantSwap Development Fund is the on-chain treasury that turns a share of every yield-farming fee on the{' '}
-          <a href="/farms">PlantSwap farms</a> and <a href="/gardens">gardens</a> into real-world environmental impact.
-        </Text>
-        <Text>
-          Every time users harvest $PLANT from a farm or garden, a portion of the rewards is redirected to the
-          Development Fund. The community then votes — through the <a href="/foundation">PlantSwap Foundation</a> — on
-          which environmental non-profits the fund should support.
-        </Text>
-        <br />
-        <Heading as="h2" size="xl" mb="14px">
-          How fees are split
-        </Heading>
-        <br />
-        <Text>45% 🌲 will go to plant trees 🌲</Text>
-        <Text>45% 🔥 will be burned to lower the total supply 🔥</Text>
-        <Text>10% 💸 kept in treasury to cover operating expense 💸</Text>
-        <Text>
-          The wallet balances and their split are public on the <a href="/developmentFund/split">PlantSwap wallets</a>{' '}
-          page.
-        </Text>
-        <br />
-        <Heading as="h2" size="xl" mb="14px">
-          Current non-profits supported by the Development Fund
-        </Heading>
-        <br />
-        <Heading as="h3" size="lg" mb="16px">
-          The Rainforest Foundation
-        </Heading>
-        <Text>
-          The Rainforest Foundation is a charitable foundation founded in 1987 and dedicated to drawing attention to
-          rainforests and defending the rights of indigenous peoples living there.
-        </Text>
-        <br />
-        <Heading as="h2" size="xl" mb="14px">
-          Frequency and proof on-chain
-        </Heading>
-        <br />
-        <Text>
-          Donations are sent on a recurring basis as the fund grows and more non-profits are added to the roster. Every
-          donation transaction is published below and on-chain so anyone can independently verify the impact.
-        </Text>
-        <br />
-        <Heading as="h2" size="xl" mb="14px">
-          Last donations
-        </Heading>
-        <Donation>
-          <br />
-          <ul>
+        <Section>
+          <Heading as="h2" size="lg" mb="16px">
+            {t('How fees are split')}
+          </Heading>
+          <SplitGrid>
+            {SPLIT.map((item) => (
+              <Card key={item.label}>
+                <CardBody>
+                  <Heading scale="xxl" color="secondary">
+                    {item.share}
+                  </Heading>
+                  <Text>
+                    {item.icon} {t(item.label)}
+                  </Text>
+                </CardBody>
+              </Card>
+            ))}
+          </SplitGrid>
+          <Text color="textSubtle" mt="16px">
+            {t(
+              'Some pools charge deposit fees, and some Master Gardener transactions create PLANT that is sent to the Development Fund address. Balances are public on the fund wallets page.',
+            )}
+          </Text>
+        </Section>
+
+        <Section>
+          <Heading as="h2" size="lg" mb="16px">
+            {t('Non-profits it supports')}
+          </Heading>
+          <Card>
+            <CardBody>
+              <Heading as="h3" scale="md" mb="8px">
+                The Rainforest Foundation
+              </Heading>
+              <Text color="textSubtle">
+                {t(
+                  'A charitable foundation founded in 1987 that draws attention to rainforests and defends the rights of indigenous peoples living there.',
+                )}
+              </Text>
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section>
+          <Heading as="h2" size="lg" mb="16px">
+            {t('Donations on-chain')}
+          </Heading>
+          <Text color="textSubtle" mb="16px">
+            {t('Donations are sent as the fund grows. Each one can be checked on the block explorer.')}
+          </Text>
+          <DonationList>
             {donations.map((donation) => (
               <li key={donation.txUrl}>
-                {donation.amountUsd}$ - {donation.recipient} ({donation.txUrl})
+                <Link external href={donation.txUrl}>
+                  {donation.amountUsd} USD · {donation.recipient}
+                </Link>
               </li>
             ))}
-          </ul>
-          <br />
-          <Text>Thank you for your support!</Text>
-        </Donation>
-        <Divider />
-        <Text>
-          Want to suggest a non-profit or vote on the next donation? Open a proposal in the{' '}
-          <a href="/foundation">PlantSwap Foundation</a>.
-        </Text>
+          </DonationList>
+        </Section>
+
+        <Section>
+          <Text mb="16px">{t('Want to suggest a non-profit or vote on the next donation?')}</Text>
+          <Button as={RouterLink} to="/foundation">
+            {t('Go to the Foundation')}
+          </Button>
+        </Section>
         <EndPage />
       </Page>
     </>
   )
 }
-
-const Donation = styled.div`
-  align-items: center;
-  color: ${({ theme }) => theme.colors.primary};
-  ul {
-    margin: 0;
-    padding: 0;
-    list-style-type: none;
-    font-size: 16px;
-    li {
-      margin-bottom: 4px;
-    }
-  }
-`
 
 export default DevelopmentFund

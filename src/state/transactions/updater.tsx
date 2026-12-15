@@ -70,6 +70,12 @@ export default function Updater(): null {
                 chainId,
                 hash,
                 summary: transactions[hash]?.summary,
+                logs: (receipt.logs ?? []).map((log) => ({
+                  index: log.index,
+                  address: log.address,
+                  topics: log.topics,
+                  data: log.data,
+                })),
                 receipt: {
                   blockHash: receipt.blockHash,
                   blockNumber: receipt.blockNumber,

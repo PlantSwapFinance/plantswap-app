@@ -25,6 +25,16 @@ const createTransaction = (data) => {
     .catch(() => null)
 }
 
+// Events of one transaction, sent as one array (created in order by the function).
+const createEvents = (events) => {
+  return fetch('/.netlify/functions/events-create', {
+    body: JSON.stringify(events),
+    method: 'POST',
+  })
+    .then((response) => safeJson(response, null))
+    .catch(() => null)
+}
+
 const readTransaction = (refId) => {
   return fetch(`/.netlify/functions/transactions-read/${refId}`)
     .then((response) => safeJson(response, null))
@@ -45,6 +55,7 @@ const readTransactionsByTxHash = (txHash) => {
 
 export default {
   createTransaction,
+  createEvents,
   readTransaction,
   readTransactionsByUserId,
   readTransactionsByTxHash,

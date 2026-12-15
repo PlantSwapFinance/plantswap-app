@@ -1,5 +1,5 @@
 import transactionsCall from 'utils/calls/transactions'
-import { decodeCall } from './decode'
+import { decodeCall, decodeEvents, RawLog } from './decode'
 import type { SerializableTransactionReceipt } from './store'
 
 interface TransactionSource {
@@ -17,12 +17,14 @@ export const logFinalizedTransaction = async ({
   hash,
   summary,
   receipt,
+  logs = [],
 }: {
   provider: TransactionSource
   chainId: number
   hash: string
   summary?: string
   receipt: SerializableTransactionReceipt
+  logs?: RawLog[]
 }): Promise<void> => {
   const transaction = await provider.getTransaction(hash)
   const decoded = decodeCall(transaction?.to ?? receipt.to, transaction?.data ?? '0x', chainId)
@@ -39,4 +41,20 @@ export const logFinalizedTransaction = async ({
     status: receipt.status === 0 ? 'failed' : 'success',
     blockNumber: receipt.blockNumber,
   })
+
+  // Every event of the transaction, after its row (the events reference it). The database fills
+  // the sender of each event from the transaction, which drives the per-user counters.
+  if (logs.length > 0) {
+    await transactionsCall.createEvents(
+      decodeEvents(logs, chainId).map((event) => ({
+        txHash: hash,
+        logIndex: event.logIndex,
+        contractAddress: event.contractAddress,
+        contractName: event.contractName,
+        eventName: event.eventName,
+        args: event.args,
+        blockNumber: receipt.blockNumber,
+      })),
+    )
+  }
 }

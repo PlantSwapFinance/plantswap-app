@@ -151,6 +151,21 @@ const tables = {
       // user_id is not sent: the database fills it from the transaction (migration 006)
     ]
   },
+  burnEvents: {
+    table: 'burn_events',
+    conflict: ['tx_hash', 'log_index'],
+    columns: [
+      ['txHash', 'tx_hash', 'text'],
+      ['logIndex', 'log_index', 'int'],
+      ['chainId', 'chain_id', 'int'],
+      ['tokenAddress', 'token_address', 'text', WALLET],
+      ['fromAddress', 'from_address', 'text', WALLET],
+      ['amount', 'amount', 'text'],
+      ['blockNumber', 'block_number', 'int'],
+      ['burnedAt', 'burned_at', 'ts'],
+      ['source', 'source', 'text']
+    ]
+  },
   visitors: {
     table: 'visitors',
     conflict: 'user_id',

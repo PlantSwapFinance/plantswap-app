@@ -60,8 +60,8 @@ const DevelopmentFund = () => {
         <Text>45% 🔥 will be burned to lower the total supply 🔥</Text>
         <Text>10% 💸 kept in treasury to cover operating expense 💸</Text>
         <Text>
-          The wallet balances and their split are public on the <a href="/developmentFund/split">fund wallet tools</a>{' '}
-          page.
+          The wallet balances and their split are public on the{' '}
+          <a href="/developmentFund/split">fee split & PLANT burn</a> page.
         </Text>
         <br />
         <Heading as="h2" size="xl" mb="14px">

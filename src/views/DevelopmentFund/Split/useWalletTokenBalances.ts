@@ -17,6 +17,8 @@ export interface KnownToken {
   decimals: number
   /** Token addresses to draw the icon from: one for a token, two for an LP pair, none for BNB. */
   logos: string[]
+  /** A liquidity pool token, which cannot be swapped or priced as a plain token. */
+  isLp?: boolean
 }
 
 export interface TokenBalance extends KnownToken {
@@ -39,6 +41,7 @@ const getKnownTokens = (): KnownToken[] => {
         symbol,
         decimals,
         logos: logos ?? [checksummed],
+        isLp: Boolean(logos && logos.length > 1),
       })
     }
   }

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react'
 import styled from 'styled-components'
-import { formatUnits, parseEther } from 'ethers'
+import { Contract, formatUnits, parseEther } from 'ethers'
+import { abi as IUniswapV2Router02ABI } from '@uniswap/v2-periphery/build/IUniswapV2Router02.json'
 import {
   Button,
   ButtonMenu,
@@ -24,7 +25,9 @@ import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import usePersistState from 'hooks/usePersistState'
 import useToast from 'hooks/useToast'
 import { useTransactionAdder } from 'state/transactions/hooks'
+import { useUserSlippageTolerance } from 'state/user/hooks'
 import { DEFAULT_GAS_LIMIT } from 'config'
+import { DEFAULT_DEADLINE_FROM_NOW, ROUTER_ADDRESS } from 'config/constants'
 import {
   BURN_ADDRESS,
   BURN_WALLET,
@@ -35,10 +38,11 @@ import { getBep20Contract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { submitAndWait } from 'utils/calls/farms'
 import { getBscScanLink, getSigner, isAddress } from 'utils'
-import { splitBalance } from 'utils/fundSplit'
+import { applySlippage, splitBalance } from 'utils/fundSplit'
 import getTokenLogoURL from 'utils/getTokenLogoURL'
 import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
+import { isPlant, quotePlant, usePlantQuotes, useUsdValues } from './routerQuotes'
 
 enum Mode {
   DEVELOPMENT_FUND = 0,
@@ -46,8 +50,12 @@ enum Mode {
 }
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
-// 'burn': sent straight to the dead address, from the burn wallet.
-type Step = { kind: 'toBurnWallet' | 'trees' | 'burn'; amount: bigint }
+// 'burn': PLANT sent straight to the dead address, from the burn wallet.
+// 'buyAndBurn': swapped for PLANT on the router, with the PLANT sent straight to the dead address.
+type Step = { kind: 'toBurnWallet' | 'trees' | 'burn' | 'buyAndBurn'; amount: bigint }
+
+const formatUsd = (value: number) =>
+  `${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}$`
 
 const formatAmount = (amount: bigint, decimals: number) => {
   const value = Number(formatUnits(amount, decimals))
@@ -103,6 +111,7 @@ const FundSplit: React.FC = () => {
   const { account, library } = useActiveWeb3React()
   const { toastSuccess, toastError } = useToast()
   const addTransaction = useTransactionAdder()
+  const [slippageBips] = useUserSlippageTolerance()
 
   const [mode, setMode] = useState(Mode.DEVELOPMENT_FUND)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -121,6 +130,8 @@ const FundSplit: React.FC = () => {
   const wallet = mode === Mode.DEVELOPMENT_FUND ? DEVELOPMENT_FUND_WALLET : BURN_WALLET
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
+  const usdValues = useUsdValues(balances)
+  const plantQuotes = usePlantQuotes(balances, getSpendable, mode === Mode.BURN_ONLY)
 
   const treesAddress = isAddress(treesRecipient)
   const treesAddressError =
@@ -132,6 +143,61 @@ const FundSplit: React.FC = () => {
         : null
   const canSendTrees = Boolean(treesAddress) && !treesAddressError
 
+  /** Swaps `amountIn` of the token for PLANT, sent straight to the burn address. Approves the router first if needed. */
+  const buyAndBurn = async (token: TokenBalance, amountIn: bigint, signer, contract: Contract | null) => {
+    const quote = await quotePlant(token, amountIn)
+    if (!quote) throw new Error(`No route from ${token.symbol} to PLANT`)
+    const router = new Contract(ROUTER_ADDRESS, IUniswapV2Router02ABI, signer)
+    const amountOutMin = applySlippage(quote.amountOut, slippageBips)
+    const deadline = Math.floor(Date.now() / 1000) + DEFAULT_DEADLINE_FROM_NOW
+    const amount = `${formatAmount(amountIn, token.decimals)} ${token.symbol}`
+    const summary = `Buy and burn ${formatAmount(quote.amountOut, 18)} PLANT with ${amount}`
+    if (contract) {
+      const allowance = BigInt((await contract.allowance(account, ROUTER_ADDRESS)).toString())
+      if (allowance < amountIn) {
+        await submitAndWait(
+          callWithEstimateGas(contract, 'approve', [ROUTER_ADDRESS, amountIn], { fallbackGasLimit: DEFAULT_GAS_LIMIT }),
+          (tx) =>
+            addTransaction(tx, {
+              summary: `Approve ${amount}`,
+              approval: { tokenAddress: token.address, spender: ROUTER_ADDRESS },
+            }),
+        )
+      }
+      await submitAndWait(
+        callWithEstimateGas(router, 'swapExactTokensForTokensSupportingFeeOnTransferTokens', [
+          amountIn,
+          amountOutMin,
+          quote.path,
+          BURN_ADDRESS,
+          deadline,
+        ]),
+        (tx) => addTransaction(tx, { summary }),
+      )
+    } else {
+      await submitAndWait(
+        callWithEstimateGas(
+          router,
+          'swapExactETHForTokensSupportingFeeOnTransferTokens',
+          [amountOutMin, quote.path, BURN_ADDRESS, deadline],
+          { overrides: { value: amountIn } },
+        ),
+        (tx) => addTransaction(tx, { summary }),
+      )
+    }
+    toastSuccess(t('PLANT burned'), summary)
+  }
+
+  const renderPlantBurned = (token: TokenBalance) => {
+    if (isPlant(token)) return formatAmount(token.balance, token.decimals)
+    if (token.isLp) return <Text color="textSubtle">{t('Remove liquidity first')}</Text>
+    if (getSpendable(token) === 0n) return '0'
+    const quote = plantQuotes[token.address]
+    if (quote === undefined) return <Skeleton width="80px" height="16px" />
+    if (quote === null) return <Text color="textSubtle">{t('No route to PLANT')}</Text>
+    return `≈ ${formatAmount(quote.amountOut, 18)}`
+  }
+
   const sendSteps = useCallback(
     async (token: TokenBalance, steps: Step[]) => {
       setBusyToken(token.address)
@@ -142,20 +208,24 @@ const FundSplit: React.FC = () => {
         let remaining = steps
         for (const step of steps) {
           const amount = `${formatAmount(step.amount, token.decimals)} ${token.symbol}`
-          const { to, summary } = {
-            toBurnWallet: { to: BURN_WALLET, summary: `Send ${amount} to the burn wallet` },
-            trees: { to: treesAddress as string, summary: `Send ${amount} to plant trees` },
-            burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
-          }[step.kind]
-          await submitAndWait(
-            contract
-              ? callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT })
-              : signer.sendTransaction({ to, value: step.amount }),
-            (tx) => addTransaction(tx, { summary }),
-          )
+          if (step.kind === 'buyAndBurn') {
+            await buyAndBurn(token, step.amount, signer, contract)
+          } else {
+            const { to, summary } = {
+              toBurnWallet: { to: BURN_WALLET, summary: `Send ${amount} to the burn wallet` },
+              trees: { to: treesAddress as string, summary: `Send ${amount} to plant trees` },
+              burn: { to: BURN_ADDRESS, summary: `Burn ${amount}` },
+            }[step.kind]
+            await submitAndWait(
+              contract
+                ? callWithEstimateGas(contract, 'transfer', [to, step.amount], { fallbackGasLimit: DEFAULT_GAS_LIMIT })
+                : signer.sendTransaction({ to, value: step.amount }),
+              (tx) => addTransaction(tx, { summary }),
+            )
+            toastSuccess(t('Transfer confirmed'), summary)
+          }
           remaining = remaining.slice(1)
           setPendingSteps((prev) => ({ ...prev, [token.address]: remaining }))
-          toastSuccess(t('Transfer confirmed'), summary)
         }
       } catch (e) {
         console.error(e)
@@ -168,7 +238,9 @@ const FundSplit: React.FC = () => {
         setRefreshKey((key) => key + 1)
       }
     },
-    [library, account, treesAddress, addTransaction, toastSuccess, toastError, t],
+    // buyAndBurn is declared below and only changes with its own dependencies, listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [library, account, treesAddress, addTransaction, toastSuccess, toastError, t, slippageBips],
   )
 
   const handleSplit = (token: TokenBalance) => {
@@ -185,7 +257,8 @@ const FundSplit: React.FC = () => {
     if (steps.length) sendSteps(token, steps)
   }
 
-  const handleBurnAll = (token: TokenBalance) => sendSteps(token, [{ kind: 'burn', amount: getSpendable(token) }])
+  const handleBurn = (token: TokenBalance) =>
+    sendSteps(token, [{ kind: isPlant(token) ? 'burn' : 'buyAndBurn', amount: getSpendable(token) }])
 
   const handleAddToken = () => {
     const address = isAddress(extraTokenInput)
@@ -202,9 +275,10 @@ const FundSplit: React.FC = () => {
     const pending = pendingSteps[token.address]
     const disabled = !isWalletOwner || busyToken !== null || (!pending?.length && getSpendable(token) === 0n)
     if (mode === Mode.BURN_ONLY) {
+      const canBurn = isPlant(token) || Boolean(plantQuotes[token.address])
       return (
-        <Button scale="sm" onClick={() => handleBurnAll(token)} disabled={disabled} isLoading={isBusy}>
-          {isBusy ? t('Burning') : t('Burn all')}
+        <Button scale="sm" onClick={() => handleBurn(token)} disabled={disabled || !canBurn} isLoading={isBusy}>
+          {isBusy ? t('Burning') : isPlant(token) ? t('Burn') : t('Buy PLANT & burn')}
         </Button>
       )
     }
@@ -225,10 +299,12 @@ const FundSplit: React.FC = () => {
     <>
       <PageHeader>
         <Heading as="h1" scale="xxl" color="secondary" mb="24px">
-          {t('Fund wallet tools')}
+          {t('Fee split & PLANT burn')}
         </Heading>
         <Heading scale="lg" color="text">
-          {t('Split the tokens collected by the Development Fund, or burn the tokens of the burn wallet')}
+          {t(
+            'Split the fees collected by the Development Fund 45/45/10, and turn what the burn wallet collects into burned PLANT',
+          )}
         </Heading>
       </PageHeader>
       <Page>
@@ -270,9 +346,25 @@ const FundSplit: React.FC = () => {
                   {treesAddressError && <Text color="failure">{treesAddressError}</Text>}
                 </>
               ) : (
-                <Text>
-                  {t('Every token held by this wallet is burned by sending it to')} {BURN_ADDRESS}
-                </Text>
+                <>
+                  <Text>
+                    🔥 {t('PLANT held by this wallet is burned by sending it to')} {BURN_ADDRESS}
+                  </Text>
+                  <Text>
+                    🔁{' '}
+                    {t(
+                      'Every other token is swapped for PLANT at market price, and the PLANT goes straight to the burn address in the same transaction.',
+                    )}
+                  </Text>
+                  <Text color="textSubtle" small>
+                    {t(
+                      'Swaps use your slippage tolerance of %slippage%%. LP tokens need their liquidity removed first.',
+                      {
+                        slippage: slippageBips / 100,
+                      },
+                    )}
+                  </Text>
+                </>
               )}
               {balances.some(isNative) && (
                 <Text color="textSubtle" small>
@@ -326,7 +418,7 @@ const FundSplit: React.FC = () => {
                           <th>💸 {t('Treasury')}</th>
                         </>
                       ) : (
-                        <th>🔥 {t('Burn')}</th>
+                        <th>🔥 {t('PLANT burned')}</th>
                       )}
                       <th aria-label={t('Actions')} />
                     </tr>
@@ -348,7 +440,12 @@ const FundSplit: React.FC = () => {
                               )}
                             </Flex>
                           </td>
-                          <td>{formatAmount(token.balance, token.decimals)}</td>
+                          <td>
+                            {formatAmount(token.balance, token.decimals)}
+                            {usdValues[token.address] !== undefined && (
+                              <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
+                            )}
+                          </td>
                           {mode === Mode.DEVELOPMENT_FUND ? (
                             <>
                               <td>{formatAmount(split.burn, token.decimals)}</td>
@@ -356,7 +453,7 @@ const FundSplit: React.FC = () => {
                               <td>{formatAmount(split.treasury, token.decimals)}</td>
                             </>
                           ) : (
-                            <td>{formatAmount(getSpendable(token), token.decimals)}</td>
+                            <td>{renderPlantBurned(token)}</td>
                           )}
                           <td>{renderActions(token)}</td>
                         </tr>
@@ -385,6 +482,10 @@ const FundSplit: React.FC = () => {
     </>
   )
 }
+
+const UsdValue = styled.span`
+  color: ${({ theme }) => theme.colors.textSubtle};
+`
 
 const TokenLogo = styled(Logo)`
   border-radius: 50%;

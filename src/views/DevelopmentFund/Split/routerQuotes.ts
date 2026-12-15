@@ -74,6 +74,8 @@ export const usePlantQuotes = (balances: TokenBalance[], enabled: boolean) => {
   useEffect(() => {
     if (!enabled) return undefined
     let cancelled = false
+    // Quotes are per wallet: the previous balances' quotes must not show next to these balances.
+    setQuotes({})
     const requests = balances
       .filter((token) => !isPlant(token) && !token.isLp && token.address !== NATIVE_TOKEN && token.balance > 0n)
       .map((token) => ({
@@ -101,6 +103,8 @@ export const useUsdValues = (balances: TokenBalance[]) => {
 
   useEffect(() => {
     let cancelled = false
+    // Prices are per wallet: the previous balances' values must not show next to these balances.
+    setValues({})
     setLoaded(false)
     const load = async () => {
       // Break each LP balance down into the two tokens it is a claim on.

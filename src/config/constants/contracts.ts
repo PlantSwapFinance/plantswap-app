@@ -37,7 +37,7 @@ export default {
   },
   // Foundation fixed price sale (set the address once the contract is deployed)
   plantswapFixedPriceSale: {
-    56: '',
+    56: '0xF766fC6EA3d2811abbcCd8dc1a31f808a278D5fb',
     97: '',
   },
   // Profile

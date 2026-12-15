@@ -4,6 +4,7 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, EndPage } from '@plantswap/uikit'
 import styled from 'styled-components'
 import { useTranslation } from 'contexts/Localization'
+import donations from 'config/constants/donations'
 import Divider from './components/Divider'
 import MasterGardener from './MasterGardener'
 
@@ -59,6 +60,10 @@ const DevelopmentFund = () => {
         <Text>45% 🌲 will go to plant trees 🌲</Text>
         <Text>45% 🔥 will be burned to lower the total supply 🔥</Text>
         <Text>10% 💸 kept in treasury to cover operating expense 💸</Text>
+        <Text>
+          The wallet balances and their split are public on the <a href="/developmentFund/split">PlantSwap wallets</a>{' '}
+          page.
+        </Text>
         <br />
         <Heading as="h2" size="xl" mb="14px">
           Current non-profits supported by the Development Fund
@@ -87,22 +92,11 @@ const DevelopmentFund = () => {
         <Donation>
           <br />
           <ul>
-            <li>
-              250$ - Rainforest Foundation
-              (https://etherscan.io/tx/0xdcda28b246ba81a9068a9db599f41bccc90f17b65799eb8c5835b3a8cc631ee0)
-            </li>
-            <li>
-              4200$ - Rainforest Foundation
-              (https://etherscan.io/tx/0xdbeac34c17995294466e4248e31db05f646e79980c1ebfad8034a198cd151c79)
-            </li>
-            <li>
-              6000$ - Rainforest Foundation
-              (https://etherscan.io/tx/0xd40c9d84e75c3169aeb5cb6831782ed4438216932e172720a54804fbf0f73f9b)
-            </li>
-            <li>
-              50$ - Rainforest Foundation
-              (https://etherscan.io/tx/0x967c5ad8c523406f0515dc7a98faaf942946008531c3a066ca9aec6146b3d56f)
-            </li>
+            {donations.map((donation) => (
+              <li key={donation.txUrl}>
+                {donation.amountUsd}$ - {donation.recipient} ({donation.txUrl})
+              </li>
+            ))}
           </ul>
           <br />
           <Text>Thank you for your support!</Text>

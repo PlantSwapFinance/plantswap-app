@@ -41,7 +41,10 @@ function split(spec, data) {
   const known = {}
   const extra = {}
   const ignored = new Set(spec.ignore || [])
+  const readOnly = new Set(spec.readOnly || [])
   Object.keys(data || {}).forEach((k) => {
+    // Read-only columns are maintained by the database (e.g. triggers): clients cannot set them.
+    if (readOnly.has(k)) return
     const c = cols.find((x) => x.key === k)
     if (c) known[c.col] = normalize(c, data[k])
     else if (!ignored.has(k)) extra[k] = data[k]

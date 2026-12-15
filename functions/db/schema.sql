@@ -187,3 +187,46 @@ CREATE TABLE IF NOT EXISTS visitors (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- On-chain transactions sent from the app (one row per hash; user_id = sender wallet) --
+CREATE TABLE IF NOT EXISTS transactions (
+  id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tx_hash          TEXT NOT NULL UNIQUE,
+  user_id          TEXT REFERENCES users (user_id) ON UPDATE CASCADE ON DELETE CASCADE,
+  chain_id         INTEGER,
+  contract_address TEXT,
+  contract_name    TEXT,
+  action           TEXT,
+  params           JSONB,
+  summary          TEXT,
+  status           TEXT,
+  block_number     INTEGER,
+  extra            JSONB NOT NULL DEFAULT '{}',
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_transactions_user_id_created ON transactions (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_transactions_action ON transactions (action);
+
+-- Transactions per user, kept on the users row by a trigger (see migrations/004) --
+ALTER TABLE users ADD COLUMN IF NOT EXISTS transactions_count INTEGER NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION bump_user_transactions_count() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.user_id IS NOT DISTINCT FROM NEW.user_id THEN
+    RETURN NULL;
+  END IF;
+  IF TG_OP <> 'INSERT' AND OLD.user_id IS NOT NULL THEN
+    UPDATE users SET transactions_count = transactions_count - 1 WHERE user_id = OLD.user_id;
+  END IF;
+  IF TG_OP <> 'DELETE' AND NEW.user_id IS NOT NULL THEN
+    UPDATE users SET transactions_count = transactions_count + 1 WHERE user_id = NEW.user_id;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS transactions_count_trg ON transactions;
+CREATE TRIGGER transactions_count_trg
+  AFTER INSERT OR DELETE OR UPDATE OF user_id ON transactions
+  FOR EACH ROW EXECUTE FUNCTION bump_user_transactions_count();

@@ -5,6 +5,7 @@ import { getBscScanLink } from 'utils'
 import useToast from 'hooks/useToast'
 import { useBlockNumber } from '../application/hooks'
 import { checkedTransaction, finalizeTransaction, useTransactionsStore } from './store'
+import { logFinalizedTransaction } from './logTransaction'
 
 export function shouldCheck(
   lastBlockNumber: number,
@@ -61,6 +62,26 @@ export default function Updater(): null {
                   transactionHash: receipt.hash,
                   transactionIndex: receipt.index,
                 },
+              })
+
+              // Log the transaction to the database, linked to the sender wallet. Never blocks the UI.
+              logFinalizedTransaction({
+                provider: library,
+                chainId,
+                hash,
+                summary: transactions[hash]?.summary,
+                receipt: {
+                  blockHash: receipt.blockHash,
+                  blockNumber: receipt.blockNumber,
+                  contractAddress: receipt.contractAddress,
+                  from: receipt.from,
+                  status: receipt.status,
+                  to: receipt.to,
+                  transactionHash: receipt.hash,
+                  transactionIndex: receipt.index,
+                },
+              }).catch((error) => {
+                console.error(`failed to log transaction hash: ${hash}`, error)
               })
 
               const toast = receipt.status === 1 ? toastSuccess : toastError

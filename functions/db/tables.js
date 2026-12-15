@@ -36,8 +36,11 @@ const tables = {
       ['userType', 'user_type', 'text'],
       ['password', 'password', 'text'],
       ['hasRegistered', 'has_registered', 'bool'],
-      ['profile', 'profile', 'jsonb']
-    ]
+      ['profile', 'profile', 'jsonb'],
+      // maintained by the trigger on transactions (migrations/004), never written by clients
+      ['transactionsCount', 'transactions_count', 'int']
+    ],
+    readOnly: ['transactionsCount']
   },
   usersTypes: {
     table: 'users_types',
@@ -117,6 +120,22 @@ const tables = {
       ['userId', 'user_id', 'text']
     ],
     ignore: ['dateAdded', 'dateUpdated']
+  },
+  transactions: {
+    table: 'transactions',
+    conflict: 'tx_hash',
+    columns: [
+      ['txHash', 'tx_hash', 'text'],
+      ['userId', 'user_id', 'text', WALLET_FK],
+      ['chainId', 'chain_id', 'int'],
+      ['contractAddress', 'contract_address', 'text', WALLET],
+      ['contractName', 'contract_name', 'text'],
+      ['action', 'action', 'text'],
+      ['params', 'params', 'jsonb'],
+      ['summary', 'summary', 'text'],
+      ['status', 'status', 'text'],
+      ['blockNumber', 'block_number', 'int']
+    ]
   },
   visitors: {
     table: 'visitors',

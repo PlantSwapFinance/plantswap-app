@@ -24,6 +24,11 @@ import sousChefBnbAbi from 'config/abi/sousChefBnb.json'
 import wethAbi from 'config/abi/weth.json'
 import erc20Abi from 'config/abi/erc20.json'
 
+// Fixed price sale: the Purchased event (topic0 0xa326259e…, two indexed topics: buyer and paymentToken).
+const fixedPriceSaleAbi = [
+  'event Purchased(address indexed buyer, address indexed paymentToken, uint256 tokenAmount, uint256 paid)',
+]
+
 // Router (PancakeSwap V2 compatible) functions used by the swap and liquidity screens.
 const routerAbi = [
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)',
@@ -84,6 +89,7 @@ const registry = (chainId: number): ContractEntry[] => {
   add(pick(contracts.pointsRewardSchool, chainId), 'pointsRewardSchool', [pointsRewardSchoolAbi])
   add(pick(contracts.sharePlantswapLoveSchool, chainId), 'sharePlantswapLoveSchool', [sharePlantswapLoveSchooldAbi])
   add(pick(contracts.plant, chainId), 'plant', [plantAbi])
+  add(pick(contracts.plantswapFixedPriceSale, chainId), 'fixed price sale', [fixedPriceSaleAbi])
   add(ROUTER_ADDRESS.toLowerCase(), 'router', [routerAbi])
 
   const wbnb = WETH9[chainId as ChainId]?.address
@@ -100,6 +106,10 @@ const registry = (chainId: number): ContractEntry[] => {
 
   return entries
 }
+
+// Named arguments of a decoded call or event, JSON-safe (bigints become strings).
+const namedArgs = (inputs: readonly { name: string }[], args: readonly unknown[]): Record<string, unknown> =>
+  Object.fromEntries(inputs.map((input, index) => [input.name || `arg${index}`, toJson(args[index])]))
 
 const toJson = (value: unknown): unknown => {
   if (typeof value === 'bigint') return value.toString()
@@ -138,9 +148,7 @@ export const decodeCall = (
       const parsed = iface.parseTransaction({ data })
       if (parsed) {
         result.action = parsed.name
-        result.params = Object.fromEntries(
-          parsed.fragment.inputs.map((input, index) => [input.name || `arg${index}`, toJson(parsed.args[index])]),
-        )
+        result.params = namedArgs(parsed.fragment.inputs, parsed.args)
         return result
       }
     } catch {
@@ -149,4 +157,58 @@ export const decodeCall = (
   }
 
   return result
+}
+
+export interface DecodedEvent {
+  logIndex: number
+  contractAddress: string // lowercase
+  contractName: string | null
+  eventName: string // 'unknown' when no known ABI has the event
+  args: Record<string, unknown>
+}
+
+export interface RawLog {
+  index: number
+  address: string
+  topics: readonly string[]
+  data: string
+}
+
+/**
+ * Decodes every log of a transaction. A log from a known contract is decoded with that contract's ABIs,
+ * then with the ERC20 ABI (Transfer, Approval). A log nobody can decode is kept as 'unknown' with its
+ * raw topics and data, so no event is lost. Never throws.
+ */
+export const decodeEvents = (logs: readonly RawLog[], chainId: number): DecodedEvent[] => {
+  const entries = registry(chainId)
+  return logs.map((log) => {
+    const contractAddress = log.address.toLowerCase()
+    const known = entries.find((entry) => entry.address === contractAddress)
+    const candidates = [...(known?.abis ?? []), ...toInterfaces([erc20Abi])]
+
+    for (const iface of candidates) {
+      try {
+        const parsed = iface.parseLog({ topics: [...log.topics], data: log.data })
+        if (parsed) {
+          return {
+            logIndex: log.index,
+            contractAddress,
+            contractName: known?.name ?? null,
+            eventName: parsed.name,
+            args: namedArgs(parsed.fragment.inputs, parsed.args),
+          }
+        }
+      } catch {
+        // This ABI has the topic but the data does not decode: try the next one.
+      }
+    }
+
+    return {
+      logIndex: log.index,
+      contractAddress,
+      contractName: known?.name ?? null,
+      eventName: 'unknown',
+      args: { topics: [...log.topics], data: log.data },
+    }
+  })
 }

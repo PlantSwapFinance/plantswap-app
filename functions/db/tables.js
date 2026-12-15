@@ -36,8 +36,11 @@ const tables = {
       ['userType', 'user_type', 'text'],
       ['password', 'password', 'text'],
       ['hasRegistered', 'has_registered', 'bool'],
-      ['profile', 'profile', 'jsonb']
-    ]
+      ['profile', 'profile', 'jsonb'],
+      // maintained by the trigger on transactions (migrations/004), never written by clients
+      ['transactionsCount', 'transactions_count', 'int']
+    ],
+    readOnly: ['transactionsCount']
   },
   usersTypes: {
     table: 'users_types',

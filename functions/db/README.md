@@ -14,6 +14,7 @@ Neon (serverless Postgres), accessed from the Netlify functions in `functions/`.
 
 - The **wallet address (lowercase)** is the user identity: `users.user_id` is unique and is the target of a foreign key from `usernames`, `users_setting`, `users_access`, `visitors`, `collectibles_farms_bags` and `collectibles_farms_logs` (the API field is `userId`, or `address` for the farm tables / visitors). Wallet values are lowercased on write and on lookup. A missing `users` row is created automatically when a child row is written.
 - `transactions` holds one row per on-chain transaction sent from the app (`tx_hash` unique), linked to the sender wallet through `user_id`, with the contract, the decoded function (`action`), its arguments (`params`), the UI summary, status and block. It is written once the receipt is known (`src/state/transactions/logTransaction.ts`) and upserted on the hash.
+- `users.transactions_count` is the number of `transactions` rows of the wallet. A trigger keeps it up to date (`migrations/004_users_transactions_count.sql`); it is read-only in the API, so clients cannot write it.
 - `usernames`, `users_setting` and `visitors` have exactly one row per wallet; creating again updates the existing row (upsert). Usernames are unique case-insensitively.
 - The HTTP API is unchanged (`{ id, data }`, plus `createdAt` / `updatedAt`); `data` is rebuilt from the columns. `PUT`-style updates now merge the provided fields instead of replacing the whole document.
 - `unchained_datas.dateAdded/dateUpdated` and `visitors.dateAdded` are no longer stored separately: they are `created_at` / `updated_at`.
@@ -24,3 +25,4 @@ Neon (serverless Postgres), accessed from the Netlify functions in `functions/`.
 2. Run `migrations/001_structured_schema.sql` in the Neon SQL editor, then deploy this version of the functions (the old functions read `data` and will break on the new schema, so do both together).
 3. Check the app, then run `migrations/002_drop_legacy_data.sql`.
 4. Run `migrations/003_transactions.sql` (adds the `transactions` table, which references `users`; fresh databases get it from `schema.sql`).
+5. Run `migrations/004_users_transactions_count.sql` (adds `users.transactions_count` and its trigger, and backfills it from existing rows).

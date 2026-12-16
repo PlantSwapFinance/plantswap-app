@@ -31,12 +31,13 @@ const isBurnLog = (log) =>
   topicAddress(log.topics[2]) === DEAD_ADDRESS
 
 /** One API row (see tables.js, burnEvents) for a burn log, given its block timestamp in seconds. */
-const toBurnEvent = (log, blockTimestamp, source) => ({
+const toBurnEvent = (log, blockTimestamp, source, burnerAddress) => ({
   txHash: log.transactionHash.toLowerCase(),
   logIndex: parseInt(log.logIndex, 16),
   chainId: CHAIN_ID,
   tokenAddress: PLANT_ADDRESS,
   fromAddress: topicAddress(log.topics[1]),
+  burnerAddress: burnerAddress.toLowerCase(),
   amount: BigInt(log.data).toString(),
   blockNumber: parseInt(log.blockNumber, 16),
   burnedAt: new Date(blockTimestamp * 1000).toISOString(),
@@ -59,7 +60,7 @@ const getBurnEventsOfTx = async (txHash, source) => {
   const logs = receipt.logs.filter(isBurnLog)
   if (!logs.length) return []
   const blockTimestamp = await getBlockTimestamp(receipt.blockNumber)
-  return logs.map((log) => toBurnEvent(log, blockTimestamp, source))
+  return logs.map((log) => toBurnEvent(log, blockTimestamp, source, receipt.from))
 }
 
 /** The burn logs of PLANT between two block numbers (inclusive). */

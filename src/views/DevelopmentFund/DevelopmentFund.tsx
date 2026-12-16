@@ -4,7 +4,6 @@ import { Heading, Text, Flex, Button, Card, CardBody, Link, EndPage } from '@pla
 import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
-import donations from 'config/constants/donations'
 import {
   FUND_EXPLORER_URL,
   FUND_SOURCE,
@@ -14,6 +13,7 @@ import {
   FUND_TITLE,
 } from 'config/constants/fundContent'
 import BurnLog from './components/BurnLog'
+import DonationTable from './components/DonationTable'
 
 const SplitGrid = styled.div`
   display: grid;
@@ -27,17 +27,6 @@ const SplitGrid = styled.div`
 
 const Section = styled.section`
   margin-bottom: 48px;
-`
-
-const DonationList = styled.ul`
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    padding: 8px 0;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.inputSecondary};
-  }
 `
 
 const DevelopmentFund = () => {
@@ -126,15 +115,7 @@ const DevelopmentFund = () => {
           <Text color="textSubtle" mb="16px">
             {t('Donations are sent as the fund grows. Each one can be checked on the block explorer.')}
           </Text>
-          <DonationList>
-            {donations.map((donation) => (
-              <li key={donation.txUrl}>
-                <Link external href={donation.txUrl}>
-                  {donation.amountUsd} USD · {donation.recipient}
-                </Link>
-              </li>
-            ))}
-          </DonationList>
+          <DonationTable />
         </Section>
 
         <Section>

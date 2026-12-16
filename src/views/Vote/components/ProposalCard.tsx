@@ -1,7 +1,6 @@
 import React from 'react'
-import { Box, Button, Card, CardBody, Flex, Heading, Progress, Text } from '@plantswap/uikit'
+import { Box, Button, Card, CardBody, Flex, Heading, Progress, Tag, TagVariant, Text } from '@plantswap/uikit'
 import { format, toDate } from 'date-fns'
-import styled from 'styled-components'
 import { useTranslation } from 'contexts/Localization'
 import { ProposalState } from 'state/types'
 import { getSnapshotProposalUrl, SnapshotProposal } from '../snapshot'
@@ -21,20 +20,11 @@ const getExcerpt = (body: string, maxLength = 220) => {
   return text.length > maxLength ? `${text.slice(0, maxLength).trimEnd()}…` : text
 }
 
-// Local badge: the uikit Tag currently drops its variant prop and renders without a background.
-const StateBadge = styled.span<{ state: ProposalState }>`
-  background-color: ${({ theme, state }) => {
-    if (state === ProposalState.ACTIVE) return theme.colors.success
-    if (state === ProposalState.PENDING) return theme.colors.warning
-    return theme.colors.textDisabled
-  }};
-  border-radius: 16px;
-  color: #ffffff;
-  font-size: 14px;
-  line-height: 1.5;
-  padding: 2px 10px;
-  white-space: nowrap;
-`
+const STATE_VARIANT: Record<ProposalState, TagVariant> = {
+  [ProposalState.ACTIVE]: 'success',
+  [ProposalState.PENDING]: 'warning',
+  [ProposalState.CLOSED]: 'textDisabled',
+}
 
 const ProposalCard: React.FC<{ proposal: SnapshotProposal }> = ({ proposal }) => {
   const { t } = useTranslation()
@@ -54,7 +44,7 @@ const ProposalCard: React.FC<{ proposal: SnapshotProposal }> = ({ proposal }) =>
     <Card mb="24px">
       <CardBody>
         <Flex alignItems="center" flexWrap="wrap" mb="8px">
-          <StateBadge state={state}>{stateLabel}</StateBadge>
+          <Tag variant={STATE_VARIANT[state]}>{stateLabel}</Tag>
           <Text color="textSubtle" fontSize="14px" ml="8px">
             {timeframe}
           </Text>

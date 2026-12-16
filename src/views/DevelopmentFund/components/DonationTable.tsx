@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Link } from '@plantswap/uikit'
+import { LinkExternal } from '@plantswap/uikit'
 import donations, { Donation } from 'config/constants/donations'
 import { useTranslation } from 'contexts/Localization'
 import SortableHeader, { Sort } from './SortableHeader'
-import TransactionTable, { formatTransactionDate, shortTransaction } from './TransactionTable'
+import FundTable from './FundTable'
+import { formatTransactionDate, shortTransaction } from './transactionDisplay'
 
 type SortKey = keyof Donation
 
@@ -23,7 +24,7 @@ const DonationTable = () => {
   const total = donations.reduce((sum, donation) => sum + donation.amountUsd, 0)
 
   return (
-    <TransactionTable label={t('Donations on-chain')}>
+    <FundTable label={t('Donations on-chain')}>
       <thead>
         <tr>
           <SortableHeader label={t('Date')} sortKey="date" sort={sort} onSort={onSort} />
@@ -43,9 +44,7 @@ const DonationTable = () => {
             <td>{formatUsd(amountUsd)}</td>
             <td>{chain}</td>
             <td>
-              <Link external href={txUrl}>
-                {shortTransaction(txUrl.slice(txUrl.lastIndexOf('/') + 1))}
-              </Link>
+              <LinkExternal href={txUrl}>{shortTransaction(txUrl.slice(txUrl.lastIndexOf('/') + 1))}</LinkExternal>
             </td>
           </tr>
         ))}
@@ -58,7 +57,7 @@ const DonationTable = () => {
           <td colSpan={3}>{formatUsd(total)}</td>
         </tr>
       </tfoot>
-    </TransactionTable>
+    </FundTable>
   )
 }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { formatUnits } from 'ethers'
-import { Link, Skeleton, Text } from '@plantswap/uikit'
+import { LinkExternal, Skeleton, Text } from '@plantswap/uikit'
 import InternalLink from 'components/Links'
 import { BURN_ISOLATED_WALLET, BURN_WALLET } from 'config/constants/fundWallets'
 import { useTranslation } from 'contexts/Localization'
@@ -8,7 +8,8 @@ import { getBscScanLink } from 'utils'
 import truncateWalletAddress from 'utils/truncateWalletAddress'
 import { BurnEventRow, readBurnEvents } from 'utils/calls/burnEvents'
 import SortableHeader, { Sort } from './SortableHeader'
-import TransactionTable, { formatTransactionDate, shortTransaction } from './TransactionTable'
+import FundTable from './FundTable'
+import { formatTransactionDate, shortTransaction } from './transactionDisplay'
 
 type SortKey = 'date' | 'amount' | 'wallet' | 'transaction'
 
@@ -91,7 +92,7 @@ const BurnLog: React.FC = () => {
       <Text bold mb="16px">
         {t('Total burned: %amount% PLANT', { amount: formatPlant(total) })}
       </Text>
-      <TransactionTable label={t('Burn log')}>
+      <FundTable label={t('Burn log')}>
         <thead>
           <tr>
             <SortableHeader label={t('Date')} sortKey="date" sort={sort} onSort={onSort} />
@@ -114,21 +115,19 @@ const BurnLog: React.FC = () => {
                   </InternalLink>
                 )}
                 {wallet && !walletName && (
-                  <Link external href={getBscScanLink(wallet, 'address')} title={wallet}>
+                  <LinkExternal href={getBscScanLink(wallet, 'address')} title={wallet}>
                     {truncateWalletAddress(wallet)}
-                  </Link>
+                  </LinkExternal>
                 )}
                 {!wallet && t('Unknown')}
               </td>
               <td>
-                <Link external href={getBscScanLink(txHash, 'transaction')}>
-                  {shortTransaction(txHash)}
-                </Link>
+                <LinkExternal href={getBscScanLink(txHash, 'transaction')}>{shortTransaction(txHash)}</LinkExternal>
               </td>
             </tr>
           ))}
         </tbody>
-      </TransactionTable>
+      </FundTable>
     </>
   )
 }

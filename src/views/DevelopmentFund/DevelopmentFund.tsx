@@ -81,13 +81,17 @@ const DevelopmentFund = () => {
         </Section>
 
         <Section>
-          <Heading as="h2" size="lg" mb="16px">
-            {t('Burn log')}
-          </Heading>
-          <Text color="textSubtle" mb="16px">
-            {t('Every PLANT burned by the Development Fund split, read from the chain.')}
-          </Text>
-          <BurnLog />
+          <Card>
+            <CardBody>
+              <Heading as="h2" scale="md" mb="8px">
+                {t('Burn log')}
+              </Heading>
+              <Text color="textSubtle" small mb="12px">
+                {t('Every PLANT burned by the Development Fund split, read from the chain.')}
+              </Text>
+              <BurnLog />
+            </CardBody>
+          </Card>
         </Section>
 
         <Section>
@@ -109,13 +113,17 @@ const DevelopmentFund = () => {
         </Section>
 
         <Section id="donations">
-          <Heading as="h2" size="lg" mb="16px">
-            {t('Donations on-chain')}
-          </Heading>
-          <Text color="textSubtle" mb="16px">
-            {t('Donations are sent as the fund grows. Each one can be checked on the block explorer.')}
-          </Text>
-          <DonationTable />
+          <Card>
+            <CardBody>
+              <Heading as="h2" scale="md" mb="8px">
+                {t('Donations on-chain')}
+              </Heading>
+              <Text color="textSubtle" small mb="12px">
+                {t('Donations are sent as the fund grows. Each one can be checked on the block explorer.')}
+              </Text>
+              <DonationTable />
+            </CardBody>
+          </Card>
         </Section>
 
         <Section>

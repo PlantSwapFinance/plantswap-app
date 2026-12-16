@@ -52,6 +52,7 @@ import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
 import { isPlant, quotePlant, usePlantQuotes, useUsdValues } from './routerQuotes'
 import DonationTable from '../components/DonationTable'
+import FundTable from '../components/FundTable'
 import SortableHeader, { Sort } from '../components/SortableHeader'
 import FundSaleCard from './FundSaleCard'
 import FixedPriceSaleControls from './FixedPriceSaleControls'
@@ -602,81 +603,67 @@ const FundSplit: React.FC = () => {
                     })}
               </Text>
             ) : (
-              <TableWrapper>
-                <Table>
-                  <thead>
-                    <tr>
-                      <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
-                      <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
-                      {mode === Mode.DEVELOPMENT_FUND ? (
-                        <>
-                          <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
-                          <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
-                          <SortableHeader
-                            label={`💸 ${t('Treasury')}`}
-                            sortKey="treasury"
-                            sort={sort}
-                            onSort={onSort}
-                          />
-                          <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
-                        </>
-                      ) : mode === Mode.BURN ? (
-                        <SortableHeader
-                          label={`🔥 ${t('PLANT burned')}`}
-                          sortKey="burned"
-                          sort={sort}
-                          onSort={onSort}
-                        />
-                      ) : null}
-                      {!isInfoOnly && <th aria-label={t('Actions')} />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedBalances.map((token) => {
-                      const split = getSplit(token)
-                      return (
-                        <tr key={token.address}>
-                          <td>
-                            <Flex alignItems="center" style={{ gap: '8px' }}>
-                              <TokenIcon token={token} />
-                              {isNative(token) ? (
-                                <Text bold>{token.symbol}</Text>
-                              ) : (
-                                <LinkExternal href={getBscScanLink(token.address, 'token')}>
-                                  {token.symbol}
-                                </LinkExternal>
-                              )}
-                            </Flex>
-                          </td>
-                          <td>
-                            {formatAmount(token.balance, token.decimals)}
-                            {usdValues[token.address] !== undefined && (
-                              <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
+              <FundTable label={t('Tokens held')}>
+                <thead>
+                  <tr>
+                    <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
+                    <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
+                    {mode === Mode.DEVELOPMENT_FUND ? (
+                      <>
+                        <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`💸 ${t('Treasury')}`} sortKey="treasury" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
+                      </>
+                    ) : mode === Mode.BURN ? (
+                      <SortableHeader label={`🔥 ${t('PLANT burned')}`} sortKey="burned" sort={sort} onSort={onSort} />
+                    ) : null}
+                    {!isInfoOnly && <th aria-label={t('Actions')} />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedBalances.map((token) => {
+                    const split = getSplit(token)
+                    return (
+                      <tr key={token.address}>
+                        <td>
+                          <Flex alignItems="center" style={{ gap: '8px' }}>
+                            <TokenIcon token={token} />
+                            {isNative(token) ? (
+                              <Text bold>{token.symbol}</Text>
+                            ) : (
+                              <LinkExternal href={getBscScanLink(token.address, 'token')}>{token.symbol}</LinkExternal>
                             )}
-                          </td>
-                          {isInfoOnly ? null : isNative(token) ? (
-                            <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
-                              <Text color="textSubtle">{t('Kept for gas')}</Text>
-                            </td>
-                          ) : mode === Mode.DEVELOPMENT_FUND ? (
-                            <>
-                              <td>{formatAmount(split.burn, token.decimals)}</td>
-                              <td>{formatAmount(split.trees, token.decimals)}</td>
-                              <td>{formatAmount(split.treasury, token.decimals)}</td>
-                              <td>{isPlant(token) ? '—' : renderPlantQuote(token)}</td>
-                            </>
-                          ) : (
-                            <td>
-                              {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
-                            </td>
+                          </Flex>
+                        </td>
+                        <td>
+                          {formatAmount(token.balance, token.decimals)}
+                          {usdValues[token.address] !== undefined && (
+                            <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
                           )}
-                          {!isInfoOnly && <td>{renderActions(token)}</td>}
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </Table>
-              </TableWrapper>
+                        </td>
+                        {isInfoOnly ? null : isNative(token) ? (
+                          <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
+                            <Text color="textSubtle">{t('Kept for gas')}</Text>
+                          </td>
+                        ) : mode === Mode.DEVELOPMENT_FUND ? (
+                          <>
+                            <td>{formatAmount(split.burn, token.decimals)}</td>
+                            <td>{formatAmount(split.trees, token.decimals)}</td>
+                            <td>{formatAmount(split.treasury, token.decimals)}</td>
+                            <td>{isPlant(token) ? '—' : renderPlantQuote(token)}</td>
+                          </>
+                        ) : (
+                          <td>
+                            {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
+                          </td>
+                        )}
+                        {!isInfoOnly && <td>{renderActions(token)}</td>}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </FundTable>
             )}
             {hiddenCount > 0 && (
               <Text color="textSubtle" small mt="8px">
@@ -744,35 +731,6 @@ const UsdValue = styled.span`
 const TokenLogo = styled(Logo)`
   border-radius: 50%;
   background: ${({ theme }) => theme.colors.background};
-`
-
-const TableWrapper = styled.div`
-  overflow-x: auto;
-`
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  color: ${({ theme }) => theme.colors.text};
-
-  th,
-  td {
-    padding: 8px 12px;
-    text-align: left;
-    white-space: nowrap;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
-  }
-
-  thead th {
-    color: ${({ theme }) => theme.colors.textSubtle};
-    font-size: 12px;
-    text-transform: uppercase;
-  }
-
-  tfoot th {
-    font-weight: 600;
-    border-bottom: none;
-  }
 `
 
 export default FundSplit

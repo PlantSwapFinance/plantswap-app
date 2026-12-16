@@ -20,7 +20,7 @@ const DevelopmentFundLink: React.FC = () => {
               )}
             </Text>
           </Flex>
-          <Button as={RouterLink} to="/developmentFund" variant="secondary">
+          <Button as={RouterLink} to="/developmentfund" variant="secondary">
             {t('Read the Development Fund')}
           </Button>
         </Flex>

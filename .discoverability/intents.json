@@ -1,0 +1,200 @@
+[
+  {
+    "url": "https://plantswap.finance/",
+    "intent": "Open the PlantSwap DeFi app",
+    "intentType": "navigational",
+    "pageType": "home",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Home"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/documentation",
+    "intent": "Learn to use PlantSwap on BNB Smart Chain",
+    "intentType": "informational",
+    "pageType": "guide",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/config/constants/documentation.ts"
+    ],
+    "status": "planned"
+  },
+  {
+    "url": "https://plantswap.finance/swap",
+    "intent": "Swap BEP-20 tokens on PlantSwap",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Swap"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/farms",
+    "intent": "Stake LP tokens in PlantSwap farms",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Farms"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/gardens",
+    "intent": "Stake single tokens in PlantSwap gardens",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Gardens"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/pools",
+    "intent": "Stake PLANT in PlantSwap pools",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Pools"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/verticalgardens",
+    "intent": "Explore partner-token staking in vertical gardens",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/VerticalGardens"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/collectiblesfarms",
+    "intent": "Stake NFTs in PlantSwap collectibles farms",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/CollectiblesFarms"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/collectibles",
+    "intent": "Browse PlantSwap collectibles",
+    "intentType": "navigational",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Collectibles"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/market",
+    "intent": "Trade NFTs in the PlantSwap marketplace",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Market"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/foundation",
+    "intent": "Learn about PlantSwap Foundation proposals",
+    "intentType": "informational",
+    "pageType": "foundation",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Foundation"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/foundation/donate",
+    "intent": "Donate to PlantSwap Foundation partners",
+    "intentType": "transactional",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Donation.tsx"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/project",
+    "intent": "Understand PlantSwap and how its features work",
+    "intentType": "informational",
+    "pageType": "faq",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/config/constants/faq.ts"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/roadmap",
+    "intent": "Find PlantSwap milestones and planned work",
+    "intentType": "informational",
+    "pageType": "roadmap",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Roadmap"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/developmentfund",
+    "intent": "Verify the Development Fund split and donations",
+    "intentType": "informational",
+    "pageType": "transparency",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/config/constants/fundContent.ts"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/tree",
+    "intent": "Read the project’s Tree Token governance goals",
+    "intentType": "informational",
+    "pageType": "project",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Tree"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/teams",
+    "intent": "See the PlantSwap team standings",
+    "intentType": "navigational",
+    "pageType": "app",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/Teams"
+    ],
+    "status": "live"
+  },
+  {
+    "url": "https://plantswap.finance/contact-us",
+    "intent": "Contact PlantSwap support or partnerships",
+    "intentType": "navigational",
+    "pageType": "contact",
+    "skill": "website-discoverability",
+    "sources": [
+      "src/views/ContactUs"
+    ],
+    "status": "live"
+  }
+]

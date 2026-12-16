@@ -47,12 +47,12 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
   {
     label: t('Vertical Gardens'),
     icon: 'TreeIcon',
-    href: '/verticalGardens',
+    href: '/verticalgardens',
   },
   {
     label: t('Collectibles Farms'),
     icon: 'CollectiblesFarmIcon',
-    href: '/collectiblesFarms',
+    href: '/collectiblesfarms',
     status: {
       text: 'BETA',
       color: 'warning',
@@ -117,7 +117,7 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
       },
       {
         label: t('Development Fund'),
-        href: '/developmentFund',
+        href: '/developmentfund',
       },
       {
         label: t('Project'),

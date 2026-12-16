@@ -141,7 +141,7 @@ const renderFund = () =>
       paragraph(FUND_SOURCE) +
       list([
         link(FUND_EXPLORER_URL, 'Verify the Development Fund wallet on BscScan'),
-        link('/developmentFund/split', 'See the fund wallets'),
+        link('/developmentfund/split', 'See the fund wallets'),
       ]),
   ) +
   section(
@@ -159,14 +159,14 @@ const renderBody = (routePath: string, title: string, description: string) => {
       paragraph(PROJECT_FAQ[0].answer) +
       list([
         link('/documentation', 'BNB Smart Chain wallet and PlantSwap guides'),
-        link('/developmentFund#fund-split', 'How the Development Fund is split'),
+        link('/developmentfund#fund-split', 'How the Development Fund is split'),
       ])
   }
   if (routePath === '/documentation') {
     heading = DOCUMENTATION_TITLE
     body = paragraph(DOCUMENTATION_INTRO) + renderDocumentation()
   }
-  if (routePath === '/developmentFund') {
+  if (routePath === '/developmentfund') {
     heading = FUND_TITLE
     body = renderFund()
   }
@@ -200,7 +200,7 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
       ],
     },
     { heading: 'Trading and staking', routes: ['/swap', '/pools', '/farms', '/gardens'] },
-    { heading: 'Funding and roadmap', routes: ['/developmentFund', '/foundation', '/roadmap'] },
+    { heading: 'Funding and roadmap', routes: ['/developmentfund', '/foundation', '/roadmap'] },
   ]
   return [
     `# ${SITE_NAME}`,
@@ -237,6 +237,9 @@ const paths = new Set<string>()
 const pages = INDEXABLE_ROUTES.map((route) => {
   const { meta, block } = renderHead(route.path)
   const normalizedPath = route.path.toLowerCase()
+  if (route.path !== normalizedPath) {
+    throw new Error(`[prerender] Netlify canonical paths must be lowercase: ${route.path}`)
+  }
   if (paths.has(normalizedPath) || titles.has(meta.title)) {
     throw new Error(`[prerender] Duplicate canonical path or title for ${route.path}`)
   }

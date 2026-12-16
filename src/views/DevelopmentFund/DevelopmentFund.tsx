@@ -54,7 +54,7 @@ const DevelopmentFund = () => {
             {t(FUND_SPLIT_ANSWER)}
           </Heading>
           <Flex flexWrap="wrap" style={{ gap: '8px' }}>
-            <Button as={RouterLink} to="/developmentFund/split">
+            <Button as={RouterLink} to="/developmentfund/split">
               {t('See the fund wallets')}
             </Button>
             <Button as={RouterLink} to="/foundation" variant="secondary">

@@ -123,7 +123,7 @@ const SiteFooter: React.FC = () => {
         { label: t('Documentation'), href: '/documentation' },
         { label: t('Docs site'), href: 'https://docs.plantswap.finance/', external: true },
         { label: t('Roadmap'), href: '/roadmap' },
-        { label: t('Development Fund'), href: '/developmentFund' },
+        { label: t('Development Fund'), href: '/developmentfund' },
       ],
     },
     {

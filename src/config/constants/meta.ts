@@ -242,7 +242,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       path,
     )
   }
-  if (path === '/verticalGardens') {
+  if (path === '/verticalgardens') {
     return withMetaPath(
       buildMeta(
         path,
@@ -253,7 +253,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       path,
     )
   }
-  if (path === '/collectiblesFarms') {
+  if (path === '/collectiblesfarms') {
     return withMetaPath(
       buildMeta(
         path,
@@ -344,7 +344,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       path,
     )
   }
-  if (path === '/developmentFund') {
+  if (path === '/developmentfund') {
     return withMetaPath(
       buildMeta(
         path,
@@ -423,14 +423,14 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
   { path: '/gardens', name: 'Gardens', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Gardens'] },
   { path: '/pools', name: 'Pools', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Pools'] },
   {
-    path: '/verticalGardens',
+    path: '/verticalgardens',
     name: 'Vertical Gardens',
     changefreq: 'daily',
     priority: 0.8,
     sources: ['src/views/VerticalGardens'],
   },
   {
-    path: '/collectiblesFarms',
+    path: '/collectiblesfarms',
     name: 'Collectibles Farms',
     changefreq: 'daily',
     priority: 0.8,
@@ -461,7 +461,7 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
   },
   { path: '/roadmap', name: 'Roadmap', changefreq: 'monthly', priority: 0.7, sources: ['src/views/Roadmap'] },
   {
-    path: '/developmentFund',
+    path: '/developmentfund',
     name: 'Development Fund',
     changefreq: 'weekly',
     priority: 0.7,

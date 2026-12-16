@@ -19,7 +19,7 @@ export const PROJECT_FAQ = [
     id: 'development-fund',
     question: 'How is the PlantSwap Development Fund split?',
     answer: FUND_SPLIT_ANSWER,
-    link: { label: 'Development Fund allocation and transaction links', href: '/developmentFund#fund-split' },
+    link: { label: 'Development Fund allocation and transaction links', href: '/developmentfund#fund-split' },
   },
   {
     id: 'governance',

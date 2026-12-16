@@ -66,7 +66,7 @@
     "status": "live"
   },
   {
-    "url": "https://plantswap.finance/verticalGardens",
+    "url": "https://plantswap.finance/verticalgardens",
     "intent": "Explore partner-token staking in vertical gardens",
     "intentType": "transactional",
     "pageType": "app",
@@ -77,7 +77,7 @@
     "status": "live"
   },
   {
-    "url": "https://plantswap.finance/collectiblesFarms",
+    "url": "https://plantswap.finance/collectiblesfarms",
     "intent": "Stake NFTs in PlantSwap collectibles farms",
     "intentType": "transactional",
     "pageType": "app",
@@ -154,7 +154,7 @@
     "status": "live"
   },
   {
-    "url": "https://plantswap.finance/developmentFund",
+    "url": "https://plantswap.finance/developmentfund",
     "intent": "Verify the Development Fund split and donations",
     "intentType": "informational",
     "pageType": "transparency",

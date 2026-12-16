@@ -5,7 +5,7 @@
  *   DATABASE_URL=... FROM_BLOCK=<PLANT deployment block> node scripts/backfill-burn-events.js
  *
  * Optional: TO_BLOCK (default: the chain head), CHUNK (blocks per eth_getLogs call, default 5000),
- * BSC_RPC_URL (default: the public BSC dataseed). Requires the migration 007 to be applied first.
+ * BSC_RPC_URL (default: the public BSC dataseed). Requires the burn_events migrations to be applied first.
  */
 const { repo } = require('../functions/db/repo')
 const { rpc, getBurnLogs, getBlockTimestamp, toBurnEvent } = require('../functions/utils/burnLogs')
@@ -34,10 +34,17 @@ const main = async () => {
   for (let start = fromBlock; start <= toBlock; start += chunk) {
     const end = Math.min(start + chunk - 1, toBlock)
     const logs = await getBurnLogs(start, end)
+    const senders = new Map()
     for (const log of logs) {
       const block = parseInt(log.blockNumber, 16)
       if (!timestamps.has(block)) timestamps.set(block, await getBlockTimestamp(log.blockNumber))
-      await burnEvents.create(toBurnEvent(log, timestamps.get(block), 'chain'))
+      const hash = log.transactionHash
+      if (!senders.has(hash)) {
+        const transaction = await rpc('eth_getTransactionByHash', [hash])
+        if (!transaction) throw new Error(`Transaction unavailable: ${hash}`)
+        senders.set(hash, transaction.from)
+      }
+      await burnEvents.create(toBurnEvent(log, timestamps.get(block), 'chain', senders.get(hash)))
       saved += 1
     }
     found += logs.length

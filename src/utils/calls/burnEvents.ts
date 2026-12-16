@@ -9,7 +9,8 @@ export interface BurnEventRow {
     txHash: string
     logIndex: number
     tokenAddress: string
-    fromAddress: string
+    fromAddress?: string
+    burnerAddress?: string
     amount: string
     blockNumber: number
     burnedAt: string

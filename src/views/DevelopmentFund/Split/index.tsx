@@ -1,5 +1,6 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import styled from 'styled-components'
+import { useSearchParams } from 'react-router-dom'
 import { Contract, formatUnits } from 'ethers'
 import { abi as IUniswapV2Router02ABI } from '@uniswap/v2-periphery/build/IUniswapV2Router02.json'
 import {
@@ -50,7 +51,9 @@ import getTokenLogoURL from 'utils/getTokenLogoURL'
 import Logo from 'components/Logo/Logo'
 import useWalletTokenBalances, { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
 import { isPlant, quotePlant, usePlantQuotes, useUsdValues } from './routerQuotes'
-import donations from 'config/constants/donations'
+import DonationTable from '../components/DonationTable'
+import FundTable from '../components/FundTable'
+import SortableHeader, { Sort } from '../components/SortableHeader'
 import FundSaleCard from './FundSaleCard'
 import FixedPriceSaleControls from './FixedPriceSaleControls'
 import MasterGardenerControls from './MasterGardenerControls'
@@ -88,19 +91,6 @@ const formatAmount = (amount: bigint, decimals: number) => {
   return value.toLocaleString(undefined, { maximumFractionDigits: 6 })
 }
 
-/** The chain a donation was sent on, from its explorer link. */
-const getExplorerChain = (txUrl: string) => {
-  const host = new URL(txUrl).hostname
-  if (host.includes('etherscan')) return 'Ethereum'
-  if (host.includes('bscscan')) return 'BNB Smart Chain'
-  return host
-}
-
-const shortTx = (txUrl: string) => {
-  const hash = txUrl.split('/').pop() ?? txUrl
-  return `${hash.slice(0, 10)}…${hash.slice(-6)}`
-}
-
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
 
 /** BNB pays the wallets' gas: it is listed for information and never split, swapped or burned. */
@@ -113,7 +103,6 @@ const getSplit = (token: TokenBalance) => splitBalance(token.balance, DEVELOPMEN
  * balance and split columns sort by USD value, and the PLANT columns by the PLANT they amount to.
  */
 type SortKey = 'token' | 'balance' | 'burn' | 'trees' | 'treasury' | 'buys' | 'burned'
-type Sort = { key: SortKey; direction: 'asc' | 'desc' }
 
 /** The value a row sorts by in `key`, or null when it has none (such rows sort last). */
 const sortValue = (
@@ -150,27 +139,10 @@ const sortValue = (
   }
 }
 
-const compareRows = (a: string | number | null, b: string | number | null, direction: Sort['direction']) => {
+const compareRows = (a: string | number | null, b: string | number | null, direction: Sort<SortKey>['direction']) => {
   if (a === null || b === null) return a === b ? 0 : a === null ? 1 : -1
   const order = typeof a === 'string' && typeof b === 'string' ? a.localeCompare(b) : Number(a) - Number(b)
   return direction === 'asc' ? order : -order
-}
-
-const SortableHeader: React.FC<{ label: string; sortKey: SortKey; sort: Sort; onSort: (key: SortKey) => void }> = ({
-  label,
-  sortKey,
-  sort,
-  onSort,
-}) => {
-  const active = sort.key === sortKey
-  const arrow = active ? (sort.direction === 'asc' ? '▲' : '▼') : '↕'
-  return (
-    <th aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <SortButton type="button" onClick={() => onSort(sortKey)}>
-        {label} <span aria-hidden="true">{arrow}</span>
-      </SortButton>
-    </th>
-  )
 }
 
 const getLogoSrcs = (address: string) => [
@@ -204,9 +176,23 @@ const FundSplit: React.FC = () => {
   const addTransaction = useTransactionAdder()
   const [slippageBips] = useUserSlippageTolerance()
 
-  const [mode, setMode] = useState(Mode.DEVELOPMENT_FUND)
-  const [burnChild, setBurnChild] = useState(0)
-  const [operatingChild, setOperatingChild] = useState(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedWallet = searchParams.get('wallet') ?? undefined
+  const selectedBurnChild = BURN_WALLETS.findIndex((address) => sameAddress(address, selectedWallet))
+  const selectedOperatingChild = OPERATING_WALLETS.findIndex((address) => sameAddress(address, selectedWallet))
+  const [lastBurnChild, setLastBurnChild] = useState(0)
+  const [lastOperatingChild, setLastOperatingChild] = useState(0)
+  const burnChild = selectedBurnChild >= 0 ? selectedBurnChild : lastBurnChild
+  const operatingChild = selectedOperatingChild >= 0 ? selectedOperatingChild : lastOperatingChild
+
+  let mode = Mode.DEVELOPMENT_FUND
+  if (selectedBurnChild >= 0) mode = Mode.BURN
+  if (selectedOperatingChild >= 0) mode = Mode.OPERATING_EXPENSES
+  if (sameAddress(TREE_PLANTING_WALLET, selectedWallet)) mode = Mode.TREE_PLANTING
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
   const [refreshKey, setRefreshKey] = useState(0)
   const [extraTokenInput, setExtraTokenInput] = useState('')
   const [extraTokens, setExtraTokens] = usePersistState([], {
@@ -216,22 +202,33 @@ const FundSplit: React.FC = () => {
   // when its second transfer fails it resumes with the same amounts instead of re-splitting what is left.
   const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
-  const [sort, setSort] = useState<Sort>({ key: 'token', direction: 'asc' })
+  const [sort, setSort] = useState<Sort<SortKey>>({ key: 'token', direction: 'asc' })
 
-  const wallet = {
+  const wallets = {
     [Mode.DEVELOPMENT_FUND]: DEVELOPMENT_FUND_WALLET,
     [Mode.BURN]: BURN_WALLETS[burnChild],
     [Mode.TREE_PLANTING]: TREE_PLANTING_WALLET,
     [Mode.OPERATING_EXPENSES]: OPERATING_WALLETS[operatingChild],
-  }[mode]
+  }
+  const wallet = wallets[mode]
   const isWalletOwner = sameAddress(account, wallet)
   const { balances, isLoading, error } = useWalletTokenBalances(wallet, extraTokens, refreshKey)
   const { values: usdValues, loaded: pricesLoaded } = useUsdValues(balances)
   // The operating expenses and tree planting wallets are shown for information: no split, swap or burn there.
   const isInfoOnly = mode === Mode.OPERATING_EXPENSES || mode === Mode.TREE_PLANTING
   const plantQuotes = usePlantQuotes(balances, !isInfoOnly)
-  const showWallet = (target: Mode) => {
-    setMode(target)
+  const selectWallet = (address: string) => {
+    if (mode === Mode.BURN) setLastBurnChild(burnChild)
+    if (mode === Mode.OPERATING_EXPENSES) setLastOperatingChild(operatingChild)
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params)
+      if (address === DEVELOPMENT_FUND_WALLET) next.delete('wallet')
+      else next.set('wallet', address.toLowerCase())
+      return next
+    })
+  }
+  const showWallet = (address: string) => {
+    selectWallet(address)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const [hideSmall, setHideSmall] = usePersistState(true, { localStorageKey: 'plantswap_fund_split_hide_small' })
@@ -431,7 +428,12 @@ const FundSplit: React.FC = () => {
       </PageHeader>
       <Page>
         <Flex flexDirection="column" alignItems="center" mb="24px" style={{ gap: '12px' }}>
-          <ButtonMenu activeIndex={mode} onItemClick={(index) => setMode(index)} scale="sm" variant="subtle">
+          <ButtonMenu
+            activeIndex={mode}
+            onItemClick={(index) => selectWallet(wallets[index])}
+            scale="sm"
+            variant="subtle"
+          >
             <ButtonMenuItem>{t('Development Fund')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Burn wallet')}</ButtonMenuItem>
             <ButtonMenuItem>{t('Tree planting')}</ButtonMenuItem>
@@ -440,7 +442,7 @@ const FundSplit: React.FC = () => {
           {mode === Mode.BURN && (
             <ButtonMenu
               activeIndex={burnChild}
-              onItemClick={(index) => setBurnChild(index)}
+              onItemClick={(index) => selectWallet(BURN_WALLETS[index])}
               scale="sm"
               variant="subtle"
             >
@@ -451,7 +453,7 @@ const FundSplit: React.FC = () => {
           {mode === Mode.OPERATING_EXPENSES && (
             <ButtonMenu
               activeIndex={operatingChild}
-              onItemClick={(index) => setOperatingChild(index)}
+              onItemClick={(index) => selectWallet(OPERATING_WALLETS[index])}
               scale="sm"
               variant="subtle"
             >
@@ -476,23 +478,16 @@ const FundSplit: React.FC = () => {
                   <Text>{t('Each split sends three transfers from the current balance of the token:')}</Text>
                   <Text>
                     🔥 {DEVELOPMENT_FUND_SPLIT.burn / 100}% {t('goes to the burn wallet')}{' '}
-                    <WalletLink
-                      onClick={() => {
-                        setBurnChild(0)
-                        showWallet(Mode.BURN)
-                      }}
-                    >
-                      {BURN_WALLET}
-                    </WalletLink>{' '}
+                    <WalletLink onClick={() => showWallet(BURN_WALLET)}>{BURN_WALLET}</WalletLink>{' '}
                     {t('to be burned from there')}
                   </Text>
                   <Text>
                     🌲 {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('goes to the tree planting wallet')}{' '}
-                    <WalletLink onClick={() => showWallet(Mode.TREE_PLANTING)}>{TREE_PLANTING_WALLET}</WalletLink>
+                    <WalletLink onClick={() => showWallet(TREE_PLANTING_WALLET)}>{TREE_PLANTING_WALLET}</WalletLink>
                   </Text>
                   <Text>
                     💸 {DEVELOPMENT_FUND_SPLIT.treasury / 100}% {t('goes to the treasury wallet')}{' '}
-                    <WalletLink onClick={() => showWallet(Mode.OPERATING_EXPENSES)}>{OPERATING_MAIN_WALLET}</WalletLink>
+                    <WalletLink onClick={() => showWallet(OPERATING_MAIN_WALLET)}>{OPERATING_MAIN_WALLET}</WalletLink>
                   </Text>
                   <Text>
                     🔁{' '}
@@ -505,7 +500,7 @@ const FundSplit: React.FC = () => {
                 <>
                   <Text>
                     🌲 {t('Receives')} {DEVELOPMENT_FUND_SPLIT.trees / 100}% {t('of every split of the')}{' '}
-                    <WalletLink onClick={() => showWallet(Mode.DEVELOPMENT_FUND)}>{t('Development Fund')}</WalletLink>{' '}
+                    <WalletLink onClick={() => showWallet(DEVELOPMENT_FUND_WALLET)}>{t('Development Fund')}</WalletLink>{' '}
                     {t('and funds the donations to environmental non-profits listed below.')}
                   </Text>
                   <Text>
@@ -608,81 +603,67 @@ const FundSplit: React.FC = () => {
                     })}
               </Text>
             ) : (
-              <TableWrapper>
-                <Table>
-                  <thead>
-                    <tr>
-                      <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
-                      <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
-                      {mode === Mode.DEVELOPMENT_FUND ? (
-                        <>
-                          <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
-                          <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
-                          <SortableHeader
-                            label={`💸 ${t('Treasury')}`}
-                            sortKey="treasury"
-                            sort={sort}
-                            onSort={onSort}
-                          />
-                          <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
-                        </>
-                      ) : mode === Mode.BURN ? (
-                        <SortableHeader
-                          label={`🔥 ${t('PLANT burned')}`}
-                          sortKey="burned"
-                          sort={sort}
-                          onSort={onSort}
-                        />
-                      ) : null}
-                      {!isInfoOnly && <th aria-label={t('Actions')} />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedBalances.map((token) => {
-                      const split = getSplit(token)
-                      return (
-                        <tr key={token.address}>
-                          <td>
-                            <Flex alignItems="center" style={{ gap: '8px' }}>
-                              <TokenIcon token={token} />
-                              {isNative(token) ? (
-                                <Text bold>{token.symbol}</Text>
-                              ) : (
-                                <LinkExternal href={getBscScanLink(token.address, 'token')}>
-                                  {token.symbol}
-                                </LinkExternal>
-                              )}
-                            </Flex>
-                          </td>
-                          <td>
-                            {formatAmount(token.balance, token.decimals)}
-                            {usdValues[token.address] !== undefined && (
-                              <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
+              <FundTable label={t('Tokens held')}>
+                <thead>
+                  <tr>
+                    <SortableHeader label={t('Token')} sortKey="token" sort={sort} onSort={onSort} />
+                    <SortableHeader label={t('Balance')} sortKey="balance" sort={sort} onSort={onSort} />
+                    {mode === Mode.DEVELOPMENT_FUND ? (
+                      <>
+                        <SortableHeader label={`🔥 ${t('Burn')}`} sortKey="burn" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`🌲 ${t('Trees')}`} sortKey="trees" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`💸 ${t('Treasury')}`} sortKey="treasury" sort={sort} onSort={onSort} />
+                        <SortableHeader label={`🔁 ${t('Buys')}`} sortKey="buys" sort={sort} onSort={onSort} />
+                      </>
+                    ) : mode === Mode.BURN ? (
+                      <SortableHeader label={`🔥 ${t('PLANT burned')}`} sortKey="burned" sort={sort} onSort={onSort} />
+                    ) : null}
+                    {!isInfoOnly && <th aria-label={t('Actions')} />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedBalances.map((token) => {
+                    const split = getSplit(token)
+                    return (
+                      <tr key={token.address}>
+                        <td>
+                          <Flex alignItems="center" style={{ gap: '8px' }}>
+                            <TokenIcon token={token} />
+                            {isNative(token) ? (
+                              <Text bold>{token.symbol}</Text>
+                            ) : (
+                              <LinkExternal href={getBscScanLink(token.address, 'token')}>{token.symbol}</LinkExternal>
                             )}
-                          </td>
-                          {isInfoOnly ? null : isNative(token) ? (
-                            <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
-                              <Text color="textSubtle">{t('Kept for gas')}</Text>
-                            </td>
-                          ) : mode === Mode.DEVELOPMENT_FUND ? (
-                            <>
-                              <td>{formatAmount(split.burn, token.decimals)}</td>
-                              <td>{formatAmount(split.trees, token.decimals)}</td>
-                              <td>{formatAmount(split.treasury, token.decimals)}</td>
-                              <td>{isPlant(token) ? '—' : renderPlantQuote(token)}</td>
-                            </>
-                          ) : (
-                            <td>
-                              {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
-                            </td>
+                          </Flex>
+                        </td>
+                        <td>
+                          {formatAmount(token.balance, token.decimals)}
+                          {usdValues[token.address] !== undefined && (
+                            <UsdValue> ({formatUsd(usdValues[token.address])})</UsdValue>
                           )}
-                          {!isInfoOnly && <td>{renderActions(token)}</td>}
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </Table>
-              </TableWrapper>
+                        </td>
+                        {isInfoOnly ? null : isNative(token) ? (
+                          <td colSpan={mode === Mode.DEVELOPMENT_FUND ? 4 : 1}>
+                            <Text color="textSubtle">{t('Kept for gas')}</Text>
+                          </td>
+                        ) : mode === Mode.DEVELOPMENT_FUND ? (
+                          <>
+                            <td>{formatAmount(split.burn, token.decimals)}</td>
+                            <td>{formatAmount(split.trees, token.decimals)}</td>
+                            <td>{formatAmount(split.treasury, token.decimals)}</td>
+                            <td>{isPlant(token) ? '—' : renderPlantQuote(token)}</td>
+                          </>
+                        ) : (
+                          <td>
+                            {isPlant(token) ? formatAmount(token.balance, token.decimals) : renderPlantQuote(token)}
+                          </td>
+                        )}
+                        {!isInfoOnly && <td>{renderActions(token)}</td>}
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </FundTable>
             )}
             {hiddenCount > 0 && (
               <Text color="textSubtle" small mt="8px">
@@ -716,40 +697,7 @@ const FundSplit: React.FC = () => {
               <Text color="textSubtle" small mb="12px">
                 {t('Each donation links to its transaction, so anyone can check it.')}
               </Text>
-              <TableWrapper>
-                <Table>
-                  <thead>
-                    <tr>
-                      <th>{t('Recipient')}</th>
-                      <th>{t('Amount')}</th>
-                      <th>{t('Chain')}</th>
-                      <th>{t('Transaction')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {donations.map((donation) => (
-                      <tr key={donation.txUrl}>
-                        <td>{donation.recipient}</td>
-                        <td>{formatUsd(donation.amountUsd)}</td>
-                        <td>{getExplorerChain(donation.txUrl)}</td>
-                        <td>
-                          <LinkExternal href={donation.txUrl}>{shortTx(donation.txUrl)}</LinkExternal>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <th>
-                        {t('Total')} ({donations.length} {t('donations')})
-                      </th>
-                      <th>{formatUsd(donations.reduce((sum, donation) => sum + donation.amountUsd, 0))}</th>
-                      <th aria-label={t('Chain')} />
-                      <th aria-label={t('Transaction')} />
-                    </tr>
-                  </tfoot>
-                </Table>
-              </TableWrapper>
+              <DonationTable />
             </CardBody>
           </Card>
         )}
@@ -776,17 +724,6 @@ const WalletLink = styled.button`
   word-break: break-all;
 `
 
-const SortButton = styled.button`
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
-  text-transform: inherit;
-  color: inherit;
-  white-space: nowrap;
-`
-
 const UsdValue = styled.span`
   color: ${({ theme }) => theme.colors.textSubtle};
 `
@@ -794,35 +731,6 @@ const UsdValue = styled.span`
 const TokenLogo = styled(Logo)`
   border-radius: 50%;
   background: ${({ theme }) => theme.colors.background};
-`
-
-const TableWrapper = styled.div`
-  overflow-x: auto;
-`
-
-const Table = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  color: ${({ theme }) => theme.colors.text};
-
-  th,
-  td {
-    padding: 8px 12px;
-    text-align: left;
-    white-space: nowrap;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
-  }
-
-  thead th {
-    color: ${({ theme }) => theme.colors.textSubtle};
-    font-size: 12px;
-    text-transform: uppercase;
-  }
-
-  tfoot th {
-    font-weight: 600;
-    border-bottom: none;
-  }
 `
 
 export default FundSplit

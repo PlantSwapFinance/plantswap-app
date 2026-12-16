@@ -356,6 +356,7 @@ CREATE TABLE IF NOT EXISTS burn_events (
   chain_id      INTEGER,
   token_address TEXT,                    -- lowercase: PLANT
   from_address  TEXT,                    -- lowercase: sender of the PLANT Transfer (the wallet, or the pair when a swap burns it)
+  burner_address TEXT,                   -- lowercase: signer of the burn transaction
   amount        TEXT NOT NULL,           -- raw units (18 decimals for PLANT)
   block_number  INTEGER,
   burned_at     TIMESTAMPTZ,             -- block timestamp

@@ -160,6 +160,7 @@ const tables = {
       ['chainId', 'chain_id', 'int'],
       ['tokenAddress', 'token_address', 'text', WALLET],
       ['fromAddress', 'from_address', 'text', WALLET],
+      ['burnerAddress', 'burner_address', 'text', WALLET],
       ['amount', 'amount', 'text'],
       ['blockNumber', 'block_number', 'int'],
       ['burnedAt', 'burned_at', 'ts'],

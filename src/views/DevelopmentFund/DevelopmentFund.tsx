@@ -1,4 +1,3 @@
-import React from 'react'
 import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, Button, Card, CardBody, Link, EndPage } from '@plantswap/uikit'
@@ -6,13 +5,15 @@ import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
 import donations from 'config/constants/donations'
+import {
+  FUND_EXPLORER_URL,
+  FUND_SOURCE,
+  FUND_SPLIT,
+  FUND_SPLIT_ANSWER,
+  FUND_SPLIT_TITLE,
+  FUND_TITLE,
+} from 'config/constants/fundContent'
 import BurnLog from './components/BurnLog'
-
-const SPLIT = [
-  { share: '45%', icon: '🌲', label: 'Plant trees' },
-  { share: '45%', icon: '🔥', label: 'Burned to lower the total supply' },
-  { share: '10%', icon: '💸', label: 'Treasury for operating expenses' },
-]
 
 const SplitGrid = styled.div`
   display: grid;
@@ -47,10 +48,10 @@ const DevelopmentFund = () => {
       <PageHeader>
         <Flex flexDirection="column">
           <Heading as="h1" scale="xxl" color="secondary" mb="16px">
-            {t('Development Fund')}
+            {t(FUND_TITLE)}
           </Heading>
           <Heading scale="lg" color="text" mb="24px">
-            {t('Part of the farming fees plants trees and funds environmental non-profits.')}
+            {t(FUND_SPLIT_ANSWER)}
           </Heading>
           <Flex flexWrap="wrap" style={{ gap: '8px' }}>
             <Button as={RouterLink} to="/developmentFund/split">
@@ -64,16 +65,16 @@ const DevelopmentFund = () => {
       </PageHeader>
 
       <Page>
-        <Section>
+        <Section id="fund-split">
           <Heading as="h2" size="lg" mb="16px">
-            {t('How fees are split')}
+            {t(FUND_SPLIT_TITLE)}
           </Heading>
           <SplitGrid>
-            {SPLIT.map((item) => (
+            {FUND_SPLIT.map((item) => (
               <Card key={item.label}>
                 <CardBody>
                   <Heading scale="xxl" color="secondary">
-                    {item.share}
+                    {item.share}%
                   </Heading>
                   <Text>
                     {item.icon} {t(item.label)}
@@ -83,9 +84,10 @@ const DevelopmentFund = () => {
             ))}
           </SplitGrid>
           <Text color="textSubtle" mt="16px">
-            {t(
-              'Some pools charge deposit fees, and some Master Gardener transactions create PLANT that is sent to the Development Fund address. Balances are public on the fund wallets page.',
-            )}
+            {t(FUND_SOURCE)}{' '}
+            <Link external href={FUND_EXPLORER_URL}>
+              {t('Verify the Development Fund wallet on BscScan')}
+            </Link>
           </Text>
         </Section>
 
@@ -117,7 +119,7 @@ const DevelopmentFund = () => {
           </Card>
         </Section>
 
-        <Section>
+        <Section id="donations">
           <Heading as="h2" size="lg" mb="16px">
             {t('Donations on-chain')}
           </Heading>

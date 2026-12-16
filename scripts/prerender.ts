@@ -29,13 +29,31 @@ import {
   DEFAULT_META,
   DEFAULT_OG_IMAGE,
   INDEXABLE_ROUTES,
+  INDEX_ROBOTS,
+  NOINDEX_ROBOTS,
   SITE_NAME,
   SITE_URL,
   getCanonicalUrl,
   getCustomMeta,
   getPageSchemas,
+  type IndexableRoute,
 } from '../src/config/constants/meta'
 import { PROJECT_FAQ } from '../src/config/constants/faq'
+import {
+  DOCUMENTATION_INTRO,
+  DOCUMENTATION_SECTIONS,
+  DOCUMENTATION_TITLE,
+  NETWORK_SETTINGS,
+  NETWORK_SETUP,
+} from '../src/config/constants/documentation'
+import donations from '../src/config/constants/donations'
+import {
+  FUND_EXPLORER_URL,
+  FUND_SOURCE,
+  FUND_SPLIT_ANSWER,
+  FUND_SPLIT_TITLE,
+  FUND_TITLE,
+} from '../src/config/constants/fundContent'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -45,7 +63,7 @@ const TEMPLATE = path.join(BUILD, 'index.html')
 const SEO_BLOCK = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/
 const ROOT_DIV = '<div id="root"></div>'
 
-const HOME_HEADING = 'PlantSwap — DeFi on Binance Smart Chain that helps the planet'
+const HOME_HEADING = 'PlantSwap on BNB Smart Chain'
 const BRAND_SUFFIX = ` | ${SITE_NAME}`
 
 // Same identity translator the app falls back to when a key has no translation.
@@ -57,16 +75,6 @@ const escapeHtml = (s: string) =>
 // JSON inside <script> must not be able to close the tag.
 const jsonLd = (data: Record<string, unknown>) => JSON.stringify(data).replace(/</g, '\\u003c')
 
-const faqSchema = () => ({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: PROJECT_FAQ.map(({ question, answer }) => ({
-    '@type': 'Question',
-    name: question,
-    acceptedAnswer: { '@type': 'Answer', text: answer },
-  })),
-})
-
 const PRERENDER_STYLE = `<style data-prerender>
       .prerender{max-width:720px;margin:0 auto;padding:32px 16px;font-family:Kanit,system-ui,sans-serif;line-height:1.6;color:#280d5f}
       .prerender a{color:#1fc7d4}
@@ -76,14 +84,16 @@ const PRERENDER_STYLE = `<style data-prerender>
 const renderHead = (routePath: string) => {
   const meta = { ...DEFAULT_META, ...(getCustomMeta(routePath, t) || {}) }
   const { title, description, image } = meta
+  if (!meta.description || !meta.title || meta.noindex || meta.title === DEFAULT_META.title) {
+    throw new Error(`[prerender] Missing indexable metadata for ${routePath}`)
+  }
   const canonical = getCanonicalUrl(routePath)
   const schemas = getPageSchemas(routePath, meta)
-  if (routePath === '/project') schemas.push(faqSchema())
 
   const tags = [
     `<title data-prerender>${escapeHtml(title)}</title>`,
     `<meta data-prerender name="description" content="${escapeHtml(description)}" />`,
-    `<meta data-prerender name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />`,
+    `<meta data-prerender name="robots" content="${INDEX_ROBOTS}" />`,
     `<link data-prerender rel="canonical" href="${canonical}" />`,
     `<meta data-prerender property="og:title" content="${escapeHtml(title)}" />`,
     `<meta data-prerender property="og:description" content="${escapeHtml(description)}" />`,
@@ -105,53 +115,116 @@ const renderHead = (routePath: string) => {
   return { meta, block: `<!-- seo:start -->\n    ${tags.join('\n    ')}\n    <!-- seo:end -->` }
 }
 
-const renderBody = (routePath: string, title: string, description: string) => {
-  const heading = routePath === '/' ? HOME_HEADING : title.replace(BRAND_SUFFIX, '')
-  const parts = [`<h1>${escapeHtml(heading)}</h1>`, `<p>${escapeHtml(description)}</p>`]
+const link = (href: string, label: string) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`
+const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`
+const section = (id: string, title: string, body: string) =>
+  `<section id="${id}"><h2>${escapeHtml(title)}</h2>${body}</section>`
+const paragraph = (text: string) => `<p>${escapeHtml(text)}</p>`
 
+const renderDocumentation = () =>
+  DOCUMENTATION_SECTIONS.map(({ id, title, answer, links }) => {
+    const setup =
+      id === 'connect-wallet'
+        ? paragraph(NETWORK_SETUP) +
+          `<dl>${NETWORK_SETTINGS.map(
+            ([label, value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`,
+          ).join('')}</dl>`
+        : ''
+    return section(id, title, paragraph(answer) + setup + list(links.map(({ href, label }) => link(href, label))))
+  }).join('')
+
+const renderFund = () =>
+  section(
+    'fund-split',
+    FUND_SPLIT_TITLE,
+    paragraph(FUND_SPLIT_ANSWER) +
+      paragraph(FUND_SOURCE) +
+      list([
+        link(FUND_EXPLORER_URL, 'Verify the Development Fund wallet on BscScan'),
+        link('/developmentFund/split', 'See the fund wallets'),
+      ]),
+  ) +
+  section(
+    'donations',
+    'Donations on-chain',
+    list(donations.map(({ recipient, amountUsd, txUrl }) => link(txUrl, `${amountUsd} USD · ${recipient}`))),
+  )
+
+const renderBody = (routePath: string, title: string, description: string) => {
+  let heading = title.replace(BRAND_SUFFIX, '')
+  let body = paragraph(description)
   if (routePath === '/') {
-    parts.push(`<p>${escapeHtml(PROJECT_FAQ[0].answer)}</p>`)
+    heading = HOME_HEADING
+    body =
+      paragraph(PROJECT_FAQ[0].answer) +
+      list([
+        link('/documentation', 'BNB Smart Chain wallet and PlantSwap guides'),
+        link('/developmentFund#fund-split', 'How the Development Fund is split'),
+      ])
+  }
+  if (routePath === '/documentation') {
+    heading = DOCUMENTATION_TITLE
+    body = paragraph(DOCUMENTATION_INTRO) + renderDocumentation()
+  }
+  if (routePath === '/developmentFund') {
+    heading = FUND_TITLE
+    body = renderFund()
   }
   if (routePath === '/project') {
-    parts.push('<h2>Frequently asked questions</h2>')
-    PROJECT_FAQ.forEach(({ question, answer }) => {
-      parts.push(`<h3>${escapeHtml(question)}</h3>`, `<p>${escapeHtml(answer)}</p>`)
-    })
+    heading = 'About PlantSwap'
+    body = PROJECT_FAQ.map(({ id, question, answer, link: source }) =>
+      section(id, question, paragraph(answer) + `<p>${link(source.href, source.label)}</p>`),
+    ).join('')
   }
 
-  const links = INDEXABLE_ROUTES.map((r) => `<li><a href="${r.path}">${escapeHtml(r.name)}</a></li>`).join('')
+  const links = INDEXABLE_ROUTES.filter((route) => route.path !== routePath).map((route) =>
+    link(route.path, route.name),
+  )
   return `<div id="root"><div class="prerender">
-      <header><a href="/"><img src="/logo.png" alt="PlantSwap logo" width="48" height="48" /> ${SITE_NAME}</a></header>
-      <main>${parts.join('\n        ')}</main>
-      <nav aria-label="${SITE_NAME} pages"><ul>${links}</ul></nav>
+      <header><a href="/"><img src="/logo.png" alt="" width="48" height="48" /> ${SITE_NAME}</a></header>
+      <main><h1>${escapeHtml(heading)}</h1>${body}</main>
+      <nav aria-label="${SITE_NAME} pages">${list(links)}</nav>
     </div></div>`
 }
 
 const outputFile = (routePath: string) =>
   routePath === '/' ? TEMPLATE : path.join(BUILD, `${routePath.replace(/^\//, '')}.html`)
 
-const renderLlmsTxt = (pages: { path: string; name: string; description: string }[]) => {
-  const lines = [
+const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
+  const groups = [
+    {
+      heading: 'Guides and smart contracts',
+      routes: ['/documentation', '/project'],
+      extra: [
+        '- [PlantSwap smart contracts](https://github.com/PlantSwapFinance/plantswapfinance-contracts): Contract source code on GitHub',
+      ],
+    },
+    { heading: 'Trading and staking', routes: ['/swap', '/pools', '/farms', '/gardens'] },
+    { heading: 'Funding and roadmap', routes: ['/developmentFund', '/foundation', '/roadmap'] },
+  ]
+  return [
     `# ${SITE_NAME}`,
     '',
     `> ${DEFAULT_META.description}`,
     '',
-    PROJECT_FAQ[0].answer,
+    'The Development Fund page explains the fund split and links to the public wallet and donation transactions.',
     '',
-    '## Pages',
-    '',
-    ...pages.map((p) => `- [${p.name}](${getCanonicalUrl(p.path)}): ${p.description}`),
-    '',
-    '## FAQ',
-    '',
-    ...PROJECT_FAQ.flatMap(({ question, answer }) => [`### ${question}`, '', answer, '']),
+    ...groups.flatMap(({ heading, routes, extra = [] }) => [
+      `## ${heading}`,
+      '',
+      ...routes.map((route) => {
+        const page = pages.find(({ path }) => path === route)
+        if (!page) throw new Error(`[prerender] llms.txt references an unpublished route: ${route}`)
+        return `- [${page.name}](${getCanonicalUrl(page.path)}): ${page.description}`
+      }),
+      ...extra,
+      '',
+    ]),
     '## Optional',
     '',
-    `- [Sitemap](${SITE_URL}/sitemap.xml): every indexable page`,
-    '- [Source code](https://github.com/PlantSwapFinance): PlantSwap repositories on GitHub',
+    `- [Sitemap](${SITE_URL}/sitemap.xml): Every indexable page`,
     '',
-  ]
-  return lines.join('\n')
+  ].join('\n')
 }
 
 const template = fs.readFileSync(TEMPLATE, 'utf8')
@@ -159,24 +232,33 @@ if (!SEO_BLOCK.test(template) || !template.includes(ROOT_DIV)) {
   throw new Error('[prerender] build/index.html is missing the seo:start/seo:end markers or an empty #root')
 }
 
+const titles = new Set<string>()
+const paths = new Set<string>()
 const pages = INDEXABLE_ROUTES.map((route) => {
   const { meta, block } = renderHead(route.path)
+  const normalizedPath = route.path.toLowerCase()
+  if (paths.has(normalizedPath) || titles.has(meta.title)) {
+    throw new Error(`[prerender] Duplicate canonical path or title for ${route.path}`)
+  }
+  paths.add(normalizedPath)
+  titles.add(meta.title)
   const html = template
     .replace(SEO_BLOCK, () => block)
     .replace(ROOT_DIV, () => renderBody(route.path, meta.title, meta.description))
   const file = outputFile(route.path)
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, html, 'utf8')
-  return { path: route.path, name: route.name, description: meta.description }
+  return { ...route, description: meta.description }
 })
 
 // SPA shell for every other URL (dynamic routes, unknown paths), served via the
-// /* rewrite in public/_redirects. It carries no canonical or og:url so a
-// non-JS crawler never sees e.g. /teams/3 claim to be the home page; PageMeta
-// adds the right tags once the app renders.
+// /* rewrite in public/_redirects. Shell-only pages are outside the indexable
+// route registry. The initial response must carry the same robots directive
+// as PageMeta, including for clients that never execute JavaScript.
 const shellBlock = [
   '<!-- seo:start -->',
   `<title data-prerender>${escapeHtml(DEFAULT_META.title)}</title>`,
+  `<meta data-prerender name="robots" content="${NOINDEX_ROBOTS}" />`,
   `<meta data-prerender name="description" content="${escapeHtml(DEFAULT_META.description)}" />`,
   `<meta data-prerender property="og:image" content="${DEFAULT_OG_IMAGE}" />`,
   `<meta data-prerender name="twitter:image" content="${DEFAULT_OG_IMAGE}" />`,

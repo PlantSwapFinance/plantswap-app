@@ -18,7 +18,7 @@ import { execFileSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { INDEXABLE_ROUTES, SITE_URL } from '../src/config/constants/meta'
+import { INDEXABLE_ROUTES, getCanonicalUrl } from '../src/config/constants/meta'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -43,7 +43,7 @@ const escapeXml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 
 const body = INDEXABLE_ROUTES.map((r) => {
-  const loc = escapeXml(`${SITE_URL}${r.path}`)
+  const loc = escapeXml(getCanonicalUrl(r.path))
   const lastmod = lastCommitDate(r.sources)
   return [
     '  <url>',

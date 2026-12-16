@@ -41,7 +41,10 @@ function split(spec, data) {
   const known = {}
   const extra = {}
   const ignored = new Set(spec.ignore || [])
+  const readOnly = new Set(spec.readOnly || [])
   Object.keys(data || {}).forEach((k) => {
+    // Read-only columns are maintained by the database (e.g. triggers): clients cannot set them.
+    if (readOnly.has(k)) return
     const c = cols.find((x) => x.key === k)
     if (c) known[c.col] = normalize(c, data[k])
     else if (!ignored.has(k)) extra[k] = data[k]
@@ -81,11 +84,13 @@ function repo(name, run = (text, params) => getClient().query(text, params)) {
       const params = [...Object.values(known), JSON.stringify(extra)]
       const placeholders = names.map((n, i) => `$${i + 1}${n === 'extra' ? '::jsonb' : CAST[colByName(n).type]}`)
       let conflict = ''
-      if (spec.conflict && known[spec.conflict]) {
+      // spec.conflict: one column, or several for a composite key (e.g. ['tx_hash', 'log_index'])
+      const keys = [].concat(spec.conflict || [])
+      if (keys.length && keys.every((key) => known[key] !== undefined)) {
         // Upsert: only overwrite what the caller actually provided.
-        const sets = names.filter((n) => n !== spec.conflict).map((n) => `${n} = EXCLUDED.${n}`)
+        const sets = names.filter((n) => !keys.includes(n)).map((n) => `${n} = EXCLUDED.${n}`)
         sets.push('updated_at = NOW()')
-        conflict = `ON CONFLICT (${spec.conflict}) DO UPDATE SET ${sets.join(', ')}`
+        conflict = `ON CONFLICT (${keys.join(', ')}) DO UPDATE SET ${sets.join(', ')}`
       }
       const rows = await run(
         `INSERT INTO ${spec.table} (${names.join(', ')}) VALUES (${placeholders.join(', ')}) ${conflict} RETURNING ${select}`,
@@ -151,7 +156,16 @@ function handlers(name, label = name) {
   const r = repo(name)
   const notFound = () => json(404, { error: `${label} not found` })
   return {
-    create: safe(async (event) => json(200, await r.create(JSON.parse(event.body || '{}')))),
+    // A JSON array creates many rows in one request (in order), e.g. the events of one transaction.
+    create: safe(async (event) => {
+      const body = JSON.parse(event.body || '{}')
+      if (Array.isArray(body)) {
+        const rows = []
+        for (const item of body) rows.push(await r.create(item))
+        return json(200, rows)
+      }
+      return json(200, await r.create(body))
+    }),
     update: safe(async (event) => {
       const row = await r.update(getId(event.path), JSON.parse(event.body || '{}'))
       return row ? json(200, row) : notFound()

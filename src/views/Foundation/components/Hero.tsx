@@ -66,14 +66,17 @@ const Hero = () => {
           </Heading>
           <Heading scale="md" mb="24px">
             {t(
-              'First, creating an open list of ecological foundations, that every Gardener can help complete or validate the trustworthiness of the participant.',
+              'Gardeners build an open list of ecological non-profits, check their trustworthiness and decide where donations go.',
             )}
           </Heading>
           <Flex>
-            {!account && <ConnectWalletButton mr="8px" />}
-            <Link mr="16px" href="/foundation/proposal/create">
-              <Button variant="secondary">{t('Submit an ecological non-profit')}</Button>
-            </Link>
+            {account ? (
+              <Link href="/foundation/proposal/create">
+                <Button>{t('Propose a non-profit')}</Button>
+              </Link>
+            ) : (
+              <ConnectWalletButton />
+            )}
           </Flex>
         </Flex>
         <Flex

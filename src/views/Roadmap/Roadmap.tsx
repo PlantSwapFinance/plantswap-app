@@ -1,12 +1,58 @@
 import React from 'react'
 import { Helmet } from 'react-helmet-async'
+import styled from 'styled-components'
+import { Link as RouterLink } from 'react-router-dom'
 import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
-import { Heading, Text, Flex, EndPage } from '@plantswap/uikit'
+import { Heading, Text, Flex, Button, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { SITE_URL } from 'config/constants/meta'
 import { ROADMAP_LAST_MODIFIED } from 'config/constants/roadmap'
-import Divider from './components/Divider'
+
+const SHIPPED = [
+  'Presale of the $PLANT token on Bounce (April 2021)',
+  'Initial liquidity for PLANT/BNB, the first PLANT/BNB and PLANT/BUSD farms and the PLANT garden (April 2021)',
+  'Launch of the PlantSwap Development Fund: 45% of fees plant trees, 45% are burned, 10% kept in treasury',
+  'First on-chain donations to the Rainforest Foundation (proof of impact)',
+  'Release of the Barn dashboard to track yield-farming positions across several BSC DeFi projects',
+  'Collectibles and collectibles farms for NFT holders',
+  'Community-driven proposals and on-chain voting on the Foundation',
+  'Marketplace for peer-to-peer NFT trading',
+]
+
+const NEXT = [
+  'Expand farms with new BSC DeFi partnerships and cross-chain yield strategies',
+  'Grow gardens with more single-token auto-compounding pools for $PLANT and partner tokens',
+  'Deeper Foundation tooling: recurring donations, new environmental non-profits and transparent proof-of-burn',
+  'More $PLANT pools and integration with trusted BSC DeFi partners',
+  'Continued documentation and developer resources for the PlantSwap ecosystem',
+  'Smart contract audits and security reviews for all new contracts',
+  'Cross-chain compatibility, beyond BSC',
+  'Expanded NFT marketplace features: auctions, offers and partner collections',
+]
+
+const MilestoneList = styled.ul`
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+
+  li {
+    padding: 12px 0 12px 24px;
+    position: relative;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.inputSecondary};
+  }
+
+  li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 20px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.primary};
+  }
+`
 
 const Roadmap = () => {
   const { t } = useTranslation()
@@ -20,15 +66,13 @@ const Roadmap = () => {
               {t('Roadmap')}
             </Heading>
             <Heading scale="lg" color="text">
-              {t('Read our roadmap to discover what is next')}
-              <br />
-              {t('for the future of PlantSwap.finance and the PLANT token!')}
+              {t('What PlantSwap has shipped, and what comes next for PLANT.')}
             </Heading>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
             <img
               src="/images/roadmap.svg"
-              alt="PlantSwap roadmap — past milestones and what is next for $PLANT"
+              alt="PlantSwap roadmap: past milestones and what is next for $PLANT"
               width={600}
               height={315}
               loading="lazy"
@@ -38,64 +82,43 @@ const Roadmap = () => {
         </Flex>
       </PageHeader>
       <Page>
-        <Heading as="h2" size="xl" mb="14px">
-          Completed milestones
+        <Heading as="h2" size="lg" mb="16px">
+          {t('Shipped')}
         </Heading>
-        <Text>Presale of the $PLANT token on Bounce (April 2021)</Text>
-        <Text>
-          Initial liquidity for PLANT/BNB and the first PLANT/BNB and PLANT/BUSD farms and the PLANT garden (April 2021)
-        </Text>
-        <Text>
-          Launch of the PlantSwap Development Fund — 45% of fees fund tree planting, 45% are burned, 10% kept in
-          treasury
-        </Text>
-        <Text>First on-chain donations to the Rainforest Foundation (proof of impact)</Text>
-        <Text>
-          Release of the Barn dashboard — track yield-farming positions across multiple BSC DeFi projects in one place
-        </Text>
-        <Text>Collectibles and collectibles farms for NFT holders</Text>
-        <Text>Community-driven proposals and on-chain voting on the Foundation</Text>
-        <Text>Marketplace for peer-to-peer NFT trading</Text>
-        <br />
-        <Heading as="h2" size="xl" mb="14px">
-          What is next for PlantSwap
+        <MilestoneList>
+          {SHIPPED.map((item) => (
+            <li key={item}>
+              <Text>{t(item)}</Text>
+            </li>
+          ))}
+        </MilestoneList>
+
+        <Heading as="h2" size="lg" mb="16px">
+          {t('Up next')}
         </Heading>
-        <Text>
-          Expand <a href="/farms">PlantSwap farms</a> with new BSC DeFi partnerships and cross-chain yield strategies
-        </Text>
-        <Text>
-          Grow <a href="/gardens">PlantSwap gardens</a> with more single-token auto-compounding pools for $PLANT and
-          partner tokens
-        </Text>
-        <Text>
-          Deeper <a href="/foundation">Foundation</a> tooling — recurring donations, new environmental non-profits, and
-          transparent proof-of-burn
-        </Text>
-        <Text>
-          More $PLANT <a href="/pools">pools</a> and integration with trusted BSC DeFi partners
-        </Text>
-        <Text>
-          Continued <a href="/documentation">documentation</a> and developer resources for the PlantSwap ecosystem
-        </Text>
-        <Text>Smart contract audits and security reviews for all new contracts</Text>
-        <Text>Cross-chain compatibility — beyond BSC</Text>
-        <Text>
-          Expanded <a href="/market">NFT marketplace</a> features: auctions, offers, and partner collections
-        </Text>
-        <br />
-        <Text>
-          Have a feature request or want to contribute to the roadmap? Open a proposal in the{' '}
-          <a href="/foundation">Foundation</a> or reach out on the <a href="/contact-us">contact page</a>.
-        </Text>
-        <br />
-        <br />
+        <MilestoneList>
+          {NEXT.map((item) => (
+            <li key={item}>
+              <Text>{t(item)}</Text>
+            </li>
+          ))}
+        </MilestoneList>
+
+        <Flex flexWrap="wrap" style={{ gap: '8px' }} mb="40px">
+          <Button as={RouterLink} to="/foundation">
+            {t('Suggest a feature')}
+          </Button>
+          <Button as={RouterLink} to="/contact-us" variant="secondary">
+            {t('Contact us')}
+          </Button>
+        </Flex>
 
         <Helmet>
           <script className="article-schema" type="application/ld+json">
             {JSON.stringify({
               '@context': 'https://schema.org',
               '@type': 'Article',
-              headline: 'PlantSwap roadmap — past milestones and what is next for $PLANT',
+              headline: 'PlantSwap roadmap: past milestones and what is next for $PLANT',
               datePublished: '2021-04-01',
               dateModified: ROADMAP_LAST_MODIFIED,
               author: { '@type': 'Organization', name: 'PlantSwap', url: SITE_URL },
@@ -105,7 +128,6 @@ const Roadmap = () => {
           </script>
         </Helmet>
 
-        <Divider />
         <EndPage />
       </Page>
     </>

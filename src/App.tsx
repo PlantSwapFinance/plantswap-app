@@ -21,6 +21,7 @@ import { ToastListener } from './contexts/ToastsContext'
 import PageLoader from './components/Loader/PageLoader'
 import EasterEgg from './components/EasterEgg'
 import WrongNetworkBanner from './components/WrongNetworkBanner'
+import SiteFooter from './components/SiteFooter'
 // Views included in the main bundle
 import VerticalGardens from './views/VerticalGardens'
 import Swap from './views/Swap'
@@ -47,6 +48,7 @@ const Foundation = lazy(() => import('./views/Foundation'))
 const CollectiblesFarms = lazy(() => import('./views/CollectiblesFarms'))
 const FoundationProposal = lazy(() => import('./views/Foundation/Proposal'))
 const Donate = lazy(() => import('./views/Foundation/Donate'))
+const FoundationBuy = lazy(() => import('./views/Foundation/Buy'))
 const FoundationCreateProposal = lazy(() => import('./views/Foundation/CreateProposal'))
 const Pools = lazy(() => import('./views/Pools'))
 const NotFound = lazy(() => import('./views/NotFound'))
@@ -59,6 +61,7 @@ const Proposal = lazy(() => import('./views/Voting/Proposal'))
 const CreateProposal = lazy(() => import('./views/Voting/CreateProposal'))
 
 const DevelopmentFund = lazy(() => import('./views/DevelopmentFund'))
+const DevelopmentFundSplit = lazy(() => import('./views/DevelopmentFund/Split'))
 const Project = lazy(() => import('./views/Project'))
 const Roadmap = lazy(() => import('./views/Roadmap'))
 const Tree = lazy(() => import('./views/Tree'))
@@ -173,6 +176,7 @@ const App: React.FC = () => {
               <Route path="/foundation" element={<Foundation />} />
               <Route path="/foundation/proposal/create" element={<FoundationCreateProposal />} />
               <Route path="/foundation/donate" element={<Donate />} />
+              <Route path="/foundation/buy" element={<FoundationBuy />} />
               <Route path="/foundation/nonprofit/:id" element={<FoundationProposal />} />
               <Route path="/foundation/proposal/:id" element={<FoundationProposal />} />
               <Route path="/pools/*" element={<Pools />} />
@@ -181,6 +185,7 @@ const App: React.FC = () => {
               <Route path="/teams/:id" element={<Team />} />
               <Route path="/profile/*" element={<Profile />} />
               <Route path="/developmentFund" element={<DevelopmentFund />} />
+              <Route path="/developmentFund/split" element={<DevelopmentFundSplit />} />
               <Route path="/project" element={<Project />} />
               <Route path="/roadmap" element={<Roadmap />} />
               <Route path="/tree" element={<Tree />} />
@@ -218,6 +223,7 @@ const App: React.FC = () => {
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <SiteFooter />
         </MenuDev>
       ) : (
         <Menu>
@@ -233,6 +239,7 @@ const App: React.FC = () => {
               <Route path="/foundation" element={<Foundation />} />
               <Route path="/foundation/proposal/create" element={<FoundationCreateProposal />} />
               <Route path="/foundation/donate" element={<Donate />} />
+              <Route path="/foundation/buy" element={<FoundationBuy />} />
               <Route path="/foundation/nonprofit/:id" element={<FoundationProposal />} />
               <Route path="/foundation/proposal/:id" element={<FoundationProposal />} />
               <Route path="/pools/*" element={<Pools />} />
@@ -250,6 +257,7 @@ const App: React.FC = () => {
               <Route path="/teams/:id" element={<Team />} />
               <Route path="/profile/*" element={<Profile />} />
               <Route path="/developmentFund" element={<DevelopmentFund />} />
+              <Route path="/developmentFund/split" element={<DevelopmentFundSplit />} />
               <Route path="/project" element={<Project />} />
               <Route path="/roadmap" element={<Roadmap />} />
               <Route path="/tree" element={<Tree />} />
@@ -283,6 +291,7 @@ const App: React.FC = () => {
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <SiteFooter />
         </Menu>
       )}
       <EasterEgg iterations={2} />

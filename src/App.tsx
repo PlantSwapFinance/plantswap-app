@@ -88,8 +88,7 @@ const App: React.FC = () => {
   const [userIdLoaded, setUserIdLoaded] = useState(false)
   const [userIdCreated, setUserIdCreated] = useState(false)
   const { account } = useActiveWeb3React()
-  const [visitorExist, setVisitorExist] = useState(false)
-  const visitorSearchedRef = useRef(false)
+  const recordedVisitor = useRef<string | undefined>(undefined)
 
   if (userId && userId !== '0x0') {
     Cookies.set('userId', userId, { path: '/' })
@@ -110,34 +109,11 @@ const App: React.FC = () => {
     }
   }
 
-  // Visitor lookup runs after `account` changes. Side effects (network calls)
-  // must not run in the render body — StrictMode would double-fire them and
-  // any re-render before the response resolves would queue an extra request.
-  // The ref guards against re-firing across re-renders without triggering one.
   useEffect(() => {
-    if (!account || visitorSearchedRef.current) return
-    visitorSearchedRef.current = true
-    visitorsApi.readVisitorByAddress(account).then((usernames) => {
-      if (usernames.length > 0) {
-        setVisitorExist(true)
-      } else {
-        const newVisitor = {
-          address: account,
-          dateAdded: new Date(),
-        }
-        if (!visitorExist) {
-          visitorsApi
-            .createVisitors(newVisitor)
-            .then(() => setVisitorExist(true))
-            .catch((err) => {
-              console.error(err)
-            })
-        }
-      }
-    })
-    // visitorExist is read from a stale closure intentionally — the original
-    // logic gated duplicate visitor creation within a single fetch cycle.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const wallet = account?.toLowerCase()
+    if (recordedVisitor.current === wallet) return
+    recordedVisitor.current = wallet
+    if (wallet) visitorsApi.createVisitors({ address: wallet }).catch(console.error)
   }, [account])
 
   usePollBlockNumber()

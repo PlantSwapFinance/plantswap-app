@@ -2538,6 +2538,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@netlify/api@npm:^15.1.8":
+  version: 15.1.8
+  resolution: "@netlify/api@npm:15.1.8"
+  dependencies:
+    "@netlify/open-api": "npm:^3.2.0"
+    node-fetch: "npm:^3.0.0"
+    picoquery: "npm:^2.5.0"
+  checksum: 10c0/f5c0718d94651b9048b9ec893c6f18ee2771ae8d48af95c2fa86ab6c0744eb488a31e177e0bd947c6b4cefc17a00a9c64a76f540703f4ed4ab229a985adf6dd0
+  languageName: node
+  linkType: hard
+
 "@netlify/binary-info@npm:^1.0.0":
   version: 1.0.0
   resolution: "@netlify/binary-info@npm:1.0.0"
@@ -3149,6 +3160,13 @@ __metadata:
   version: 2.65.0
   resolution: "@netlify/open-api@npm:2.65.0"
   checksum: 10c0/88ccc1c75f0b5ef74df1ad218be99567854afe1177491ebb79c99c44ec08d0dd41737058dec4584d1a59f2a6f024736a65faa7f2372b1e5cd106eb581c6c5dac
+  languageName: node
+  linkType: hard
+
+"@netlify/open-api@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "@netlify/open-api@npm:3.2.0"
+  checksum: 10c0/14a75c851e97782d9f9402ba8cddc477ac04388ff239814904214a828599dfbe73d2fed903b003b7573ace8b1ef10b626cde2fae32c9fa3d28b23460931effb3
   languageName: node
   linkType: hard
 
@@ -14274,13 +14292,13 @@ __metadata:
   linkType: hard
 
 "netlify-cli@npm:^27.0.0":
-  version: 27.29.0
-  resolution: "netlify-cli@npm:27.29.0"
+  version: 27.31.0
+  resolution: "netlify-cli@npm:27.31.0"
   dependencies:
     "@fastify/static": "npm:^10.0.0"
     "@inquirer/prompts": "npm:^8.7.2"
     "@netlify/ai": "npm:^1.0.2"
-    "@netlify/api": "npm:^15.1.7"
+    "@netlify/api": "npm:^15.1.8"
     "@netlify/blobs": "npm:^11.1.9"
     "@netlify/build": "npm:^37.11.0"
     "@netlify/build-info": "npm:^11.3.1"
@@ -14375,7 +14393,7 @@ __metadata:
   bin:
     netlify: bin/run.js
     ntl: bin/run.js
-  checksum: 10c0/a4b58e91a0da372cec8530bbff951d16be499a70cc02e8da51ccd7d28e5f95b514bf68f63b71267760bdaa4443185ea18ff08f89d1acd9e886c6c4159d6ec672
+  checksum: 10c0/ecb592bd7c8aaba4b9bd2e411c6cd49f27bcf273b39eafdb2478e644aea37f03cb5663b7fb3e87a71464d1496b11001a7b2932bad5da591e5d90c5b6c5910f9b
   languageName: node
   linkType: hard
 

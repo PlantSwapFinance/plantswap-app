@@ -28,6 +28,7 @@ const tables = {
   users: {
     table: 'users',
     conflict: 'user_id',
+    updatedAt: 'CASE WHEN users.user_id IS NULL THEN NOW() ELSE users.updated_at END',
     columns: [
       ['userId', 'user_id', 'text', WALLET],
       ['username', 'username', 'text'],
@@ -124,6 +125,7 @@ const tables = {
   transactions: {
     table: 'transactions',
     conflict: 'tx_hash',
+    updatedAt: 'transactions.updated_at',
     columns: [
       ['txHash', 'tx_hash', 'text'],
       ['userId', 'user_id', 'text', WALLET_FK],
@@ -140,6 +142,7 @@ const tables = {
   events: {
     table: 'events',
     conflict: ['tx_hash', 'log_index'],
+    updatedAt: 'events.updated_at',
     columns: [
       ['txHash', 'tx_hash', 'text'],
       ['logIndex', 'log_index', 'int'],
@@ -170,6 +173,7 @@ const tables = {
   visitors: {
     table: 'visitors',
     conflict: 'user_id',
+    updatedAt: 'GREATEST(visitors.updated_at, NOW())',
     columns: [['address', 'user_id', 'text', WALLET_FK]],
     ignore: ['dateAdded']
   }

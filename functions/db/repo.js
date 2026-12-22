@@ -67,6 +67,7 @@ function repo(name, run = (text, params) => getClient().query(text, params)) {
   const cols = colSpec(spec)
   const select = ['id', ...cols.map((c) => c.col), 'extra', 'created_at', 'updated_at'].join(', ')
   const colByName = (n) => cols.find((x) => x.col === n)
+  const updatedAt = spec.updatedAt || 'NOW()'
 
   // Wallet FK: make sure the owning user row exists before writing a child row.
   const ensureUsers = async (known) => {
@@ -89,7 +90,7 @@ function repo(name, run = (text, params) => getClient().query(text, params)) {
       if (keys.length && keys.every((key) => known[key] !== undefined)) {
         // Upsert: only overwrite what the caller actually provided.
         const sets = names.filter((n) => !keys.includes(n)).map((n) => `${n} = EXCLUDED.${n}`)
-        sets.push('updated_at = NOW()')
+        sets.push(`updated_at = ${updatedAt}`)
         conflict = `ON CONFLICT (${keys.join(', ')}) DO UPDATE SET ${sets.join(', ')}`
       }
       const rows = await run(
@@ -108,7 +109,7 @@ function repo(name, run = (text, params) => getClient().query(text, params)) {
         sets.push(`${col} = $${params.length}${CAST[colByName(col).type]}`)
       })
       params.push(JSON.stringify(extra))
-      sets.push(`extra = extra || $${params.length}::jsonb`, 'updated_at = NOW()')
+      sets.push(`extra = extra || $${params.length}::jsonb`, `updated_at = ${updatedAt}`)
       const rows = await run(`UPDATE ${spec.table} SET ${sets.join(', ')} WHERE id = $1 RETURNING ${select}`, params)
       return toResponse(spec, rows[0])
     },

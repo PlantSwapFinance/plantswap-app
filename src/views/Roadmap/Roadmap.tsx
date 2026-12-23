@@ -7,29 +7,7 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, Button, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { SITE_URL } from 'config/constants/meta'
-import { ROADMAP_LAST_MODIFIED } from 'config/constants/roadmap'
-
-const SHIPPED = [
-  'Presale of the $PLANT token on Bounce (April 2021)',
-  'Initial liquidity for PLANT/BNB, the first PLANT/BNB and PLANT/BUSD farms and the PLANT garden (April 2021)',
-  'Launch of the PlantSwap Development Fund: 45% of fees plant trees, 45% are burned, 10% kept in treasury',
-  'First on-chain donations to the Rainforest Foundation (proof of impact)',
-  'Release of the Barn dashboard to track yield-farming positions across several BSC DeFi projects',
-  'Collectibles and collectibles farms for NFT holders',
-  'Community-driven proposals and on-chain voting on the Foundation',
-  'Marketplace for peer-to-peer NFT trading',
-]
-
-const NEXT = [
-  'Expand farms with new BSC DeFi partnerships and cross-chain yield strategies',
-  'Grow gardens with more single-token auto-compounding pools for $PLANT and partner tokens',
-  'Deeper Foundation tooling: recurring donations, new environmental non-profits and transparent proof-of-burn',
-  'More $PLANT pools and integration with trusted BSC DeFi partners',
-  'Continued documentation and developer resources for the PlantSwap ecosystem',
-  'Smart contract audits and security reviews for all new contracts',
-  'Cross-chain compatibility, beyond BSC',
-  'Expanded NFT marketplace features: auctions, offers and partner collections',
-]
+import { ROADMAP_INTRO, ROADMAP_LAST_MODIFIED, ROADMAP_NEXT, ROADMAP_SHIPPED } from 'config/constants/roadmap'
 
 const MilestoneList = styled.ul`
   list-style: none;
@@ -66,7 +44,7 @@ const Roadmap = () => {
               {t('Roadmap')}
             </Heading>
             <Heading scale="lg" color="text">
-              {t('What PlantSwap has shipped, and what comes next for PLANT.')}
+              {t(ROADMAP_INTRO)}
             </Heading>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
@@ -86,7 +64,7 @@ const Roadmap = () => {
           {t('Shipped')}
         </Heading>
         <MilestoneList>
-          {SHIPPED.map((item) => (
+          {ROADMAP_SHIPPED.map((item) => (
             <li key={item}>
               <Text>{t(item)}</Text>
             </li>
@@ -97,7 +75,7 @@ const Roadmap = () => {
           {t('Up next')}
         </Heading>
         <MilestoneList>
-          {NEXT.map((item) => (
+          {ROADMAP_NEXT.map((item) => (
             <li key={item}>
               <Text>{t(item)}</Text>
             </li>

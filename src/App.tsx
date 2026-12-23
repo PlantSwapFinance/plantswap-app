@@ -22,6 +22,8 @@ import PageLoader from './components/Loader/PageLoader'
 import EasterEgg from './components/EasterEgg'
 import WrongNetworkBanner from './components/WrongNetworkBanner'
 import SiteFooter from './components/SiteFooter'
+import PageGuide from './components/PageGuide'
+import { CONTENT_ROUTES } from './config/content/registry'
 // Views included in the main bundle
 import VerticalGardens from './views/VerticalGardens'
 import Swap from './views/Swap'
@@ -68,6 +70,7 @@ const Tree = lazy(() => import('./views/Tree'))
 const Vote = lazy(() => import('./views/Vote'))
 const ContactUs = lazy(() => import('./views/ContactUs'))
 const Documentation = lazy(() => import('./views/Documentation'))
+const ContentPage = lazy(() => import('./views/ContentPage'))
 
 const AddLiquidity = lazy(() => import('./views/AddLiquidity'))
 const Liquidity = lazy(() => import('./views/Pool'))
@@ -192,6 +195,9 @@ const App: React.FC = () => {
               <Route path="/vote" element={<Vote />} />
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/documentation" element={<Documentation />} />
+              {CONTENT_ROUTES.map(({ path }) => (
+                <Route key={path} path={path} element={<ContentPage />} />
+              ))}
 
               <Route path="/voting" element={<Voting />} />
               <Route path="/voting/proposal/create" element={<CreateProposal />} />
@@ -214,15 +220,17 @@ const App: React.FC = () => {
 
               {/* Redirect */}
               <Route path="/pool" element={<Navigate to="/liquidity" replace />} />
-              <Route path="/staking" element={<Navigate to="/pools" replace />} />
+              <Route path="/staking" element={<Navigate to="/gardens" replace />} />
               <Route path="/syrup" element={<Navigate to="/pools" replace />} />
               <Route path="/nft" element={<Navigate to="/collectibles" replace />} />
+              <Route path="/tools" element={<Navigate to="/documentation" replace />} />
 
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <PageGuide />
           <SiteFooter />
         </MenuDev>
       ) : (
@@ -264,6 +272,9 @@ const App: React.FC = () => {
               <Route path="/vote" element={<Vote />} />
               <Route path="/contact-us" element={<ContactUs />} />
               <Route path="/documentation" element={<Documentation />} />
+              {CONTENT_ROUTES.map(({ path }) => (
+                <Route key={path} path={path} element={<ContentPage />} />
+              ))}
 
               {/* These components read their route params/navigation via hooks */}
               <Route path="/swap" element={<Swap />} />
@@ -282,15 +293,17 @@ const App: React.FC = () => {
 
               {/* Redirect */}
               <Route path="/pool" element={<Navigate to="/liquidity" replace />} />
-              <Route path="/staking" element={<Navigate to="/pools" replace />} />
+              <Route path="/staking" element={<Navigate to="/gardens" replace />} />
               <Route path="/syrup" element={<Navigate to="/pools" replace />} />
               <Route path="/nft" element={<Navigate to="/collectibles" replace />} />
+              <Route path="/tools" element={<Navigate to="/documentation" replace />} />
 
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
               </Routes>
             </SuspenseWithChunkError>
           </RouteErrorBoundary>
+          <PageGuide />
           <SiteFooter />
         </Menu>
       )}

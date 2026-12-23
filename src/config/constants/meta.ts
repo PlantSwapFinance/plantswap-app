@@ -1,3 +1,4 @@
+import { CONTENT_ROUTES, getContentRoute } from '../content/registry'
 import { PROJECT_FAQ } from './faq'
 import type { ContextApi } from 'contexts/Localization/types'
 import type { PageMeta } from './types'
@@ -13,6 +14,10 @@ export const DEFAULT_OG_IMAGE = og('plantswap.jpg')
 // images, so every section points at the raster default until a dedicated
 // 1200x630 JPG/PNG card exists for it.
 export const OG_IMAGES = {
+  guide: og('og/documentation.png'),
+  reference: og('og/plant-token.png'),
+  tool: og('og/calculators.png'),
+  vote: og('og/governance.png'),
   farms: DEFAULT_OG_IMAGE,
   garden: DEFAULT_OG_IMAGE,
   verticalGardens: DEFAULT_OG_IMAGE,
@@ -74,11 +79,16 @@ const proposalSchema = (path: string, section: 'Foundation' | 'Voting', parent: 
 })
 
 export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null => {
+  const content = getContentRoute(path)
+  if (content) {
+    return buildMeta(path, t(content.title), content.description, OG_IMAGES[content.group])
+  }
+
   if (path === '/') {
     return {
       title: t('PlantSwap — Swap, Stake and Farm on BNB Smart Chain'),
       description:
-        'Swap tokens, stake PLANT, and farm with liquidity provider tokens on BNB Smart Chain. See how the PlantSwap Development Fund is allocated.',
+        'Swap BEP-20 tokens, stake PLANT and farm with LP tokens on BNB Smart Chain. 45% of the PlantSwap Development Fund is set aside for planting trees.',
       image: DEFAULT_OG_IMAGE,
       path,
     }
@@ -89,19 +99,26 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Foundation — Community Environmental Funding'),
-        'PlantSwap Foundation — community proposals funding rainforest protection, tree planting, and wildlife conservation.',
+        t('Foundation — Environmental Funding'),
+        'How the PlantSwap Foundation funds environmental work, where the money comes from, the donations made so far, and how to suggest a non-profit.',
         OG_IMAGES.foundation,
       ),
       path,
     )
   }
+  // Not indexed: the form still runs a swap to the sender's own wallet and has no donation recipient.
   if (path === '/foundation/donate') {
+    return withMetaPath(
+      buildMeta(path, t('Donate'), 'Donate to the PlantSwap Foundation.', OG_IMAGES.foundation, true),
+      path,
+    )
+  }
+  if (path === '/foundation/buy') {
     return withMetaPath(
       buildMeta(
         path,
-        t('Donate to Environmental Non-Profits'),
-        'Donate to PlantSwap Foundation environmental partners — rainforest protection, tree planting, wildlife conservation.',
+        t('Buy PLANT at a Fixed Price'),
+        'Buy PLANT from the PlantSwap Foundation at a fixed price with BUSD, USDT or USDC. See where each payment goes and how the price compares with the market.',
         OG_IMAGES.foundation,
       ),
       path,
@@ -165,7 +182,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Teams Leaderboard'),
-        'PlantSwap teams leaderboard — climb the rankings and earn rewards.',
+        'See how the three PlantSwap teams, Rainforest, NewTrees and Wildlife, rank by member points, and how to join one.',
         OG_IMAGES.teams,
       ),
       path,
@@ -214,8 +231,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Swap BEP-20 Tokens on BSC'),
-        'Swap tokens on PlantSwap — a fast, low-fee AMM on Binance Smart Chain.',
+        t('Swap BEP-20 Tokens on BNB Smart Chain'),
+        'Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.',
       ),
       path,
     )
@@ -224,8 +241,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Yield Farms — Earn $PLANT with LP Tokens'),
-        'Earn $PLANT and other rewards by providing liquidity to PlantSwap farms on BSC.',
+        t('Farms — Stake PLANT-BNB LP to Earn PLANT'),
+        'Stake PLANT-BNB LP tokens to earn PLANT on BNB Smart Chain. See which farms pay rewards, their share of the emission, fees and risks.',
         OG_IMAGES.farms,
       ),
       path,
@@ -235,8 +252,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Gardens — Stake Single Tokens to Earn $PLANT'),
-        'Stake single tokens in PlantSwap gardens to earn $PLANT. Auto-compounding yield farming on BSC.',
+        t('Gardens — Stake PLANT to Earn PLANT'),
+        'Stake a single token in a PlantSwap garden to earn PLANT. No lock and no deposit fee in the PLANT Garden. Compare the gardens and their fees.',
         OG_IMAGES.garden,
       ),
       path,
@@ -246,8 +263,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Vertical Gardens — Earn Yield on Partner Tokens'),
-        'PlantSwap vertical gardens let you earn yield on partner tokens while supporting environmental causes.',
+        t('Vertical Gardens — Stake CAKE for PLANT'),
+        'Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.',
         OG_IMAGES.verticalGardens,
       ),
       path,
@@ -257,8 +274,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Collectibles Farms — Stake NFTs for Rewards'),
-        'Stake PlantSwap collectible NFTs to earn $PLANT and partner token rewards.',
+        t('Collectibles Farm — Stake NFTs to Earn PLANT'),
+        'Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.',
         OG_IMAGES.collectibles,
       ),
       path,
@@ -268,8 +285,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Pools — Stake $PLANT to Earn New Tokens'),
-        'Stake $PLANT in PlantSwap pools to earn more tokens from new projects.',
+        t('Finished Pools — Withdraw Your Tokens'),
+        'The PlantSwap Pools ended on May 31, 2021. Withdraw tokens you left in the PLANT, BUSD or CAKE pool, and find where to stake PLANT today.',
       ),
       path,
     )
@@ -278,26 +295,25 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Collectibles — NFTs for Gamified Farming'),
-        'PlantSwap collectibles — NFTs for the community, gamified farming, and more.',
+        t('Collectibles — PlantSwap Gardener NFTs'),
+        'Browse the PlantSwap Gardeners, the project’s NFT collection on BNB Smart Chain. Use one as a profile picture or stake it to earn PLANT.',
         OG_IMAGES.collectibles,
       ),
       path,
     )
   }
+  // Not indexed: no marketplace contract address is configured (plantswapMarket in contracts.ts).
   if (path === '/market') {
-    return withMetaPath(
-      buildMeta(
-        path,
-        t('NFT Market — Buy, Sell and Auction NFTs'),
-        'Trade PlantSwap NFTs on the peer-to-peer marketplace. Buy, sell, auction, and make offers.',
-      ),
-      path,
-    )
+    return withMetaPath(buildMeta(path, t('NFT Market'), 'The PlantSwap NFT marketplace.', undefined, true), path)
   }
   if (path === '/vote') {
     return withMetaPath(
-      buildMeta(path, t('Vote'), 'Vote on PlantSwap governance proposals via Snapshot.', undefined, true),
+      buildMeta(
+        path,
+        t('Governance — Vote with PLANT on Snapshot'),
+        'Vote on PlantSwap proposals with the PLANT in your wallet. How voting power works, how to create a proposal, and the results of every closed vote.',
+        OG_IMAGES.vote,
+      ),
       path,
     )
   }
@@ -305,8 +321,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Documentation — BNB Smart Chain Wallet and DeFi Guides'),
-        'Set up a BNB Smart Chain wallet, swap tokens, stake PLANT, farm with LP tokens, vote on Snapshot, and find PlantSwap smart contract sources.',
+        t('Documentation — BNB Smart Chain DeFi Guides'),
+        'PlantSwap guides: set up a wallet, swap tokens, stake PLANT, farm with LP tokens, vote, fix failed swaps, and find smart contract addresses.',
+        OG_IMAGES.guide,
       ),
       path,
     )
@@ -327,7 +344,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Roadmap — Milestones and What Is Next'),
-        'The PlantSwap roadmap — past milestones and what is next for $PLANT, farms, and the foundation.',
+        'What PlantSwap has shipped since April 2021 and what is planned next for PLANT, the farms and the Foundation.',
         OG_IMAGES.roadmap,
       ),
       path,
@@ -337,8 +354,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Tree Token and Foundation Governance'),
-        'Read the PlantSwap project’s goals for a Tree token and community governance of environmental funding.',
+        t('Tree Token — A Planned Governance Token'),
+        'The Tree token is a goal of the PlantSwap project, not a live token. Read what it is meant to govern and how PLANT holders vote until then.',
         OG_IMAGES.tree,
       ),
       path,
@@ -403,14 +420,21 @@ export interface IndexableRoute {
   priority: number
   // Files whose last git commit date becomes the sitemap <lastmod>.
   sources: string[]
+  // Fixed <lastmod>, for pages that carry their own date.
+  lastmod?: string
+  // Page above this one in the breadcrumb, when it is not the home page.
+  parent?: string
 }
+
+// Text under the app pages (components/PageGuide).
+const GUIDE_SOURCE = 'src/config/content/appGuides.ts'
 
 // Public, canonical pages that search engines and AI crawlers should index.
 // Read by scripts/generateSitemap.ts (sitemap.xml) and scripts/prerender.ts
 // (per-route static HTML and llms.txt). Dynamic routes such as
 // /foundation/proposal/:id are intentionally left out.
 export const INDEXABLE_ROUTES: IndexableRoute[] = [
-  { path: '/', name: 'Home', changefreq: 'daily', priority: 1.0, sources: ['src/views/Home'] },
+  { path: '/', name: 'Home', changefreq: 'daily', priority: 1.0, sources: ['src/views/Home', GUIDE_SOURCE] },
   {
     path: '/documentation',
     name: 'Documentation',
@@ -418,40 +442,59 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     priority: 0.8,
     sources: ['src/views/Documentation', 'src/config/constants/documentation.ts'],
   },
-  { path: '/swap', name: 'Swap', changefreq: 'daily', priority: 0.9, sources: ['src/views/Swap'] },
-  { path: '/farms', name: 'Farms', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Farms'] },
-  { path: '/gardens', name: 'Gardens', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Gardens'] },
-  { path: '/pools', name: 'Pools', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Pools'] },
+  { path: '/swap', name: 'Swap', changefreq: 'daily', priority: 0.9, sources: ['src/views/Swap', GUIDE_SOURCE] },
+  { path: '/farms', name: 'Farms', changefreq: 'hourly', priority: 0.9, sources: ['src/views/Farms', GUIDE_SOURCE] },
+  {
+    path: '/gardens',
+    name: 'Gardens',
+    changefreq: 'hourly',
+    priority: 0.9,
+    sources: ['src/views/Gardens', GUIDE_SOURCE],
+  },
+  {
+    path: '/pools',
+    name: 'Finished pools',
+    changefreq: 'yearly',
+    priority: 0.3,
+    sources: ['src/views/Pools', GUIDE_SOURCE],
+  },
   {
     path: '/verticalgardens',
     name: 'Vertical Gardens',
     changefreq: 'daily',
     priority: 0.8,
-    sources: ['src/views/VerticalGardens'],
+    sources: ['src/views/VerticalGardens', GUIDE_SOURCE],
   },
   {
     path: '/collectiblesfarms',
     name: 'Collectibles Farms',
     changefreq: 'daily',
     priority: 0.8,
-    sources: ['src/views/CollectiblesFarms'],
+    sources: ['src/views/CollectiblesFarms', GUIDE_SOURCE],
   },
   {
     path: '/collectibles',
     name: 'Collectibles',
     changefreq: 'daily',
     priority: 0.8,
-    sources: ['src/views/Collectibles'],
+    sources: ['src/views/Collectibles', GUIDE_SOURCE],
   },
-  { path: '/market', name: 'NFT Market', changefreq: 'daily', priority: 0.8, sources: ['src/views/Market'] },
-  { path: '/foundation', name: 'Foundation', changefreq: 'daily', priority: 0.8, sources: ['src/views/Foundation'] },
   {
-    path: '/foundation/donate',
-    name: 'Donate',
+    path: '/foundation',
+    name: 'Foundation',
+    changefreq: 'weekly',
+    priority: 0.8,
+    sources: ['src/views/Foundation', GUIDE_SOURCE],
+  },
+  {
+    path: '/foundation/buy',
+    name: 'Buy PLANT at a fixed price',
     changefreq: 'weekly',
     priority: 0.7,
-    sources: ['src/views/Donation.tsx'],
+    sources: ['src/views/Foundation/Buy', GUIDE_SOURCE],
+    parent: '/foundation',
   },
+  { path: '/vote', name: 'Governance', changefreq: 'weekly', priority: 0.7, sources: ['src/views/Vote', GUIDE_SOURCE] },
   {
     path: '/project',
     name: 'Project',
@@ -459,7 +502,13 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     priority: 0.7,
     sources: ['src/views/Project', 'src/config/constants/faq.ts'],
   },
-  { path: '/roadmap', name: 'Roadmap', changefreq: 'monthly', priority: 0.7, sources: ['src/views/Roadmap'] },
+  {
+    path: '/roadmap',
+    name: 'Roadmap',
+    changefreq: 'monthly',
+    priority: 0.7,
+    sources: ['src/views/Roadmap', 'src/config/constants/roadmap.ts'],
+  },
   {
     path: '/developmentfund',
     name: 'Development Fund',
@@ -467,9 +516,30 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     priority: 0.7,
     sources: ['src/views/DevelopmentFund', 'src/config/constants/fundWallets.ts', 'src/config/constants/donations.ts'],
   },
-  { path: '/tree', name: 'Tree Token', changefreq: 'weekly', priority: 0.7, sources: ['src/views/Tree'] },
-  { path: '/teams', name: 'Teams', changefreq: 'daily', priority: 0.5, sources: ['src/views/Teams'] },
-  { path: '/contact-us', name: 'Contact Us', changefreq: 'yearly', priority: 0.4, sources: ['src/views/ContactUs'] },
+  {
+    path: '/tree',
+    name: 'Tree Token',
+    changefreq: 'yearly',
+    priority: 0.4,
+    sources: ['src/views/Tree', GUIDE_SOURCE],
+  },
+  { path: '/teams', name: 'Teams', changefreq: 'daily', priority: 0.5, sources: ['src/views/Teams', GUIDE_SOURCE] },
+  {
+    path: '/contact-us',
+    name: 'Contact Us',
+    changefreq: 'yearly',
+    priority: 0.4,
+    sources: ['src/views/ContactUs', GUIDE_SOURCE],
+  },
+  ...CONTENT_ROUTES.map(({ path, name, updated }): IndexableRoute => ({
+    path,
+    name,
+    changefreq: 'monthly',
+    priority: 0.8,
+    sources: [],
+    lastmod: updated,
+    parent: '/documentation',
+  })),
 ]
 
 export const getIndexableRoute = (path: string): IndexableRoute | undefined => {
@@ -482,8 +552,22 @@ export const getCanonicalUrl = (path: string): string => `${SITE_URL}${path}`
 export const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1'
 export const NOINDEX_ROBOTS = 'noindex, follow'
 
+// Width and height of the share images, by URL. Unlisted images are sent without dimensions.
+export const OG_IMAGE_SIZES: Record<string, [number, number]> = {
+  [DEFAULT_OG_IMAGE]: [1058, 537],
+  ...Object.fromEntries(
+    [OG_IMAGES.guide, OG_IMAGES.reference, OG_IMAGES.tool, OG_IMAGES.vote].map((image) => [image, [1200, 630]]),
+  ),
+}
+
 const WEBSITE_ID = `${SITE_URL}/#website`
 const ORGANIZATION_ID = `${SITE_URL}/#organization`
+
+const pageType = (path: string) => {
+  if (path === '/project') return 'FAQPage'
+  const group = getContentRoute(path)?.group
+  return group === 'guide' || group === 'reference' ? 'TechArticle' : 'WebPage'
+}
 
 // Shared between prerendered HTML and the hydrated app.
 export const getPageSchemas = (path: string, meta: PageMeta): Record<string, unknown>[] => {
@@ -510,21 +594,30 @@ export const getPageSchemas = (path: string, meta: PageMeta): Record<string, unk
         url,
         name: SITE_NAME,
         logo: `${SITE_URL}/logo.png`,
-        sameAs: ['https://twitter.com/plantswap', 'https://github.com/PlantSwapFinance'],
+        description: DEFAULT_META.description,
+        sameAs: [
+          'https://x.com/plantswapdefi',
+          'https://github.com/PlantSwapFinance',
+          'https://t.me/plantswapfinance',
+          'https://plantswapfinance.medium.com',
+          'https://snapshot.box/#/s:plantswap.eth',
+        ],
       },
     ]
   }
 
   const trail = [{ name: 'Home', item: `${SITE_URL}/` }]
-  if (route.path === '/foundation/donate') {
-    trail.push({ name: 'Foundation', item: `${SITE_URL}/foundation` })
+  const parent = route.parent && getIndexableRoute(route.parent)
+  if (parent) {
+    trail.push({ name: parent.name, item: getCanonicalUrl(parent.path) })
   }
+  const content = getContentRoute(route.path)
   trail.push({ name: route.name, item: url })
 
   return [
     {
       '@context': 'https://schema.org',
-      '@type': route.path === '/project' ? 'FAQPage' : 'WebPage',
+      '@type': pageType(route.path),
       '@id': url,
       name: meta.title,
       description: meta.description,
@@ -532,6 +625,12 @@ export const getPageSchemas = (path: string, meta: PageMeta): Record<string, unk
       inLanguage: 'en',
       isPartOf: { '@id': WEBSITE_ID },
       publisher: { '@id': ORGANIZATION_ID },
+      ...(content && {
+        headline: content.heading,
+        dateModified: content.updated,
+        author: { '@id': ORGANIZATION_ID },
+        image: meta.image,
+      }),
       ...(route.path === '/project' && {
         mainEntity: PROJECT_FAQ.map(({ question, answer }) => ({
           '@type': 'Question',

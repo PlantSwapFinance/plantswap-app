@@ -1,11 +1,12 @@
 export const DOCUMENTATION_TITLE = 'PlantSwap documentation'
 export const DOCUMENTATION_INTRO = 'Set up your wallet on BNB Smart Chain, then swap, stake, farm and vote.'
+export const DOCUMENTATION_GUIDES_TITLE = 'All guides, references and calculators'
 
 export const NETWORK_SETUP = 'Add BNB Smart Chain to your wallet using these settings, then connect to PlantSwap.'
 
 export const NETWORK_SETTINGS = [
   ['Network name', 'BNB Smart Chain'],
-  ['RPC URL', 'https://bsc-dataseed.binance.org'],
+  ['RPC URL', 'https://bsc-dataseed.bnbchain.org'],
   ['Chain ID', '56'],
   ['Currency symbol', 'BNB'],
   ['Block explorer', 'https://bscscan.com'],
@@ -17,22 +18,31 @@ export const DOCUMENTATION_SECTIONS = [
     title: 'Connect your wallet',
     answer:
       'PlantSwap runs on BNB Smart Chain (BSC). Use a BSC-compatible wallet such as MetaMask and keep BNB in the wallet to pay network fees.',
-    links: [{ label: 'Download MetaMask', href: 'https://metamask.io/download/' }],
+    links: [
+      { label: 'Wallet setup guide', href: '/documentation/add-bnb-smart-chain-to-metamask' },
+      { label: 'Download MetaMask', href: 'https://metamask.io/download/' },
+    ],
   },
   {
     id: 'swap',
     title: 'Swap tokens',
     answer:
       'On PlantSwap Swap, choose the token to spend and the token to receive. Enter an amount, review the quote and fees, then confirm the swap in your wallet.',
-    links: [{ label: 'Go to Swap', href: '/swap' }],
+    links: [
+      { label: 'Swap guide', href: '/documentation/how-to-swap-tokens' },
+      { label: 'Fix a failed swap', href: '/documentation/swap-failed' },
+      { label: 'Go to Swap', href: '/swap' },
+    ],
   },
   {
     id: 'stake-and-farm',
     title: 'Stake and farm PLANT',
     answer:
-      'In PlantSwap Pools you stake PLANT directly. In PlantSwap Farms you stake liquidity provider (LP) tokens after adding liquidity. Check each pool or farm for accepted tokens, APR, and any deposit fee.',
+      'In PlantSwap Gardens you stake PLANT directly. In PlantSwap Farms you stake liquidity provider (LP) tokens after adding liquidity. Check each garden or farm for accepted tokens, APR, and any deposit fee.',
     links: [
-      { label: 'Go to Pools', href: '/pools' },
+      { label: 'Staking guide', href: '/documentation/how-to-stake-plant' },
+      { label: 'Farming guide', href: '/documentation/how-to-farm-plant' },
+      { label: 'Go to Gardens', href: '/gardens' },
       { label: 'Go to Farms', href: '/farms' },
     ],
   },
@@ -51,6 +61,7 @@ export const DOCUMENTATION_SECTIONS = [
     title: 'Contracts and developer resources',
     answer: 'PlantSwap publishes the source code for its BNB Smart Chain contracts and frontend on GitHub.',
     links: [
+      { label: 'Contract addresses', href: '/documentation/contracts' },
       { label: 'Smart contracts on GitHub', href: 'https://github.com/PlantSwapFinance/plantswapfinance-contracts' },
       { label: 'All PlantSwap repositories', href: 'https://github.com/PlantSwapFinance' },
     ],

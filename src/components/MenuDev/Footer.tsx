@@ -61,13 +61,7 @@ const Footer = () => {
         justifyContent={['center', 'center', 'center', 'flex-end']}
       >
         <BubbleWrapper>
-          <Button
-            id="clickExchangeHelp"
-            as="a"
-            external
-            href="https://docs.plantswap.finance/products/plantswap-exchange"
-            variant="subtle"
-          >
+          <Button id="clickExchangeHelp" as="a" href="/documentation/how-to-swap-tokens" variant="subtle">
             {t('Need help ?')}
           </Button>
           <Svg viewBox="0 0 16 16">

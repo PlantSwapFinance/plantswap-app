@@ -5,6 +5,45 @@ import plantABI from 'config/abi/plant.json'
 import wbnbABI from 'config/abi/weth.json'
 import multicall from 'utils/multicall'
 import { getAddress, getWbnbAddress } from 'utils/addressHelpers'
+import { simpleRpcProvider } from 'utils/providers'
+
+// A past block never changes, so each one is read once.
+const blockTimestamps = new Map<number, number>()
+
+const getBlockTimestamp = async (blockNumber: number): Promise<number> => {
+  if (!blockTimestamps.has(blockNumber)) {
+    const block = await simpleRpcProvider.getBlock(blockNumber)
+    blockTimestamps.set(blockNumber, block.timestamp)
+  }
+  return blockTimestamps.get(blockNumber)
+}
+
+interface RewardUpdateBlocks {
+  vgId?: number
+  lastRewardUpdateBlock?: string
+  lastRewardUpdateBlockPrevious?: string
+}
+
+/** Seconds between the last two reward updates of each garden. Leaves out gardens it cannot read. */
+export const fetchRewardUpdateSeconds = async (verticalGardens: RewardUpdateBlocks[]) => {
+  const results = await Promise.all(
+    verticalGardens.map(async ({ vgId, lastRewardUpdateBlock, lastRewardUpdateBlockPrevious }) => {
+      // Zero until the garden has been updated twice.
+      if (!(Number(lastRewardUpdateBlockPrevious) > 0)) return null
+      try {
+        const [last, previous] = await Promise.all([
+          getBlockTimestamp(Number(lastRewardUpdateBlock)),
+          getBlockTimestamp(Number(lastRewardUpdateBlockPrevious)),
+        ])
+        return { vgId, lastRewardUpdateSeconds: last - previous }
+      } catch (error) {
+        console.warn(`Could not read when vertical garden ${vgId} was updated`, error)
+        return null
+      }
+    }),
+  )
+  return results.filter(Boolean)
+}
 
 export const fetchVerticalGardenTotalStaked = async () => { // NEW
   const verticalGardensTotalStaked = verticalGardensConfig.filter((v) => v.vgId)

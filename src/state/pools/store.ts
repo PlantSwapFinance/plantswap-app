@@ -6,6 +6,9 @@ import { BIG_ZERO } from 'utils/bigNumber'
 import { PoolsState, Pool } from 'state/types'
 import { getPoolApr } from 'utils/apr'
 import { getAddress } from 'utils/addressHelpers'
+import { getBlocksPerYear } from 'utils/blockTime'
+import { getBalanceNumber } from 'utils/formatBalance'
+import { useBlockStore } from '../block/store'
 import {
   fetchPoolsBlockLimits,
   fetchPoolsTotalStaking,
@@ -77,14 +80,13 @@ export const updatePoolsUserData = (payload: { sousId: number; field: string; va
 
 // Async thunks (Zustand-flavoured replacements for the legacy Redux thunks).
 
-const BLOCKS_PER_YEAR = new BigNumber(10512000)
-const POOL_PERFORMANCE_FEE = 0.0088
-
 export const fetchPoolsPublicData = async (currentBlock: number): Promise<void> => {
   const [blockLimits, totalStakings] = await Promise.all([
     fetchPoolsBlockLimits(),
     fetchPoolsTotalStaking(),
   ])
+
+  const blocksPerYear = getBlocksPerYear(useBlockStore.getState().secondsPerBlock)
 
   const liveData = poolsConfig.map((poolConfig) => {
     const blockLimit = blockLimits.find((entry) => entry.sousId === poolConfig.sousId)
@@ -98,11 +100,11 @@ export const fetchPoolsPublicData = async (currentBlock: number): Promise<void> 
     const apr =
       !isPoolFinished && stakingTokenPrice.gt(0) && totalStaked.gt(0)
         ? getPoolApr(
-            stakingTokenPrice,
-            poolConfig.tokenPerBlock,
-            BLOCKS_PER_YEAR,
-            totalStaked,
-            POOL_PERFORMANCE_FEE,
+            stakingTokenPrice.toNumber(),
+            1, // placeholder, like stakingTokenPrice
+            getBalanceNumber(totalStaked, poolConfig.stakingToken.decimals),
+            Number(poolConfig.tokenPerBlock),
+            blocksPerYear,
           )
         : 0
     return {

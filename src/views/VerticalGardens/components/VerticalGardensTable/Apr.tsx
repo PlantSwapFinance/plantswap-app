@@ -1,11 +1,13 @@
 import React from 'react'
-import BigNumber from 'bignumber.js'
 import { Flex, useModal, CalculateIcon, Skeleton, FlexProps, Button } from '@plantswap/uikit'
+import { useBlocksPerYear } from 'state/block/hooks'
+import { usePricePlantBusd, usePriceCakeBusd } from 'state/farms/hooks'
 import ApyCalculatorModal from 'components/ApyCalculatorModal'
 import Balance from 'components/Balance'
 import { VerticalGarden } from 'state/types'
 import { useTranslation } from 'contexts/Localization'
 import { getAddress } from 'utils/addressHelpers'
+import { getVerticalGardenAprs } from '../../helpers'
 
 interface AprProps extends FlexProps {
   verticalGarden: VerticalGarden
@@ -18,42 +20,17 @@ const Apr: React.FC<AprProps> = ({ verticalGarden, showIcon , ...props }) => {
     stakingRewardToken, 
     isFinished, 
     stakingRewardTokenPrice,
-    lastRewardUpdateBlock,
-    lastRewardUpdateBlockPrevious,
-    lastRewardUpdateRewardTokenGained,
-    lastRewardUpdateTotalStakedToken
    } = verticalGarden
   const { t } = useTranslation()
   const roundingDecimals = 2
   const performanceFee = 0
   const compoundFrequency = 0
 
-  
-  const apyBlockCount = new BigNumber(lastRewardUpdateBlock ?? 0).minus(lastRewardUpdateBlockPrevious ?? 0)
-  const rewardGained = new BigNumber(lastRewardUpdateRewardTokenGained ?? 0)
-  const totalStaked = new BigNumber(lastRewardUpdateTotalStakedToken ?? 0)
-  const canComputeApy = apyBlockCount.gt(0) && totalStaked.gt(0)
+  const plantPrice = usePricePlantBusd()
+  const cakePrice = usePriceCakeBusd()
+  const blocksPerYear = useBlocksPerYear()
+  const { rewardTokenApr: rewardTokenApy } = getVerticalGardenAprs(verticalGarden, plantPrice, cakePrice, blocksPerYear)
 
-  let rewardTokenApy = new BigNumber(0)
-  if (canComputeApy && stakingRewardToken === stakingToken) {
-    rewardTokenApy = rewardGained.div(apyBlockCount).multipliedBy(10512000).div(totalStaked).multipliedBy(100)
-  }
-  if (canComputeApy && stakingRewardToken.symbol === 'ODDZ') {
-    rewardTokenApy = rewardGained
-      .div(apyBlockCount)
-      .multipliedBy(10512000)
-      .div(totalStaked)
-      .div(new BigNumber(16).div(0.01))
-      .multipliedBy(100)
-  }
-  if (canComputeApy && stakingRewardToken.symbol === 'CHESS') {
-    rewardTokenApy = rewardGained
-      .div(apyBlockCount)
-      .multipliedBy(10512000)
-      .div(totalStaked)
-      .div(new BigNumber(16).div(0.1))
-      .multipliedBy(100)
-  }
   const apyModalLink = stakingToken?.address ? `/swap?outputCurrency=${getAddress(stakingToken.address)}` : '/swap'
 
   const [onPresentApyModal] = useModal(

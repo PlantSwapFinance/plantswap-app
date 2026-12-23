@@ -12,6 +12,8 @@ interface Props {
   helper?: string
   backTo?: string
   noConfig?: boolean
+  /** Set to h1 on pages where this is the main heading */
+  headingAs?: 'h1' | 'h2'
 }
 
 const AppHeaderContainer = styled(Flex)`
@@ -22,7 +24,7 @@ const AppHeaderContainer = styled(Flex)`
   border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
 `
 
-const AppHeader: React.FC<Props> = ({ title, subtitle, helper, backTo, noConfig = false }) => {
+const AppHeader: React.FC<Props> = ({ title, subtitle, helper, backTo, noConfig = false, headingAs = 'h2' }) => {
   return (
     <AppHeaderContainer>
       <Flex alignItems="center" mr={noConfig ? 0 : '16px'}>
@@ -32,7 +34,7 @@ const AppHeader: React.FC<Props> = ({ title, subtitle, helper, backTo, noConfig 
           </IconButton>
         )}
         <Flex flexDirection="column">
-          <Heading as="h2" mb="8px">
+          <Heading as={headingAs} mb="8px">
             {title}
           </Heading>
           <Flex alignItems="center">

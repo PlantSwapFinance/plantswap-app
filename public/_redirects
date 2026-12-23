@@ -1,1 +1,41 @@
-/*    /app.html   200
+# Netlify applies the first rule that matches, and serves an existing file before
+# any rule. Indexable routes are prerendered (scripts/prerender.ts), so they need
+# no rule here. Every other app route must be listed, or it answers 404.
+# scripts/checkDiscoverability.ts fails the build when a route is missing.
+
+# Old paths
+/pool                       /liquidity       301
+/staking                    /gardens         301
+/syrup                      /pools           301
+/nft                        /collectibles    301
+/tools                      /documentation   301
+
+# App routes that are not prerendered
+/farms/*                    /app.html        200
+/gardens/*                  /app.html        200
+/pools/*                    /app.html        200
+/verticalGardens/*          /app.html        200
+/verticalgardens/*          /app.html        200
+/collectiblesFarms/*        /app.html        200
+/collectiblesfarms/*        /app.html        200
+/collectibles/*             /app.html        200
+/market/*                   /app.html        200
+/foundation/donate          /app.html        200
+/foundation/proposal/*      /app.html        200
+/foundation/nonprofit/*     /app.html        200
+/developmentFund/*          /app.html        200
+/developmentfund/*          /app.html        200
+/teams/*                    /app.html        200
+/profile/*                  /app.html        200
+/dashboard/*                /app.html        200
+/voting/*                   /app.html        200
+/swap/*                     /app.html        200
+/send                       /app.html        200
+/find                       /app.html        200
+/liquidity                  /app.html        200
+/create/*                   /app.html        200
+/add/*                      /app.html        200
+/remove/*                   /app.html        200
+
+# Unknown URLs show the app's "not found" view with a real 404 status
+/*                          /app.html        404

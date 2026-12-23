@@ -9,6 +9,7 @@ import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
 import useViewMode from 'hooks/useViewMode'
 import { useFetchPubliCollectiblesFarmsData, useCollectiblesFarms } from 'state/collectiblesFarms/hooks'
+import { useBlocksPerYear } from 'state/block/hooks'
 import { usePollFarmsData, usePricePlantBusd } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
 import FlexLayout from 'components/Layout/Flex'
@@ -96,6 +97,7 @@ const Pools: React.FC = () => {
     farmAvailable: farmViewAvailable,
   })
   const plantPrice = usePricePlantBusd()
+  const blocksPerYear = useBlocksPerYear()
   const { collectiblesFarms, userDataLoaded } = useCollectiblesFarms(account)
   const [stakedOnly, setStakedOnly] = usePersistState(false, { localStorageKey: 'plant_pool_staked' })
   const [numberOfPoolsVisible, setNumberOfPoolsVisible] = useState(NUMBER_OF_POOLS_VISIBLE)
@@ -230,7 +232,9 @@ const Pools: React.FC = () => {
   } else if (activeViewMode === ViewMode.FARM) {
     layout = (
       <FarmView
-        items={chosenPools.map((collectiblesFarm: CollectiblesFarm) => toFarmViewItem(collectiblesFarm, t))}
+        items={chosenPools.map((collectiblesFarm: CollectiblesFarm) =>
+          toFarmViewItem(collectiblesFarm, blocksPerYear, t),
+        )}
         stats={getFarmStats(
           [
             { label: t('PLANT price'), value: plantPrice.toNumber(), format: (value) => formatUsd(value, 4) },
@@ -238,7 +242,9 @@ const Pools: React.FC = () => {
               label: t('Highest APR'),
               value: chosenPools.reduce(
                 (highest: number, collectiblesFarm: CollectiblesFarm) =>
-                  collectiblesFarm.isFinished ? highest : Math.max(highest, getCollectiblesFarmApr(collectiblesFarm)),
+                  collectiblesFarm.isFinished
+                    ? highest
+                    : Math.max(highest, getCollectiblesFarmApr(collectiblesFarm, blocksPerYear)),
                 0,
               ),
               format: (value) => `${formatAmount(value)}%`,

@@ -2,8 +2,9 @@
 
 | Opportunity | Scope | Evidence to collect |
 | --- | --- | --- |
-| Production validation and measurement | 18 sitemap URLs, public robots rules, search and AI referrals | Deploy preview and production responses, Search Console and Bing Webmaster exports, and CDN logs |
-| HTTP status for unknown routes | Generic SPA fallback | Test public static routes, chain and wallet deep links, and legacy aliases before replacing the catch-all 200 |
-| Machine-readable documentation | One Markdown companion for the wallet, trading, staking, and governance guide | Demand from agent or developer usage |
-| Targeted guides and glossary | Wallet setup, PLANT staking, LP tokens, and proposal voting | Search queries and repeated support questions to confirm distinct intents |
-| Historical fund reporting | Wallet balances, burn log, and donation transactions | Completeness and date coverage verified against explorers |
+| Production validation and measurement | 31 sitemap URLs, search and AI referrals | Search Console and Bing Webmaster exports, CDN logs |
+| Index /market | 1 page | A deployed marketplace contract |
+| Index /foundation/donate | 1 page | A form that sends to a non-profit or the fund |
+| Historical fund reporting | Fund balances, burn log and donations by year | Complete records verified against explorers |
+| Team and collectible pages | 3 teams, 33 minted NFTs | Enough distinct content per page |
+| Guide translations | 8 guides | Languages with real visitors |

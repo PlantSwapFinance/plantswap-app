@@ -7,7 +7,10 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Flex, Text, Button, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 
+import { CONTENT_ROUTES } from 'config/content/registry'
+import useScrollToHash from 'hooks/useScrollToHash'
 import {
+  DOCUMENTATION_GUIDES_TITLE,
   DOCUMENTATION_INTRO,
   DOCUMENTATION_SECTIONS,
   DOCUMENTATION_TITLE,
@@ -40,6 +43,23 @@ const SettingsTable = styled.dl`
   }
 `
 
+const GuideList = styled.ul`
+  display: grid;
+  grid-gap: 16px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  ${({ theme }) => theme.mediaQueries.md} {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  a {
+    color: ${({ theme }) => theme.colors.textSubtle};
+    font-weight: 600;
+  }
+`
+
 const ButtonRow = styled(Flex)`
   flex-wrap: wrap;
   gap: 8px;
@@ -47,6 +67,7 @@ const ButtonRow = styled(Flex)`
 
 const Documentation = () => {
   const { t } = useTranslation()
+  useScrollToHash()
 
   return (
     <>
@@ -124,6 +145,21 @@ const Documentation = () => {
             )}
           </Section>
         ))}
+        <Section id="guides">
+          <Heading as="h2" size="xl" mb="16px">
+            {t(DOCUMENTATION_GUIDES_TITLE)}
+          </Heading>
+          <GuideList>
+            {CONTENT_ROUTES.map(({ path, name, description }) => (
+              <li key={path}>
+                <RouterLink to={path}>{name}</RouterLink>
+                <Text fontSize="14px" color="textSubtle">
+                  {description}
+                </Text>
+              </li>
+            ))}
+          </GuideList>
+        </Section>
         <EndPage />
       </Page>
     </>

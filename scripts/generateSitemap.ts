@@ -10,7 +10,8 @@
  * the sitemap spec only covers canonical pages.
  *
  * <lastmod> is the last git commit date of each route's source files, so it
- * only moves when the page actually changes. If git history is unavailable the
+ * only moves when the page actually changes. Documentation pages carry their own
+ * date (`updated` in src/config/content/registry.ts). If git history is unavailable the
  * tag is omitted rather than faked with the build date.
  */
 
@@ -44,7 +45,7 @@ const escapeXml = (s: string) =>
 
 const body = INDEXABLE_ROUTES.map((r) => {
   const loc = escapeXml(getCanonicalUrl(r.path))
-  const lastmod = lastCommitDate(r.sources)
+  const lastmod = r.lastmod ?? lastCommitDate(r.sources)
   return [
     '  <url>',
     `    <loc>${loc}</loc>`,

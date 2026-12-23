@@ -464,6 +464,7 @@ const FoundationBuy: React.FC = () => {
     <Page>
       <AppBody>
         <AppHeader
+          headingAs="h1"
           title={t('Buy at a fixed price')}
           subtitle={t('Tokens sold by the foundation at a fixed price: no slippage, no pressure on the pools')}
           noConfig

@@ -121,7 +121,10 @@ const SiteFooter: React.FC = () => {
       title: t('Docs'),
       links: [
         { label: t('Documentation'), href: '/documentation' },
-        { label: t('Docs site'), href: 'https://docs.plantswap.finance/', external: true },
+        { label: t('Glossary'), href: '/documentation/glossary' },
+        { label: t('PLANT token'), href: '/plant-token' },
+        { label: t('Impermanent loss calculator'), href: '/tools/impermanent-loss-calculator' },
+        { label: t('APR to APY calculator'), href: '/tools/apr-to-apy-calculator' },
         { label: t('Roadmap'), href: '/roadmap' },
         { label: t('Development Fund'), href: '/developmentfund' },
       ],
@@ -129,7 +132,7 @@ const SiteFooter: React.FC = () => {
     {
       title: t('Community'),
       links: [
-        { label: t('Twitter'), href: 'https://twitter.com/plantswapdefi', external: true },
+        { label: t('Twitter'), href: 'https://x.com/plantswapdefi', external: true },
         { label: t('Telegram'), href: 'https://t.me/plantswapfinance', external: true },
         { label: t('Announcements'), href: 'https://t.me/plantswapfinance_announcement', external: true },
         { label: t('Blog'), href: 'https://plantswapfinance.medium.com', external: true },
@@ -139,6 +142,7 @@ const SiteFooter: React.FC = () => {
     {
       title: t('Developers'),
       links: [
+        { label: t('Contract addresses'), href: '/documentation/contracts' },
         { label: t('GitHub'), href: 'https://github.com/PlantSwapFinance', external: true },
         {
           label: t('Smart contracts'),
@@ -151,7 +155,7 @@ const SiteFooter: React.FC = () => {
     {
       title: t('Security'),
       links: [
-        { label: t('Audits'), href: '/roadmap' },
+        { label: t('Risks and safety'), href: '/documentation/defi-risks' },
         {
           label: t('Verified contract source'),
           href: `${getBscScanLink(PLANT_ADDRESS, 'address')}#code`,

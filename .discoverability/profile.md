@@ -1,11 +1,26 @@
 # PlantSwap discoverability profile
 
-[PlantSwap](https://plantswap.finance/) is a React and Vite DeFi app for BNB Smart Chain users. It supports token swaps, staking, liquidity farming, and Snapshot voting. The Development Fund page documents allocations and links to historical donations.
+Updated 2026-12-23.
 
-Netlify runs `yarn build`. Vite builds the SPA, then the sitemap and prerender scripts read the public route registry. Static routes get their own first-response HTML. Other paths serve the client app shell. React renders live wallet, market, and chain data. The app translates the UI on the same URLs.
+[PlantSwap](https://plantswap.finance/) is a React and Vite DeFi app for BNB Smart Chain users. It supports token swaps through PancakeSwap V2 liquidity, single-token staking (gardens), liquidity farming, NFTs and Snapshot voting. The Development Fund page documents allocations and links to historical donations.
 
-The intent registry lists the 18 public routes covered by this change. Other routes include wallet views, liquidity operations, marketplace actions, individual teams and proposals, and legacy aliases. Those routes use the fallback shell and stay outside the sitemap.
+## Stack and rendering
 
-Editorial sources include six documentation sections, four project FAQs, and four donation records with Ethereum transaction links. Fund allocation comes from the same constants used by the fund split interface. On-chain data, market listings, and database-backed activity are dynamic. Their completeness for standalone discovery pages has not been measured.
+Netlify runs `yarn build`: Vite builds the SPA, then scripts write the sitemap, the prerendered pages and the checks. Indexable routes get their own first-response HTML. React renders live wallet, market and chain data. The app translates the UI on the same URLs; editorial pages are English only.
 
-Production already had a generated sitemap, prerendered summaries, robots.txt, llms.txt, JSON-LD, and analytics. Search Console, Bing Webmaster, server logs, and query exports were unavailable for this review.
+- Routes and metadata: `src/config/constants/meta.ts` (`INDEXABLE_ROUTES`)
+- Page text: `src/config/content/` (guides, reference, tools, text under app pages). The app, the HTML, the Markdown files, JSON-LD and llms-full.txt all read it.
+- On-chain figures in the text: `src/config/content/snapshot.json`, refreshed with `yarn content:snapshot`
+- Checks: `yarn discoverability:check`, part of `yarn build`
+
+## Route map
+
+31 indexable URLs: 18 app and project pages, 8 guides, 3 references, 2 calculators. `/market` and `/foundation/donate` are noindex until their features work. Wallet, liquidity, team, proposal and dashboard routes use the noindex shell. Unknown URLs answer 404.
+
+## Data sources
+
+Farm, garden, pool, vertical garden, NFT and token configuration in `src/config/constants`, contract state on BNB Smart Chain, 11 closed Snapshot proposals, 4 donation records. There are too few entities for programmatic pages: 1 farm of 4 pays rewards.
+
+## Measurement
+
+Search Console, Bing Webmaster, server logs and query exports were not available. All potential estimates are unmeasured.

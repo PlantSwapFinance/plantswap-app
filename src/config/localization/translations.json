@@ -1319,5 +1319,16 @@
   "You need a little BNB for network fees": "You need a little BNB for network fees",
   "Every approve, stake or swap on BNB Smart Chain costs a small fee paid in BNB, usually a few cents. Add some BNB to this wallet before you continue.": "Every approve, stake or swap on BNB Smart Chain costs a small fee paid in BNB, usually a few cents. Add some BNB to this wallet before you continue.",
   "Buy BNB": "Buy BNB",
-  "Bridge BNB from another chain": "Bridge BNB from another chain"
+  "Bridge BNB from another chain": "Bridge BNB from another chain",
+  "Donate": "Donate",
+  "Donate to the Development Fund": "Donate to the Development Fund",
+  "Send BNB or a token from your wallet to the PlantSwap Development Fund": "Send BNB or a token from your wallet to the PlantSwap Development Fund",
+  "PlantSwap Development Fund": "PlantSwap Development Fund",
+  "BNB stays in this wallet to pay the gas of its transfers. To fund trees and burns, donate a token.": "BNB stays in this wallet to pay the gas of its transfers. To fund trees and burns, donate a token.",
+  "The fund is split: %trees%% plants trees, %burn%% burns PLANT, %treasury%% pays operating expenses.": "The fund is split: %trees%% plants trees, %burn%% burns PLANT, %treasury%% pays operating expenses.",
+  "You donate": "You donate",
+  "A donation is final: it cannot be cancelled or refunded once it is sent.": "A donation is final: it cannot be cancelled or refunded once it is sent.",
+  "Confirm Donation": "Confirm Donation",
+  "Donating %amount% %symbol%": "Donating %amount% %symbol%",
+  "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.": "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses."
 }

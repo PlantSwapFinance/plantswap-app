@@ -47,6 +47,8 @@ export interface VerticalGarden extends VerticalGardenConfig {
   lastRewardUpdateTotalStakedToken?: BigNumber
   lastRewardUpdateRewardTokenGained?: BigNumber
   lastRewardUpdatePlantGained?: BigNumber
+  /** Seconds between the last two reward updates. Unset until read, and for finished gardens. */
+  lastRewardUpdateSeconds?: number
   startBlock?: number
   endBlock?: number
   apr?: number
@@ -329,6 +331,8 @@ export interface TaskState {
 export interface BlockState {
   currentBlock: number
   initialBlock: number
+  /** Average block time of the chain, measured when the app loads. */
+  secondsPerBlock: number
 }
 
 // Collectibles

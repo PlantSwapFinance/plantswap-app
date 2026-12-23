@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
+import { getBlocksPerYear, measureSecondsPerBlock } from 'utils/blockTime'
 import { simpleRpcProvider } from 'utils/providers'
 import { BlockState } from '../types'
-import { setBlock, useBlockStore } from './store'
+import { setBlock, setSecondsPerBlock, useBlockStore } from './store'
 
 export const usePollBlockNumber = () => {
   useEffect(() => {
@@ -12,6 +13,20 @@ export const usePollBlockNumber = () => {
 
     return () => clearInterval(interval)
   }, [])
+}
+
+/** Measures the block time once. When it fails, the last recorded one stays in use. */
+export const useMeasureBlockTime = () => {
+  useEffect(() => {
+    measureSecondsPerBlock()
+      .then(setSecondsPerBlock)
+      .catch((error) => console.warn('Could not measure the block time', error))
+  }, [])
+}
+
+/** Blocks the chain makes in a year at its current pace. Turns a reward per block into an APR. */
+export const useBlocksPerYear = (): number => {
+  return useBlockStore((state) => getBlocksPerYear(state.secondsPerBlock))
 }
 
 export const useBlock = (): BlockState => {

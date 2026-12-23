@@ -9,6 +9,7 @@ import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { getAddress, getMasterGardenerAddress } from 'utils/addressHelpers'
 import { getMasterchefContract } from 'utils/contractHelpers'
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
+import { measureSecondsPerBlock, SECONDS_PER_DAY } from 'utils/blockTime'
 import { multicallv2 } from 'utils/multicall'
 import { simpleRpcProvider } from 'utils/providers'
 import { getBscScanLink, isAddress } from 'utils'
@@ -17,9 +18,6 @@ import useSendTx from './useSendTx'
 
 const sameAddress = (a?: string, b?: string) => Boolean(a && b && a.toLowerCase() === b.toLowerCase())
 
-/** Blocks sampled to measure the chain's block time. */
-const BLOCK_SAMPLE = 10000
-const SECONDS_PER_DAY = 86400
 /** set() and add() with a mass update are heavy with 30+ pools: give estimation failures room. */
 const POOL_GAS_LIMIT = 3000000
 
@@ -45,27 +43,23 @@ const symbolByAddress = new Map(farms.map((farm) => [getAddress(farm.lpAddresses
 
 const loadMasterGardener = async (): Promise<MasterGardenerData> => {
   const mg = getMasterchefContract(simpleRpcProvider)
-  const [owner, devaddr, feeAddress, plantPerBlock, totalAllocPoint, poolLength, latest] = await Promise.all([
+  const [owner, devaddr, feeAddress, plantPerBlock, totalAllocPoint, poolLength, secondsPerBlock] = await Promise.all([
     mg.owner(),
     mg.devaddr(),
     mg.feeAddress(),
     mg.plantPerBlock(),
     mg.totalAllocPoint(),
     mg.poolLength(),
-    simpleRpcProvider.getBlock('latest'),
+    measureSecondsPerBlock(),
   ])
-  const [earlier, poolInfos] = await Promise.all([
-    simpleRpcProvider.getBlock(latest.number - BLOCK_SAMPLE),
-    multicallv2(
-      masterchefABI,
-      Array.from({ length: Number(poolLength) }, (_, pid) => ({
-        address: getMasterGardenerAddress(),
-        name: 'poolInfo',
-        params: [pid],
-      })),
-    ),
-  ])
-  const secondsPerBlock = (latest.timestamp - earlier.timestamp) / BLOCK_SAMPLE
+  const poolInfos = await multicallv2(
+    masterchefABI,
+    Array.from({ length: Number(poolLength) }, (_, pid) => ({
+      address: getMasterGardenerAddress(),
+      name: 'poolInfo',
+      params: [pid],
+    })),
+  )
   return {
     owner,
     devaddr,

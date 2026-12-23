@@ -8,7 +8,7 @@ Package manager is **Yarn 4** (`packageManager` in `package.json`); Node version
 
 - `yarn` — install dependencies
 - `yarn start` — dev server (Vite)
-- `yarn build` — production build (`vite build`, then sitemap generation and prerender)
+- `yarn build` — production build (`vite build`, then sitemap generation, prerender and `yarn discoverability:check`)
 - `yarn lint` — ESLint over `src/**/*.{js,jsx,ts,tsx}`
 - `yarn format:check` / `yarn format:write` — Prettier check / fix
 - `npx tsc --noEmit` — type-check

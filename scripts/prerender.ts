@@ -10,36 +10,53 @@
  * For each route in INDEXABLE_ROUTES this script copies build/index.html,
  * replaces the block between <!-- seo:start --> and <!-- seo:end --> with that
  * route's title, description, canonical, Open Graph, Twitter and JSON-LD
- * (same data PageMeta uses in the app), and fills #root with a short static
- * summary and links. React's createRoot replaces #root on load and
- * src/index.tsx removes the [data-prerender] head tags, so users still get the
- * normal app.
+ * (same data PageMeta uses in the app), and fills #root with the page's static
+ * text and links. The text comes from src/config/content, which the app renders
+ * too, so crawlers and users read the same words. React's createRoot replaces
+ * #root on load and src/index.tsx removes the [data-prerender] head tags, so
+ * users still get the normal app.
+ *
+ * Documentation pages are also written as Markdown (build/<route>.md) and
+ * joined in build/llms-full.txt, for tools that prefer plain text.
  *
  * Files are written as build/<route>.html (e.g. build/farms.html,
  * build/foundation/donate.html). Netlify serves /farms from farms.html before
  * applying the /* rewrite in public/_redirects, without adding a trailing
- * slash, which keeps the URL equal to the canonical. That rewrite points at
+ * slash, which keeps the URL equal to the canonical. Those rewrites point at
  * build/app.html, a neutral SPA shell, so index.html only ever serves /.
  */
 
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
   DEFAULT_META,
   DEFAULT_OG_IMAGE,
   INDEXABLE_ROUTES,
   INDEX_ROBOTS,
   NOINDEX_ROBOTS,
+  OG_IMAGE_SIZES,
   SITE_NAME,
   SITE_URL,
   getCanonicalUrl,
   getCustomMeta,
+  getIndexableRoute,
   getPageSchemas,
   type IndexableRoute,
 } from '../src/config/constants/meta'
 import { PROJECT_FAQ } from '../src/config/constants/faq'
+import { getPageContent } from '../src/config/content'
+import { getAppGuide } from '../src/config/content/appGuides'
+import { CONTENT_ROUTES, getContentRoute } from '../src/config/content/registry'
+import { getContentSchemas } from '../src/config/content/schema'
+import type { ContentRoute, PageContent } from '../src/config/content/types'
+import { ROADMAP_INTRO, ROADMAP_NEXT, ROADMAP_SHIPPED } from '../src/config/constants/roadmap'
 import {
+  DOCUMENTATION_GUIDES_TITLE,
   DOCUMENTATION_INTRO,
   DOCUMENTATION_SECTIONS,
   DOCUMENTATION_TITLE,
@@ -47,6 +64,7 @@ import {
   NETWORK_SETUP,
 } from '../src/config/constants/documentation'
 import donations from '../src/config/constants/donations'
+import { PLANT_ADDRESS } from '../src/config/content/facts'
 import {
   FUND_EXPLORER_URL,
   FUND_SOURCE,
@@ -77,7 +95,9 @@ const jsonLd = (data: Record<string, unknown>) => JSON.stringify(data).replace(/
 
 const PRERENDER_STYLE = `<style data-prerender>
       .prerender{max-width:720px;margin:0 auto;padding:32px 16px;font-family:Kanit,system-ui,sans-serif;line-height:1.6;color:#280d5f}
-      .prerender a{color:#1fc7d4}
+      .prerender a{color:#1fc7d4;overflow-wrap:anywhere}
+      .prerender table{display:block;overflow-x:auto;border-collapse:collapse}
+      .prerender th,.prerender td{padding:8px;border-bottom:1px solid #e7e3eb;text-align:left;vertical-align:top}
       .prerender nav ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0}
     </style>`
 
@@ -88,7 +108,12 @@ const renderHead = (routePath: string) => {
     throw new Error(`[prerender] Missing indexable metadata for ${routePath}`)
   }
   const canonical = getCanonicalUrl(routePath)
-  const schemas = getPageSchemas(routePath, meta)
+  const content = getPageContent(routePath) ?? getAppGuide(routePath)
+  const schemas = [
+    ...getPageSchemas(routePath, meta),
+    ...(content ? getContentSchemas(content, canonical, getContentRoute(routePath)) : []),
+  ]
+  const imageSize = OG_IMAGE_SIZES[image]
 
   const tags = [
     `<title data-prerender>${escapeHtml(title)}</title>`,
@@ -99,16 +124,19 @@ const renderHead = (routePath: string) => {
     `<meta data-prerender property="og:description" content="${escapeHtml(description)}" />`,
     `<meta data-prerender property="og:url" content="${canonical}" />`,
     `<meta data-prerender property="og:image" content="${image}" />`,
-    ...(image === DEFAULT_OG_IMAGE
+    ...(imageSize
       ? [
-          `<meta data-prerender property="og:image:width" content="1058" />`,
-          `<meta data-prerender property="og:image:height" content="537" />`,
+          `<meta data-prerender property="og:image:width" content="${imageSize[0]}" />`,
+          `<meta data-prerender property="og:image:height" content="${imageSize[1]}" />`,
         ]
       : []),
     `<meta data-prerender property="og:image:alt" content="${escapeHtml(title)}" />`,
     `<meta data-prerender name="twitter:title" content="${escapeHtml(title)}" />`,
     `<meta data-prerender name="twitter:description" content="${escapeHtml(description)}" />`,
     `<meta data-prerender name="twitter:image" content="${image}" />`,
+    ...(getContentRoute(routePath)
+      ? [`<link data-prerender rel="alternate" type="text/markdown" href="${canonical}.md" />`]
+      : []),
     ...schemas.map((s) => `<script data-prerender type="application/ld+json">${jsonLd(s)}</script>`),
     PRERENDER_STYLE,
   ]
@@ -120,6 +148,73 @@ const list = (items: string[]) => `<ul>${items.map((item) => `<li>${item}</li>`)
 const section = (id: string, title: string, body: string) =>
   `<section id="${id}"><h2>${escapeHtml(title)}</h2>${body}</section>`
 const paragraph = (text: string) => `<p>${escapeHtml(text)}</p>`
+const markdown = (text: string) =>
+  renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm] }, text))
+
+const FAQ_HEADING = 'Common questions'
+const RELATED_HEADING = 'Related pages'
+
+const relatedRoutes = (content: PageContent) =>
+  content.related.map((relatedPath) => {
+    const route = getIndexableRoute(relatedPath)
+    if (!route) throw new Error(`[prerender] ${content.path} links to an unpublished route: ${relatedPath}`)
+    return route
+  })
+
+// Mirrors src/components/Content/ContentSections.tsx: same order, headings and ids.
+const renderContent = (content: PageContent) => {
+  const { intro, steps, sections, terms = [], faq } = content
+  const related = relatedRoutes(content)
+  return [
+    markdown(intro),
+    steps
+      ? section(
+          'steps',
+          steps.heading,
+          `<ol>${steps.items
+            .map(
+              ({ name, text }, index) =>
+                `<li id="step-${index + 1}"><h3>${escapeHtml(name)}</h3>${markdown(text)}</li>`,
+            )
+            .join('')}</ol>`,
+        )
+      : '',
+    ...sections.map(({ id, heading, body }) => section(id, heading, markdown(body))),
+    ...terms.map(({ id, term, definition }) => section(id, term, markdown(definition))),
+    faq
+      ? section(
+          'faq',
+          FAQ_HEADING,
+          faq.map(({ question, answer }) => `<h3>${escapeHtml(question)}</h3>${markdown(answer)}`).join(''),
+        )
+      : '',
+    related.length ? `<h2>${RELATED_HEADING}</h2>${list(related.map((route) => link(route.path, route.name)))}` : '',
+  ].join('')
+}
+
+// Site-relative links would not resolve once the file is read outside the site.
+const absoluteLinks = (text: string) => text.replace(/\]\(\//g, `](${SITE_URL}/`)
+
+const renderMarkdownFile = (route: ContentRoute, content: PageContent) => {
+  const { intro, steps, sections, terms = [], faq = [] } = content
+  return `${absoluteLinks(
+    [
+      `# ${route.heading}`,
+      `Source: ${getCanonicalUrl(route.path)}\nUpdated: ${route.updated}`,
+      intro,
+      ...(steps
+        ? [
+            `## ${steps.heading}`,
+            steps.items.map(({ name, text }, index) => `${index + 1}. **${name}.** ${text}`).join('\n'),
+          ]
+        : []),
+      ...sections.flatMap(({ heading, body }) => [`## ${heading}`, body]),
+      ...terms.flatMap(({ term, definition }) => [`## ${term}`, definition]),
+      ...(faq.length ? [`## ${FAQ_HEADING}`] : []),
+      ...faq.flatMap(({ question, answer }) => [`### ${question}`, answer]),
+    ].join('\n\n'),
+  )}\n`
+}
 
 const renderDocumentation = () =>
   DOCUMENTATION_SECTIONS.map(({ id, title, answer, links }) => {
@@ -147,24 +242,41 @@ const renderFund = () =>
   section(
     'donations',
     'Donations on-chain',
-    list(donations.map(({ recipient, amountUsd, txUrl }) => link(txUrl, `${amountUsd} USD · ${recipient}`))),
+    list(
+      donations.map(({ recipient, amountUsd, date, txUrl }) =>
+        link(txUrl, `${date.slice(0, 10)} · ${amountUsd} USD · ${recipient}`),
+      ),
+    ),
   )
 
 const renderBody = (routePath: string, title: string, description: string) => {
   let heading = title.replace(BRAND_SUFFIX, '')
-  let body = paragraph(description)
+  const contentRoute = getContentRoute(routePath)
+  const content = getPageContent(routePath) ?? getAppGuide(routePath)
+  let body = content ? renderContent(content) : paragraph(description)
+  if (contentRoute) {
+    heading = contentRoute.heading
+    body = paragraph(`Updated ${contentRoute.updated}`) + body
+  }
   if (routePath === '/') {
     heading = HOME_HEADING
+  }
+  if (routePath === '/roadmap') {
     body =
-      paragraph(PROJECT_FAQ[0].answer) +
-      list([
-        link('/documentation', 'BNB Smart Chain wallet and PlantSwap guides'),
-        link('/developmentfund#fund-split', 'How the Development Fund is split'),
-      ])
+      paragraph(ROADMAP_INTRO) +
+      section('shipped', 'Shipped', list(ROADMAP_SHIPPED.map(escapeHtml))) +
+      section('next', 'Up next', list(ROADMAP_NEXT.map(escapeHtml)))
   }
   if (routePath === '/documentation') {
     heading = DOCUMENTATION_TITLE
-    body = paragraph(DOCUMENTATION_INTRO) + renderDocumentation()
+    body =
+      paragraph(DOCUMENTATION_INTRO) +
+      renderDocumentation() +
+      section(
+        'guides',
+        DOCUMENTATION_GUIDES_TITLE,
+        list(CONTENT_ROUTES.map((route) => `${link(route.path, route.name)}: ${escapeHtml(route.description)}`)),
+      )
   }
   if (routePath === '/developmentfund') {
     heading = FUND_TITLE
@@ -177,12 +289,17 @@ const renderBody = (routePath: string, title: string, description: string) => {
     ).join('')
   }
 
+  const parent = getIndexableRoute(routePath)?.parent
+  const parentRoute = parent && getIndexableRoute(parent)
+  const trail = parentRoute
+    ? `<nav aria-label="Breadcrumb">${link('/', 'Home')} / ${link(parentRoute.path, parentRoute.name)}</nav>`
+    : ''
   const links = INDEXABLE_ROUTES.filter((route) => route.path !== routePath).map((route) =>
     link(route.path, route.name),
   )
   return `<div id="root"><div class="prerender">
       <header><a href="/"><img src="/logo.png" alt="" width="48" height="48" /> ${SITE_NAME}</a></header>
-      <main><h1>${escapeHtml(heading)}</h1>${body}</main>
+      <main>${trail}<h1>${escapeHtml(heading)}</h1>${body}</main>
       <nav aria-label="${SITE_NAME} pages">${list(links)}</nav>
     </div></div>`
 }
@@ -193,21 +310,37 @@ const outputFile = (routePath: string) =>
 const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
   const groups = [
     {
-      heading: 'Guides and smart contracts',
-      routes: ['/documentation', '/project'],
+      heading: 'Guides',
+      routes: [
+        '/documentation',
+        '/project',
+        ...CONTENT_ROUTES.filter(({ group }) => group === 'guide').map(({ path: guidePath }) => guidePath),
+      ],
+    },
+    {
+      heading: 'Reference',
+      routes: CONTENT_ROUTES.filter(({ group }) => group === 'reference').map(({ path: refPath }) => refPath),
       extra: [
         '- [PlantSwap smart contracts](https://github.com/PlantSwapFinance/plantswapfinance-contracts): Contract source code on GitHub',
       ],
     },
-    { heading: 'Trading and staking', routes: ['/swap', '/pools', '/farms', '/gardens'] },
-    { heading: 'Funding and roadmap', routes: ['/developmentfund', '/foundation', '/roadmap'] },
+    {
+      heading: 'Calculators',
+      routes: CONTENT_ROUTES.filter(({ group }) => group === 'tool').map(({ path: toolPath }) => toolPath),
+    },
+    { heading: 'Trading and staking', routes: ['/swap', '/farms', '/gardens', '/verticalgardens', '/foundation/buy'] },
+    { heading: 'Funding and governance', routes: ['/developmentfund', '/foundation', '/vote', '/roadmap'] },
   ]
   return [
     `# ${SITE_NAME}`,
     '',
     `> ${DEFAULT_META.description}`,
     '',
-    'The Development Fund page explains the fund split and links to the public wallet and donation transactions.',
+    `PLANT contract address on BNB Smart Chain (chain ID 56): ${PLANT_ADDRESS}`,
+    '',
+    'Swaps use PancakeSwap V2 liquidity. PLANT is staked in Gardens; the older Pools ended on May 31, 2021.',
+    '',
+    'Guide, reference and calculator pages are also available as Markdown: add .md to the URL.',
     '',
     ...groups.flatMap(({ heading, routes, extra = [] }) => [
       `## ${heading}`,
@@ -222,6 +355,7 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
     ]),
     '## Optional',
     '',
+    `- [Full text](${SITE_URL}/llms-full.txt): All guides and references in one Markdown file`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Every indexable page`,
     '',
   ].join('\n')
@@ -275,5 +409,12 @@ fs.writeFileSync(
 
 fs.writeFileSync(path.join(BUILD, 'llms.txt'), renderLlmsTxt(pages), 'utf8')
 
+const markdownFiles = CONTENT_ROUTES.map((route) => {
+  const text = renderMarkdownFile(route, getPageContent(route.path))
+  fs.writeFileSync(path.join(BUILD, `${route.path.slice(1)}.md`), text, 'utf8')
+  return text
+})
+fs.writeFileSync(path.join(BUILD, 'llms-full.txt'), markdownFiles.join('\n---\n\n'), 'utf8')
+
 // eslint-disable-next-line no-console
-console.log(`[prerender] wrote ${pages.length} pages, app.html and llms.txt to ${BUILD}`)
+console.log(`[prerender] wrote ${pages.length} pages, ${markdownFiles.length} Markdown files and llms.txt to ${BUILD}`)

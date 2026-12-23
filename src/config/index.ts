@@ -7,8 +7,6 @@ BigNumber.config({
   DECIMAL_PLACES: 80,
 })
 
-export const BSC_BLOCK_TIME = 3
-
 export const BASE_BSC_SCAN_URLS = {
   [ChainId.BSC]: 'https://bscscan.com',
   [ChainId.BSC_TESTNET]: 'https://testnet.bscscan.com',
@@ -20,8 +18,6 @@ export const BASE_BSC_SCAN_URLS = {
 // PLANT_PER_BLOCK in config/index.ts = 0.02 as we only change the amount sent to the burn pool which is effectively a farm.
 // CAKE/Block in src/views/Home/components/PlantDataRow.tsx = 19 (40 - Amount sent to burn pool)
 export const PLANT_PER_BLOCK = new BigNumber(0.02)
-export const BLOCKS_PER_YEAR = new BigNumber((60 / BSC_BLOCK_TIME) * 60 * 24 * 365) // 10512000
-export const CAKE_PER_BLOCK = PLANT_PER_BLOCK.times(BLOCKS_PER_YEAR)
 export const BASE_URL = 'https://plantswap.finance'
 export const BASE_ADD_LIQUIDITY_URL = `${BASE_URL}/add`
 export const BASE_LIQUIDITY_POOL_URL = `${BASE_URL}/pool`

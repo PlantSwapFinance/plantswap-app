@@ -13,6 +13,8 @@ const garden = (overrides: Partial<VerticalGarden> = {}): VerticalGarden =>
     // 1,000 blocks between the two updates, 1,000 tokens staked.
     lastRewardUpdateBlock: new BigNumber(2000),
     lastRewardUpdateBlockPrevious: new BigNumber(1000),
+    // Those blocks took 3 seconds each.
+    lastRewardUpdateSeconds: 3000,
     lastRewardUpdateTotalStakedToken: new BigNumber(1000),
     lastRewardUpdateRewardTokenGained: new BigNumber(0.01),
     lastRewardUpdatePlantGained: new BigNumber(0.02),
@@ -22,20 +24,22 @@ const garden = (overrides: Partial<VerticalGarden> = {}): VerticalGarden =>
 
 const plantPrice = new BigNumber(0.5)
 const cakePrice = new BigNumber(2)
+// Blocks in a year at 0.45 seconds per block.
+const blocksPerYear = 70080000
 
 describe('getVerticalGardenAprs', () => {
-  it('annualises the reward gained per staked token', () => {
-    const { rewardTokenApr } = getVerticalGardenAprs(garden(), plantPrice, cakePrice)
+  it('annualises the reward over the time it took, not over the block count', () => {
+    const { rewardTokenApr } = getVerticalGardenAprs(garden(), plantPrice, cakePrice, blocksPerYear)
 
-    // 0.01 / 1000 blocks * 10,512,000 blocks / 1000 staked * 100
+    // 0.01 / 3000 seconds * 31,536,000 seconds / 1000 staked * 100
     expect(rewardTokenApr.toNumber()).toBeCloseTo(10.512)
   })
 
   it('converts the PLANT gained to the price of the staked CAKE', () => {
-    const { plantTokenApr } = getVerticalGardenAprs(garden(), plantPrice, cakePrice)
+    const { plantTokenApr } = getVerticalGardenAprs(garden(), plantPrice, cakePrice, blocksPerYear)
 
-    // 0.02 / 1000 * 10,512,000 / 1000 = 0.21024 PLANT per CAKE per year, at 0.5 / 2 CAKE per PLANT
-    expect(plantTokenApr.toNumber()).toBeCloseTo(5.256)
+    // 0.02 / 1000 * 70,080,000 / 1000 = 1.4016 PLANT per CAKE per year, at 0.5 / 2 CAKE per PLANT
+    expect(plantTokenApr.toNumber()).toBeCloseTo(35.04)
   })
 
   it('uses the configured price for staking tokens other than CAKE', () => {
@@ -43,9 +47,22 @@ describe('getVerticalGardenAprs', () => {
       garden({ stakingToken: token('BREW'), stakingRewardToken: token('BREW'), stakingTokenPrice: 1 } as never),
       plantPrice,
       cakePrice,
+      blocksPerYear,
     )
 
-    expect(plantTokenApr.toNumber()).toBeCloseTo(10.512)
+    expect(plantTokenApr.toNumber()).toBeCloseTo(70.08)
+  })
+
+  it('leaves the reward APR at zero while the time between updates is unknown', () => {
+    const { rewardTokenApr, plantTokenApr } = getVerticalGardenAprs(
+      garden({ lastRewardUpdateSeconds: undefined }),
+      plantPrice,
+      cakePrice,
+      blocksPerYear,
+    )
+
+    expect(rewardTokenApr.toNumber()).toBe(0)
+    expect(plantTokenApr.toNumber()).toBeGreaterThan(0)
   })
 
   it('returns zero until the garden has been updated twice or has a stake', () => {
@@ -53,11 +70,13 @@ describe('getVerticalGardenAprs', () => {
       garden({ lastRewardUpdateBlockPrevious: new BigNumber(2000) }),
       plantPrice,
       cakePrice,
+      blocksPerYear,
     )
     const noStake = getVerticalGardenAprs(
       garden({ lastRewardUpdateTotalStakedToken: new BigNumber(0) }),
       plantPrice,
       cakePrice,
+      blocksPerYear,
     )
 
     ;[noBlocks, noStake].forEach(({ rewardTokenApr, plantTokenApr }) => {

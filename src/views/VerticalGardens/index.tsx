@@ -9,6 +9,7 @@ import { useTranslation } from 'contexts/Localization'
 import usePersistState from 'hooks/usePersistState'
 import useViewMode from 'hooks/useViewMode'
 import { useFetchPubliVerticalGardensData, useVerticalGardens } from 'state/verticalGardens/hooks'
+import { useBlocksPerYear } from 'state/block/hooks'
 import { usePollFarmsData, usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
 import { latinise } from 'utils/latinise'
 import FlexLayout from 'components/Layout/Flex'
@@ -97,6 +98,7 @@ const Pools: React.FC = () => {
     farmAvailable: farmViewAvailable,
   })
   const plantPrice = usePricePlantBusd()
+  const blocksPerYear = useBlocksPerYear()
   const cakePrice = usePriceCakeBusd()
   const [sortOption, setSortOption] = useState('hot')
   const chosenPoolsLength = useRef(0)
@@ -222,7 +224,9 @@ const Pools: React.FC = () => {
   if (activeViewMode === ViewMode.CARD) {
     layout = cardLayout
   } else if (activeViewMode === ViewMode.FARM) {
-    const aprs = chosenPools.map((verticalGarden) => getVerticalGardenAprs(verticalGarden, plantPrice, cakePrice))
+    const aprs = chosenPools.map((verticalGarden) =>
+      getVerticalGardenAprs(verticalGarden, plantPrice, cakePrice, blocksPerYear),
+    )
     const highestApr = chosenPools.reduce(
       (highest, verticalGarden, i) =>
         verticalGarden.isFinished

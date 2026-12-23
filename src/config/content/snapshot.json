@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-23",
+  "block": 141091420,
+  "blockTimeSeconds": 0.45,
+  "plantPerBlock": 0.02,
+  "totalAllocPoint": 2050,
+  "totalSupply": 2938129,
+  "burned": 35687,
+  "allocations": [
+    {
+      "pid": 0,
+      "allocPoint": 210,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 4,
+      "allocPoint": 1275,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 7,
+      "allocPoint": 20,
+      "depositFeeBP": 100
+    },
+    {
+      "pid": 8,
+      "allocPoint": 10,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 9,
+      "allocPoint": 20,
+      "depositFeeBP": 100
+    },
+    {
+      "pid": 10,
+      "allocPoint": 0,
+      "depositFeeBP": 100
+    },
+    {
+      "pid": 18,
+      "allocPoint": 50,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 24,
+      "allocPoint": 5,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 27,
+      "allocPoint": 400,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 30,
+      "allocPoint": 30,
+      "depositFeeBP": 0
+    },
+    {
+      "pid": 31,
+      "allocPoint": 30,
+      "depositFeeBP": 0
+    }
+  ],
+  "finishedPools": [
+    {
+      "sousId": 1,
+      "endBlock": 7879390,
+      "ended": "2021-05-31"
+    },
+    {
+      "sousId": 2,
+      "endBlock": 7879390,
+      "ended": "2021-05-31"
+    },
+    {
+      "sousId": 3,
+      "endBlock": 7879390,
+      "ended": "2021-05-31"
+    }
+  ],
+  "proposals": [
+    {
+      "id": "0x05248efcfc107aba0d21e072e7edb9e516d1ac36b23839dc8342a5292269131c",
+      "title": "Proposal to move most PLANT rewards from the CAKE Vertical Garden to the PLANT Garden",
+      "ended": "2026-12-18",
+      "votes": 1,
+      "result": "For"
+    },
+    {
+      "id": "0x02525d8ab67902a0abdf1b71714d1cf1abea4c77923bc519e00a4b42efaea91c",
+      "title": "Proposal to sell Foundation PLANT rewards at a fixed price",
+      "ended": "2026-12-14",
+      "votes": 2,
+      "result": "For"
+    },
+    {
+      "id": "0x39e12a165b54ebc5a5330f40530be025e2ee535cceb7bf4ad7f143c1e41a07b7",
+      "title": "Reallocate CAKE Garden rewards to the PLANT Garden",
+      "ended": "2026-12-14",
+      "votes": 3,
+      "result": "For"
+    },
+    {
+      "id": "0x980ff17b8cf8eafc71153b7be57fbdb44a7c6091dde72fd8ae8221eaa14f4fbb",
+      "title": "Concentrate PLANT farm rewards in the PLANT-BNB pool",
+      "ended": "2026-12-14",
+      "votes": 3,
+      "result": "For"
+    },
+    {
+      "id": "QmewQaTaNHyWDvcubzofNbWxxD7DWAxE9sX566jjiQixqp",
+      "title": "Give PLANT reward to BANANA/BANANA Vertical Garden",
+      "ended": "2021-07-30",
+      "votes": 2,
+      "result": "Yes"
+    },
+    {
+      "id": "QmTSjuR7vweV3QVm6YG4VEDNHy43yP4PZFaL2Wexj5t81v",
+      "title": "Automatically burn 1%+ of the PLANT emission rate",
+      "ended": "2021-08-02",
+      "votes": 4,
+      "result": "Yes let's burn more PLANT"
+    },
+    {
+      "id": "QmUBBftCke7fhxSAax8wsdUDysfLJ1rTpA4FYKifn3nM3P",
+      "title": "Give PLANT reward to CAKE/CHESS Vertical Garden",
+      "ended": "2021-07-24",
+      "votes": 3,
+      "result": "Yes"
+    },
+    {
+      "id": "QmTkZUPsuh5aQJWEQSa4myc1qKVhMWkyK5NJki28sTn35M",
+      "title": "Add a deposit fee to all gardens except PLANT",
+      "ended": "2021-07-19",
+      "votes": 3,
+      "result": "Yes add a deposit fee of 1%"
+    },
+    {
+      "id": "QmRPQnBV2H1hnHidXpnZemt83dyLwb35N1rHovLW8oRM2Y",
+      "title": "Give PLANT reward to EGGP/EGGP Vertical Garden",
+      "ended": "2021-07-19",
+      "votes": 3,
+      "result": "Yes"
+    },
+    {
+      "id": "QmW7m1u3SZBQPjujKXnoFC2se4NQ1iQ5nDagZMxZez2ENP",
+      "title": "Give PLANT reward to BREW/BREW Vertical Garden",
+      "ended": "2021-07-19",
+      "votes": 3,
+      "result": "No"
+    },
+    {
+      "id": "QmSrnKkYf9NKRCXHnBALSiDBfuJWBgaPxgR3iED4oyrw9w",
+      "title": "What is the next asset to add to the Garden?",
+      "ended": "2021-05-17",
+      "votes": 9,
+      "result": "NUTS"
+    }
+  ]
+}

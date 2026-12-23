@@ -20,7 +20,6 @@
 /collectiblesfarms/*        /app.html        200
 /collectibles/*             /app.html        200
 /market/*                   /app.html        200
-/foundation/donate          /app.html        200
 /foundation/proposal/*      /app.html        200
 /foundation/nonprofit/*     /app.html        200
 /developmentFund/*          /app.html        200

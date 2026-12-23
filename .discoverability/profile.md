@@ -15,7 +15,7 @@ Netlify runs `yarn build`: Vite builds the SPA, then scripts write the sitemap, 
 
 ## Route map
 
-31 indexable URLs: 18 app and project pages, 8 guides, 3 references, 2 calculators. `/market` and `/foundation/donate` are noindex until their features work. Wallet, liquidity, team, proposal and dashboard routes use the noindex shell. Unknown URLs answer 404.
+32 indexable URLs: 19 app and project pages, 8 guides, 3 references, 2 calculators. `/market` is noindex until its feature works. Wallet, liquidity, team, proposal and dashboard routes use the noindex shell. Unknown URLs answer 404.
 
 ## Data sources
 

@@ -47,5 +47,5 @@ Updated 2026-12-23. Mode: run.
 
 ## Needs an owner decision
 
-- Fix or remove the donation form and the NFT market. Both stay out of the index until then.
+- Fix or remove the NFT market. It stays out of the index until then.
 - Whether to commission an audit. The risks page says that no audit is published.

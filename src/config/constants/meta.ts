@@ -106,10 +106,14 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       path,
     )
   }
-  // Not indexed: the form still runs a swap to the sender's own wallet and has no donation recipient.
   if (path === '/foundation/donate') {
     return withMetaPath(
-      buildMeta(path, t('Donate'), 'Donate to the PlantSwap Foundation.', OG_IMAGES.foundation, true),
+      buildMeta(
+        path,
+        t('Donate to the Development Fund'),
+        'Donate BNB or a BEP-20 token to the PlantSwap Development Fund wallet. See the recipient address and how the fund is split before you confirm.',
+        OG_IMAGES.foundation,
+      ),
       path,
     )
   }
@@ -492,6 +496,14 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     changefreq: 'weekly',
     priority: 0.7,
     sources: ['src/views/Foundation/Buy', GUIDE_SOURCE],
+    parent: '/foundation',
+  },
+  {
+    path: '/foundation/donate',
+    name: 'Donate to the Development Fund',
+    changefreq: 'monthly',
+    priority: 0.6,
+    sources: ['src/views/Foundation/Donate', 'src/config/constants/fundWallets.ts', GUIDE_SOURCE],
     parent: '/foundation',
   },
   { path: '/vote', name: 'Governance', changefreq: 'weekly', priority: 0.7, sources: ['src/views/Vote', GUIDE_SOURCE] },

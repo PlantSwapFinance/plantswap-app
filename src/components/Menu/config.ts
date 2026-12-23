@@ -99,6 +99,10 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
     icon: 'MoreIcon',
     items: [
       {
+        label: t('Documentation'),
+        href: '/documentation',
+      },
+      {
         label: t('Contact'),
         href: '/contact-us',
       },
@@ -126,9 +130,8 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
         target: '_blank',
       },
       {
-        label: t('PlantSwap Token'),
-        href: 'https://bscscan.com/token/0x58BA5Bd8872ec18BD360a9592149daed2fC57c69',
-        target: '_blank',
+        label: t('PLANT token'),
+        href: '/plant-token',
       },
     ],
   },

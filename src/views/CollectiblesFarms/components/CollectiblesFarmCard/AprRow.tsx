@@ -2,6 +2,7 @@ import React from 'react'
 import { Flex, TooltipText, HelpIcon, useTooltip, Skeleton } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import Balance from 'components/Balance'
+import { useBlocksPerYear } from 'state/block/hooks'
 import { CollectiblesFarm } from 'state/types'
 import { getCollectiblesFarmApr } from '../../helpers'
 
@@ -12,6 +13,7 @@ interface AprRowProps {
 
 const AprRow: React.FC<AprRowProps> = ({ collectiblesFarm }) => {
   const { t } = useTranslation()
+  const blocksPerYear = useBlocksPerYear()
   const { stakingRewardToken, isFinished } = collectiblesFarm
 
   const {
@@ -39,7 +41,7 @@ const AprRow: React.FC<AprRowProps> = ({ collectiblesFarm }) => {
           <Balance
             fontSize="16px"
             isDisabled={isFinished}
-            value={getCollectiblesFarmApr(collectiblesFarm)}
+            value={getCollectiblesFarmApr(collectiblesFarm, blocksPerYear)}
             decimals={2}
             unit="%"
             bold

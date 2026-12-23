@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import { BLOCKS_PER_YEAR, CAKE_PER_BLOCK } from 'config'
+import { PLANT_PER_BLOCK } from 'config'
 import lpAprs from 'config/constants/lpAprs.json'
 
 /**
@@ -8,6 +8,7 @@ import lpAprs from 'config/constants/lpAprs.json'
  * @param rewardTokenPrice Token price in the same quote currency
  * @param totalStaked Total amount of stakingToken in the pool
  * @param tokenPerBlock Amount of new plant allocated to the pool for each new block
+ * @param blocksPerYear Blocks the chain makes in a year, see useBlocksPerYear
  * @returns Null if the APR is NaN or infinite.
  */
 export const getPoolApr = (
@@ -15,8 +16,9 @@ export const getPoolApr = (
   rewardTokenPrice: number,
   totalStaked: number,
   tokenPerBlock: number,
+  blocksPerYear: number,
 ): number => {
-  const totalRewardPricePerYear = new BigNumber(rewardTokenPrice).times(tokenPerBlock).times(BLOCKS_PER_YEAR)
+  const totalRewardPricePerYear = new BigNumber(rewardTokenPrice).times(tokenPerBlock).times(blocksPerYear)
   const totalStakingTokenInPool = new BigNumber(stakingTokenPrice).times(totalStaked)
   const apr = totalRewardPricePerYear.div(totalStakingTokenInPool).times(100)
   return apr.isNaN() || !apr.isFinite() ? null : apr.toNumber()
@@ -27,6 +29,8 @@ export const getPoolApr = (
  * @param poolWeight allocationPoint / totalAllocationPoint
  * @param plantPriceUsd Plant price in USD
  * @param poolLiquidityUsd Total pool liquidity in USD
+ * @param farmAddress Address of the LP token
+ * @param blocksPerYear Blocks the chain makes in a year, see useBlocksPerYear
  * @returns
  */
 export const getFarmApr = (
@@ -34,8 +38,9 @@ export const getFarmApr = (
   plantPriceUsd: BigNumber,
   poolLiquidityUsd: BigNumber,
   farmAddress: string,
+  blocksPerYear: number,
 ): { plantRewardsApr: number; lpRewardsApr: number } => {
-  const yearlyPlantRewardAllocation = CAKE_PER_BLOCK.times(poolWeight)
+  const yearlyPlantRewardAllocation = PLANT_PER_BLOCK.times(blocksPerYear).times(poolWeight)
   const plantRewardsApr = yearlyPlantRewardAllocation.times(plantPriceUsd).div(poolLiquidityUsd).times(100)
   let plantRewardsAprAsNumber = null
   if (!plantRewardsApr.isNaN() && plantRewardsApr.isFinite()) {

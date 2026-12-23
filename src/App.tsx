@@ -7,7 +7,7 @@ import Cookies from 'js-cookie'
 import useEagerConnect from 'hooks/useEagerConnect'
 import useTrackWalletConnect from 'hooks/useTrackWalletConnect'
 import visitorsApi from 'utils/calls/visitors'
-import { usePollBlockNumber } from 'state/block/hooks'
+import { useMeasureBlockTime, usePollBlockNumber } from 'state/block/hooks'
 import { usePollCoreFarmData } from 'state/farms/hooks'
 import { useFetchProfile } from 'state/profile/hooks'
 import { DatePickerPortal } from 'components/DatePicker'
@@ -144,6 +144,7 @@ const App: React.FC = () => {
   }, [account])
 
   usePollBlockNumber()
+  useMeasureBlockTime()
   useEagerConnect()
   useTrackWalletConnect()
   useFetchProfile()

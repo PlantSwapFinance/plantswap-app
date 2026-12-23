@@ -2,6 +2,7 @@ import React from 'react'
 import { Flex, TooltipText, IconButton, useModal, CalculateIcon, Skeleton, useTooltip } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import Balance from 'components/Balance'
+import { useBlocksPerYear } from 'state/block/hooks'
 import { usePricePlantBusd, usePriceCakeBusd } from 'state/farms/hooks'
 import ApyCalculatorModal from 'components/ApyCalculatorModal'
 import { VerticalGarden } from 'state/types'
@@ -32,6 +33,7 @@ const AprRow: React.FC<AprRowProps> = ({ verticalGarden }) => {
 
   const plantPrice = usePricePlantBusd()
   const cakePrice = usePriceCakeBusd()
+  const blocksPerYear = useBlocksPerYear()
 
   const roundingDecimals = 2
   const compoundFrequency = 0
@@ -41,6 +43,7 @@ const AprRow: React.FC<AprRowProps> = ({ verticalGarden }) => {
     verticalGarden,
     plantPrice,
     cakePrice,
+    blocksPerYear,
   )
 
   const apyModalLink = stakingToken.address ? `/swap?outputCurrency=${getAddress(stakingToken.address)}` : '/swap'

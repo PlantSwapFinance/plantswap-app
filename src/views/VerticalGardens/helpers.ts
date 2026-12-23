@@ -1,7 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { VerticalGarden } from 'state/types'
-
-const BLOCKS_PER_YEAR = 10512000
+import { SECONDS_PER_YEAR } from 'utils/blockTime'
 
 export interface VerticalGardenAprs {
   /** APR paid in the staking reward token, in percent. */
@@ -14,11 +13,17 @@ export interface VerticalGardenAprs {
  * APRs of a vertical garden, from the rewards gained between its last two
  * updates. Shared by the garden card and the farm view so both show the same
  * numbers.
+ *
+ * PLANT is minted per block, so its APR follows the chain's current block time.
+ * The reward token comes from another protocol, which pays it over time whatever
+ * the block time is. Its APR uses the time that really passed between the two
+ * updates, which can be years old and from when blocks were slower.
  */
 export const getVerticalGardenAprs = (
   verticalGarden: VerticalGarden,
   plantPrice: BigNumber,
   cakePrice: BigNumber,
+  blocksPerYear: number,
 ): VerticalGardenAprs => {
   const {
     stakingToken,
@@ -28,6 +33,7 @@ export const getVerticalGardenAprs = (
     lastRewardUpdateTotalStakedToken,
     lastRewardUpdateRewardTokenGained,
     lastRewardUpdatePlantGained,
+    lastRewardUpdateSeconds,
     stakingTokenPrice,
   } = verticalGarden
 
@@ -41,8 +47,11 @@ export const getVerticalGardenAprs = (
   let plantTokenApr = new BigNumber(0)
 
   if (blockCount.gt(0) && totalStaked.gt(0)) {
-    const rewardPerStakedTokenPerYear = rewardGained.div(blockCount).multipliedBy(BLOCKS_PER_YEAR).div(totalStaked)
-    const plantPerStakedTokenPerYear = plantGained.div(blockCount).multipliedBy(BLOCKS_PER_YEAR).div(totalStaked)
+    const rewardPerStakedTokenPerYear =
+      lastRewardUpdateSeconds > 0
+        ? rewardGained.div(lastRewardUpdateSeconds).multipliedBy(SECONDS_PER_YEAR).div(totalStaked)
+        : new BigNumber(0)
+    const plantPerStakedTokenPerYear = plantGained.div(blockCount).multipliedBy(blocksPerYear).div(totalStaked)
 
     rewardTokenApr = rewardPerStakedTokenPerYear.multipliedBy(100)
     if (stakingRewardToken.symbol === 'ODDZ') {

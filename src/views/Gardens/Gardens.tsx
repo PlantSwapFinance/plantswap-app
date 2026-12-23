@@ -18,6 +18,7 @@ import { ChainId } from '@pancakeswap/sdk'
 import styled from 'styled-components'
 import FlexLayout from 'components/Layout/Flex'
 import Page from 'components/Layout/Page'
+import { useBlocksPerYear } from 'state/block/hooks'
 import { useFarms, usePollFarmsData, usePricePlantBusd, usePriceCakeBusd } from 'state/farms/hooks'
 import usePersistState from 'hooks/usePersistState'
 import useViewMode from 'hooks/useViewMode'
@@ -139,6 +140,7 @@ const Gardens: React.FC<GardensProps> = (gardensProps) => {
   const { t } = useTranslation()
   const { data: gardensLP, userDataLoaded } = useFarms()
   const plantPrice = usePricePlantBusd()
+  const blocksPerYear = useBlocksPerYear()
   const priceCake = usePriceCakeBusd()
   const [query, setQuery] = useState('')
   const { account } = useActiveWeb3React()
@@ -203,7 +205,13 @@ const Gardens: React.FC<GardensProps> = (gardensProps) => {
           totalLiquidity = new BigNumber(garden.lpTotalInQuoteToken).times(priceCake)
         }
         const { plantRewardsApr, lpRewardsApr } = isActive
-          ? getFarmApr(new BigNumber(garden.poolWeight), plantPrice, totalLiquidity, garden.lpAddresses[ChainId.BSC])
+          ? getFarmApr(
+              new BigNumber(garden.poolWeight),
+              plantPrice,
+              totalLiquidity,
+              garden.lpAddresses[ChainId.BSC],
+              blocksPerYear,
+            )
           : { plantRewardsApr: 0, lpRewardsApr: 0 }
 
         return { ...garden, apr: plantRewardsApr, lpRewardsApr, liquidity: totalLiquidity }
@@ -217,7 +225,7 @@ const Gardens: React.FC<GardensProps> = (gardensProps) => {
       }
       return gardensToDisplayWithAPR
     },
-    [plantPrice, priceCake, query, isActive],
+    [plantPrice, priceCake, query, isActive, blocksPerYear],
   )
 
   const handleChangeQuery = (event: React.ChangeEvent<HTMLInputElement>) => {

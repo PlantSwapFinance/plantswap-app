@@ -11,9 +11,13 @@ import { getCollectiblesFarmApr } from './helpers'
  * label in the farm view. What is staked is NFTs, which have no coin, so the
  * tower only shows the reward token.
  */
-export const toFarmViewItem = (collectiblesFarm: CollectiblesFarm, t: ContextApi['t']): FarmViewItem => {
+export const toFarmViewItem = (
+  collectiblesFarm: CollectiblesFarm,
+  blocksPerYear: number,
+  t: ContextApi['t'],
+): FarmViewItem => {
   const { cfId, label, stakingRewardToken, isFinished, lastNftStakedCount, userData } = collectiblesFarm
-  const apr = getCollectiblesFarmApr(collectiblesFarm)
+  const apr = getCollectiblesFarmApr(collectiblesFarm, blocksPerYear)
   const aprText = isFinished ? t('Finished') : `${t('APR')} ${formatAmount(apr)}%`
   const stakedCount = userData?.collectiblesBalance ? new BigNumber(userData.collectiblesBalance).toNumber() : 0
 

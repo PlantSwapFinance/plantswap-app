@@ -16458,8 +16458,8 @@ __metadata:
   linkType: hard
 
 "resend@npm:^6.0.0":
-  version: 6.48.0
-  resolution: "resend@npm:6.48.0"
+  version: 6.51.2
+  resolution: "resend@npm:6.51.2"
   dependencies:
     postal-mime: "npm:2.7.6"
     standardwebhooks: "npm:1.1.1"
@@ -16468,7 +16468,7 @@ __metadata:
   peerDependenciesMeta:
     "@react-email/render":
       optional: true
-  checksum: 10c0/6f59a3ea13fe012daca70762d714dd2c3914d5623189c7d4496d1ae127a6f35747a0b5cca6cc3ec2a6f0b3f1d60e35661210a07e68aac9b65888957e6b28bc1e
+  checksum: 10c0/37f0071ff02e08b0c7949ccb50c0ad0f7febf28df62d5c5d3840b59105e76f298bef6f31e8a9722312c30025b4ac72e94000ed7ac3a509507d3be3440ed6a965
   languageName: node
   linkType: hard
 

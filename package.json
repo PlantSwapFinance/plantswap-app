@@ -46,7 +46,7 @@
     "@types/react-dom": "^19.0.0",
     "@types/react-router-dom": "^5.1.5",
     "@types/styled-components": "^5.1.7",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@uniswap/token-lists": "1.0.0-beta.34",
     "@uniswap/v2-core": "^1.0.0",
     "@uniswap/v2-periphery": "^1.1.0-beta.0",
@@ -89,7 +89,7 @@
     "split-grid": "^1.0.11",
     "styled-components": "^6.0.0",
     "swiper": "^14.0.0",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "typescript": "^7.0.0",
     "zustand": "^5.0.0"
   },

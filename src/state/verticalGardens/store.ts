@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import verticalGardensConfig from 'config/constants/verticalGardens'
 import { VerticalGardensState, VerticalGarden } from 'state/types'
-import { fetchRewardUpdateSeconds, fetchVerticalGardenTotalStaked } from './fetchVerticalGardens'
+import { fetchPlantPerBlock, fetchRewardUpdateSeconds, fetchVerticalGardenTotalStaked } from './fetchVerticalGardens'
 import {
   fetchVerticalGardensAllowance,
   fetchVerticalGardensRewardAllowance,
@@ -96,7 +96,11 @@ export const fetchVerticalGardensPublicData = async (): Promise<void> => {
   })
   setVerticalGardensPublicData(liveData as VerticalGarden[])
 
-  const rewardUpdateSeconds = await fetchRewardUpdateSeconds(liveData.filter(({ isFinished }) => !isFinished))
+  const [plantPerBlock, rewardUpdateSeconds] = await Promise.all([
+    fetchPlantPerBlock(verticalGardensConfig.filter(({ isFinished }) => !isFinished)),
+    fetchRewardUpdateSeconds(liveData.filter(({ isFinished }) => !isFinished)),
+  ])
+  setVerticalGardensPublicData(plantPerBlock as unknown as VerticalGarden[])
   setVerticalGardensPublicData(rewardUpdateSeconds as VerticalGarden[])
 }
 

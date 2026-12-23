@@ -1,10 +1,12 @@
 import BigNumber from 'bignumber.js'
 import verticalGardensConfig from 'config/constants/verticalGardens'
 import verticalGardenABI from 'config/abi/verticalGardens.json'
+import masterchefABI from 'config/abi/masterchef.json'
 import plantABI from 'config/abi/plant.json'
 import wbnbABI from 'config/abi/weth.json'
+import { VerticalGardenConfig } from 'config/constants/types'
 import multicall from 'utils/multicall'
-import { getAddress, getWbnbAddress } from 'utils/addressHelpers'
+import { getAddress, getMasterGardenerAddress, getWbnbAddress } from 'utils/addressHelpers'
 import { simpleRpcProvider } from 'utils/providers'
 
 // A past block never changes, so each one is read once.
@@ -43,6 +45,36 @@ export const fetchRewardUpdateSeconds = async (verticalGardens: RewardUpdateBloc
     }),
   )
   return results.filter(Boolean)
+}
+
+/**
+ * PLANT the MasterGardener mints for each garden per block, from its allocation points now.
+ * A garden is the only staker of its MasterGardener pool, so it gets the pool's whole share.
+ * Empty when the MasterGardener cannot be read.
+ */
+export const fetchPlantPerBlock = async (verticalGardens: VerticalGardenConfig[]) => {
+  const address = getMasterGardenerAddress()
+  try {
+    const [[plantPerBlock], [totalAllocPoint], ...pools] = await multicall(masterchefABI, [
+      { address, name: 'plantPerBlock' },
+      { address, name: 'totalAllocPoint' },
+      ...verticalGardens.map(({ verticalGardenMasterGardenerPId }) => ({
+        address,
+        name: 'poolInfo',
+        params: [verticalGardenMasterGardenerPId],
+      })),
+    ])
+    return verticalGardens.map(({ vgId }, index) => ({
+      vgId,
+      plantPerBlock: new BigNumber(plantPerBlock.toString())
+        .times(pools[index].allocPoint.toString())
+        .div(totalAllocPoint.toString())
+        .toJSON(),
+    }))
+  } catch (error) {
+    console.warn('Could not read the PLANT allocation of the vertical gardens', error)
+    return []
+  }
 }
 
 export const fetchVerticalGardenTotalStaked = async () => { // NEW

@@ -47,7 +47,7 @@ export function getTxErrorToast(error: unknown): { title: string; description: s
     return {
       title: 'Wallet RPC error',
       description:
-        'MetaMask could not reach the BSC network. Open MetaMask → Settings → Networks → BNB Smart Chain and set RPC URL to https://bsc-dataseed.binance.org, then retry.',
+        'MetaMask could not reach the BSC network. Open MetaMask → Settings → Networks → BNB Smart Chain and set RPC URL to https://bsc-dataseed.bnbchain.org, then retry.',
     }
   }
 

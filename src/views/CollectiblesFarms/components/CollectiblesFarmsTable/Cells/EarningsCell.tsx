@@ -29,7 +29,6 @@ const EarningsCell: React.FC<EarningsCellProps> = ({ collectiblesFarm, account, 
   const { cfId, stakingRewardToken, 
     // userData, 
     stakingExtraRewardTokenPrice } = collectiblesFarm
-  const isManualPlantPool = cfId === 0
 
   const earnings = new BigNumber(0)
   // const earnings = userData?.pendingReward ? new BigNumber(userData.pendingReward) : BIG_ZERO
@@ -51,7 +50,6 @@ const EarningsCell: React.FC<EarningsCellProps> = ({ collectiblesFarm, account, 
       earningsDollarValue={stakingRewardTokenDollarBalance}
       cfId={cfId}
       isBnbPool={isBnbPool}
-      isCompoundPool={isManualPlantPool}
     />,
   )
 

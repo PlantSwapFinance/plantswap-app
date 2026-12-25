@@ -103,7 +103,7 @@ const createLid = (): THREE.BufferGeometry =>
     .scale(1, 0.8, 1)
     .translate(0, 0, 0.5)
 
-const createChest = (): THREE.BufferGeometry => {
+export const createChest = (): THREE.BufferGeometry => {
   const { wood, band, inside } = CHEST_COLORS
   const side = (size: [number, number, number], position: [number, number, number], color: string) =>
     paint(new THREE.BoxGeometry(...size), color, { position })
@@ -120,7 +120,7 @@ const createChest = (): THREE.BufferGeometry => {
   ])
 }
 
-const createGold = (): THREE.BufferGeometry => {
+export const createGold = (): THREE.BufferGeometry => {
   const { gold, goldDark } = CHEST_COLORS
   const coins = Array.from({ length: 16 }, (_, i) => {
     const angle = i * 2.4

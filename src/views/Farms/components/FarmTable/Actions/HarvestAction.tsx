@@ -1,28 +1,21 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Button, Heading, Skeleton, Text } from '@plantswap/uikit'
 import BigNumber from 'bignumber.js'
 import { FarmWithStakedValue } from 'views/Farms/components/FarmCard/FarmCard'
 import Balance from 'components/Balance'
-import { originOf, useEffects3D } from 'components/Effects3D'
 import { BIG_ZERO } from 'utils/bigNumber'
 import { getBalanceAmount } from 'utils/formatBalance'
-import { useAppDispatch } from 'state'
-import { fetchFarmUserDataAsync } from 'state/farms'
 import { usePricePlantBusd } from 'state/farms/hooks'
-import useToast from 'hooks/useToast'
 import { useTranslation } from 'contexts/Localization'
-import useHarvestPool from 'hooks/useHarvestPool'
+import useHarvestFarmAction from 'hooks/useHarvestFarmAction'
 
 import { ActionContainer, ActionTitles, ActionContent } from './styles'
-import useActiveWeb3React from '../../../../../hooks/useActiveWeb3React'
 
 interface HarvestActionProps extends FarmWithStakedValue {
   userDataReady: boolean
 }
 
 const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userData, userDataReady }) => {
-  const { toastSuccess, toastError } = useToast()
-  const { play } = useEffects3D()
   const earningsBigNumber = new BigNumber(userData.earnings)
   const plantPrice = usePricePlantBusd()
   let earnings = BIG_ZERO
@@ -36,11 +29,8 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userD
     displayBalance = earnings.toFixed(3, BigNumber.ROUND_DOWN)
   }
 
-  const [pendingTx, setPendingTx] = useState(false)
-  const { onReward } = useHarvestPool(pid)
+  const { harvest, pendingTx } = useHarvestFarmAction(pid, earnings.toNumber())
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
-  const { account } = useActiveWeb3React()
 
   return (
     <ActionContainer>
@@ -61,27 +51,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userD
         </div>
         <Button
           disabled={earnings.eq(0) || pendingTx || !userDataReady}
-          onClick={async (event) => {
-            const button = event.currentTarget
-            setPendingTx(true)
-            try {
-              await onReward()
-              toastSuccess(
-                `${t('Harvested')}!`,
-                t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'PLANT' }),
-              )
-              play('harvest', { origin: originOf(button), amount: earnings.toNumber() })
-            } catch (e) {
-              toastError(
-                t('Error'),
-                t('Please try again. Confirm the transaction and make sure you are paying enough gas!'),
-              )
-              console.error(e)
-            } finally {
-              setPendingTx(false)
-            }
-            dispatch(fetchFarmUserDataAsync({ account, pids: [pid] }))
-          }}
+          onClick={(event) => harvest(event.currentTarget)}
           ml="4px"
         >
           {t('Harvest')}

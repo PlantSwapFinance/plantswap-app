@@ -13,6 +13,7 @@ import UserBanner from './components/UserBanner'
 import { WedgeTopLeft, InnerWedgeWrapper, OuterWedgeWrapper } from './components/WedgeSvgs'
 import DevelopmentFund from './components/DevelopmentFund'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
+import useLand from './land/useLand'
 import useJourney from './scene/useJourney'
 import { JOURNEY_ON, JOURNEY_SIZED, JourneyScrim } from './scene/journeyStyles'
 
@@ -53,11 +54,18 @@ const JourneySection = styled(PageSection)`
   }
 `
 
-const StyledHeroSection = styled(JourneySection)`
+/** The banner of a connected wallet lies over the top of the hero, on one row from the `lg` breakpoint. */
+const BANNER_HEIGHT = 148
+
+const StyledHeroSection = styled(JourneySection)<{ $hasBanner: boolean }>`
   padding-top: 16px;
 
   ${({ theme }) => theme.mediaQueries.md} {
     padding-top: 48px;
+  }
+
+  ${({ theme }) => theme.mediaQueries.lg} {
+    ${({ $hasBanner }) => $hasBanner && `padding-top: ${BANNER_HEIGHT}px;`}
   }
 `
 
@@ -88,6 +96,8 @@ const Home: React.FC = () => {
   const { account } = useActiveWeb3React()
   const { t } = useTranslation()
   const journey = useJourney()
+  const land = useLand()
+  const hotspots = useRef(new Map<string, HTMLElement>())
 
   const heroRef = useRef<HTMLDivElement>(null)
   const farmRef = useRef<HTMLDivElement>(null)
@@ -102,7 +112,14 @@ const Home: React.FC = () => {
       {journey.mounted && (
         <JourneyTrack aria-hidden="true">
           <Scene3DBoundary fallback={null} onFail={journey.onFail} style={journeyBoxStyle}>
-            <HomeJourney sections={sections} isDark={theme.isDark} labels={labels} onReady={journey.onReady} />
+            <HomeJourney
+              sections={sections}
+              isDark={theme.isDark}
+              labels={labels}
+              land={land.scene}
+              hotspots={hotspots}
+              onReady={journey.onReady}
+            />
           </Scene3DBoundary>
         </JourneyTrack>
       )}
@@ -116,13 +133,14 @@ const Home: React.FC = () => {
           }
           index={2}
           hasCurvedDivider={false}
+          $hasBanner={Boolean(account)}
         >
           {account && (
             <UserBannerWrapper>
               <UserBanner />
             </UserBannerWrapper>
           )}
-          <Hero />
+          <Hero land={land} hotspots={hotspots} sceneOn={journey.status === 'on'} />
         </StyledHeroSection>
       </div>
       <div ref={farmRef}>

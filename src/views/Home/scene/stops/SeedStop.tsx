@@ -1,18 +1,25 @@
 import * as THREE from 'three'
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import type { Hotspots } from '../../land/hotspots'
+import { LAND } from '../../land/landLayout'
+import type { LandScene } from '../../land/landModel'
 import BlobShadows from '../BlobShadows'
+import LandCrops from '../LandCrops'
 import Sprout from '../Sprout'
 import { createRandom } from '../forestLayout'
 import { PAINTED, createCropGeometry, mergeParts, paint } from '../geometry'
-import { ramp, smoothRamp } from '../journeyMap'
+import { smoothRamp } from '../journeyMap'
 import { useJourneyState } from '../journeyState'
 import type { JourneyPalette } from '../palette'
 import { FIELD } from '../world'
 
-/** The seed waits a moment, then takes this long to become the plant of the logo. */
+/** The seed waits a moment, then would take this long to become the plant of the logo. */
 const SPROUT_DELAY = 0.35
 const SPROUT_SECONDS = 2.6
+
+/** How fast the camera moves when the land changes. */
+const VIEW_DAMPING = 2
 
 const SPROUT_BLOB = [{ x: 0, z: 0.02, width: 1.7, depth: 1 }]
 
@@ -25,13 +32,21 @@ interface Crop {
   start: number
 }
 
+/** The rows of the field stop short of the visitor's land. */
+const LAND_MARGIN = 0.45
+const isOnLand = (x: number, z: number): boolean =>
+  x > LAND.minX - LAND_MARGIN &&
+  x < LAND.maxX + LAND_MARGIN &&
+  z > LAND.minZ - LAND_MARGIN &&
+  z < LAND.maxZ + LAND_MARGIN
+
 const createCrops = (): Crop[] => {
   const random = createRandom(7)
   const crops: Crop[] = []
   for (let { minZ: z } = FIELD; z <= FIELD.maxZ + 0.01; z += FIELD.stepZ) {
     for (let { minX: x } = FIELD; x <= FIELD.maxX + 0.01; x += FIELD.stepX) {
       const distance = Math.hypot(x, z)
-      if (distance > 0.5) {
+      if (!isOnLand(x, z)) {
         crops.push({
           x: x + (random() - 0.5) * 0.2,
           z: z + (random() - 0.5) * 0.14,
@@ -47,12 +62,20 @@ const createCrops = (): Crop[] => {
 
 const dummy = new THREE.Object3D()
 
-/** The hero: a seed grows into the sprout, then turns out to be one plant in a whole field. */
-const SeedStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
+interface SeedStopProps {
+  palette: JourneyPalette
+  land: LandScene
+  hotspots: Hotspots
+}
+
+/** The hero: the visitor's land around the sprout, which then turns out to be one plot in a whole field. */
+const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
   const journey = useJourneyState()
   const growth = useRef(0)
   const field = useRef<THREE.InstancedMesh>(null)
   const drawnProgress = useRef(-1)
+  /** The first frame starts in place, without a camera move. */
+  const framed = useRef(false)
 
   const crops = useMemo(createCrops, [])
   const cropGeometry = useMemo(createCropGeometry, [])
@@ -105,8 +128,20 @@ const SeedStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
     drawnProgress.current = -1
   }, [crops])
 
-  useFrame(() => {
-    growth.current = ramp(journey.time, SPROUT_DELAY, SPROUT_DELAY + SPROUT_SECONDS)
+  useFrame((_, frameDelta) => {
+    const delta = Math.min(frameDelta, 0.1)
+    if (journey.time > SPROUT_DELAY) {
+      const step = delta / SPROUT_SECONDS
+      growth.current += THREE.MathUtils.clamp(land.growth - growth.current, -step, step)
+    }
+
+    const { landView } = journey
+    const hasCrops = land.crops.length > 0
+    const plot = hasCrops ? 1 : 0
+    const seed = hasCrops || land.growth > 0 ? 0 : 1
+    landView.plot = framed.current ? THREE.MathUtils.damp(landView.plot, plot, VIEW_DAMPING, delta) : plot
+    landView.seed = framed.current ? THREE.MathUtils.damp(landView.seed, seed, VIEW_DAMPING, delta) : seed
+    framed.current = true
 
     // The field only changes with the scroll.
     const mesh = field.current
@@ -135,6 +170,7 @@ const SeedStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
       <mesh geometry={soil}>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
+      <LandCrops land={land} hotspots={hotspots} />
       <Sprout growth={growth} position={[0, 0.12, 0]} />
     </>
   )

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { getCameraPosition, getCameraTarget, getFov, getSideShift } from './cameraPath'
+import { applyLandView, getCameraPosition, getCameraTarget, getFov, getSideShift } from './cameraPath'
 import { getFlow, stepDwell } from './coinFlow'
 import { useJourneyState } from './journeyState'
 
@@ -43,7 +43,9 @@ const JourneyCamera: React.FC<{ scrollProgress: React.RefObject<number> }> = ({ 
       camera.setViewOffset(size.width, size.height, -getSideShift(size.width), 0, size.width, size.height)
     }
     getCameraPosition(journey.progress, camera.position)
-    camera.lookAt(getCameraTarget(journey.progress, lookAt))
+    getCameraTarget(journey.progress, lookAt)
+    applyLandView(journey, camera.position, lookAt)
+    camera.lookAt(lookAt)
   }, FIRST)
 
   return null

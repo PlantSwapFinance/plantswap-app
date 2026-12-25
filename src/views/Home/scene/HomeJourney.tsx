@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef } from 'react'
 import styled from 'styled-components'
 import { useFrame } from '@react-three/fiber'
 import Scene3D from 'components/Scene3D/Scene3D'
+import type { Hotspots } from '../land/hotspots'
+import type { LandScene } from '../land/landModel'
 import Backdrop from './Backdrop'
 import JourneyCamera from './JourneyCamera'
 import JourneyDebug from './JourneyDebug'
@@ -57,6 +59,9 @@ export interface HomeJourneyProps {
   sections: SectionRefs
   isDark: boolean
   labels: LaneLabels
+  /** The visitor's land in the hero, and the page elements that lie over its crops. */
+  land: LandScene
+  hotspots: Hotspots
   onReady: () => void
 }
 
@@ -65,7 +70,7 @@ export interface HomeJourneyProps {
  * the Development Fund plants. Decorative: the page's own text says it all.
  * Loaded lazily, inside a <Scene3DBoundary>.
  */
-const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, onReady }) => {
+const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, land, hotspots, onReady }) => {
   const scrollProgress = useScrollProgress(sections)
   const journey = useMemo(createJourneyState, [])
   const palette = getPalette(isDark)
@@ -89,7 +94,7 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, onR
           <JourneyCamera scrollProgress={scrollProgress} />
           <Backdrop palette={palette} />
           <Visit from={0} to={STOPS.farmEnd + 0.04}>
-            <SeedStop palette={palette} />
+            <SeedStop palette={palette} land={land} hotspots={hotspots} />
           </Visit>
           <Visit from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
             <FarmStop palette={palette} />

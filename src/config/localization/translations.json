@@ -1332,5 +1332,18 @@
   "Donating %amount% %symbol%": "Donating %amount% %symbol%",
   "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.": "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.",
   "Trees": "Trees",
-  "Treasury": "Treasury"
+  "Treasury": "Treasury",
+  "Garden": "Garden",
+  "Vertical Garden": "Vertical Garden",
+  "Your land": "Your land",
+  "Example land": "Example land",
+  "Connect your wallet to see your own stakes grow here.": "Connect your wallet to see your own stakes grow here.",
+  "It shows a full-grown plant with two farms, two gardens and a vertical garden around it, most of them with rewards ready to harvest.": "It shows a full-grown plant with two farms, two gardens and a vertical garden around it, most of them with rewards ready to harvest.",
+  "Reading your stakes…": "Reading your stakes…",
+  "Your stakes could not be read. The page tries again every minute.": "Your stakes could not be read. The page tries again every minute.",
+  "You have a seed and nothing staked yet. Stake to make it grow.": "You have a seed and nothing staked yet. Stake to make it grow.",
+  "Total stake: about %value%": "Total stake: about %value%",
+  "Some of your stakes could not be read, so there may be more.": "Some of your stakes could not be read, so there may be more.",
+  "Show all (%count%)": "Show all (%count%)",
+  "Show less": "Show less"
 }

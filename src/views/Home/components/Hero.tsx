@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 import { Flex, Heading, Button } from '@plantswap/uikit'
@@ -8,6 +8,10 @@ import useTheme from 'hooks/useTheme'
 import { SlideSvgDark, SlideSvgLight } from './SlideSvg'
 import { getSrcSet } from './CompositeImage'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
+import DemoLabel from '../land/DemoLabel'
+import type { Hotspots } from '../land/hotspots'
+import LandPanel from '../land/LandPanel'
+import type { Land } from '../land/useLand'
 import { JOURNEY_ON, JourneyScrim } from '../scene/journeyStyles'
 
 const flyingAnim = () => keyframes`
@@ -56,13 +60,28 @@ const BunnyWrapper = styled.div`
   }
 `
 
+/** Lies over the scene. Only the hotspots inside take the mouse. */
+const HotspotLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+`
+
 const imagePath = '/images/home/plantswap/'
 const imageSrc = 'plant'
 
-const Hero = () => {
+interface HeroProps {
+  land: Land
+  hotspots: Hotspots
+  /** The scene is on screen, in place of the picture. */
+  sceneOn: boolean
+}
+
+const Hero: React.FC<HeroProps> = ({ land, hotspots, sceneOn }) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const { theme } = useTheme()
+  const [hotspotLayer, setHotspotLayer] = useState<HTMLElement | null>(null)
 
   return (
     <>
@@ -90,6 +109,7 @@ const Hero = () => {
               {t('Trade Now')}
             </Button>
           </Flex>
+          <LandPanel land={land} hotspots={hotspots} hotspotLayer={hotspotLayer} />
         </JourneyScrim>
         <Flex
           height={['192px', null, null, '100%']}
@@ -105,6 +125,8 @@ const Hero = () => {
               alt={t('Plantswap.finance')}
             />
           </BunnyWrapper>
+          {sceneOn && land.status === 'demo' && <DemoLabel />}
+          {sceneOn && <HotspotLayer ref={setHotspotLayer} />}
         </Flex>
       </Flex>
     </>

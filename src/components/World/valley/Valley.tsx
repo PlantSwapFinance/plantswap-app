@@ -6,23 +6,34 @@ import { PAINTED } from 'views/Home/scene/geometry'
 import { useJourneyState } from 'views/Home/scene/journeyState'
 import type { Place } from '../places'
 import { SETS, getSet } from '../views'
+import { LIVES } from './lives'
+import { addSway, createWindMaterial, windTime } from './wind'
 import {
+  BINS,
   GREENHOUSES,
+  PLINTHS,
   POND,
+  FIELD,
   WINDMILL,
   createBlades,
   createCamp,
   createCouncil,
   createFair,
+  createGallery,
   createGardens,
   createGreatTree,
   createGreenhouseFrame,
   createGreenhouseGlass,
   createGrove,
+  createLibrary,
   createLilies,
+  createNursery,
+  createPodium,
   createPondShore,
+  createSorting,
   createVillage,
   createWindmill,
+  createYard,
 } from './geometries'
 
 /** The fog hides everything further than this. */
@@ -35,11 +46,19 @@ const useGeometry = (create: () => THREE.BufferGeometry) => {
   return geometry
 }
 
-const Painted: React.FC<{ create: () => THREE.BufferGeometry }> = ({ create }) => (
-  <mesh geometry={useGeometry(create)}>
-    <meshLambertMaterial {...PAINTED} />
-  </mesh>
-)
+/** The still part of a set, whose leaves the wind moves. */
+const Planted: React.FC<{ create: () => THREE.BufferGeometry }> = ({ create }) => {
+  const geometry = useMemo(() => addSway(create()), [create])
+  const material = useMemo(createWindMaterial, [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
+  return <mesh geometry={geometry} material={material} />
+}
 
 interface SetProps {
   place: { x: number; z: number }
@@ -58,7 +77,7 @@ const ValleySet: React.FC<SetProps> = ({ place, create, shadows, children }) => 
   })
   return (
     <group ref={group} position={[place.x, 0, place.z]}>
-      <Painted create={create} />
+      <Planted create={create} />
       <BlobShadows blobs={shadows} />
       {children}
     </group>
@@ -117,6 +136,7 @@ const Blades: React.FC = () => {
 
 const SHADOWS: Record<keyof typeof SETS, Blob[]> = {
   gardens: [
+    { x: 7.25, z: 0.9, width: 1.5, depth: 1.1 },
     { x: 2, z: -2.6, width: 3, depth: 1.4 },
     { x: 5.6, z: -3.3, width: 4.4, depth: 3.2 },
     { x: 9, z: -4.3, width: 4.2, depth: 3 },
@@ -129,34 +149,85 @@ const SHADOWS: Record<keyof typeof SETS, Blob[]> = {
     { x: POND.x - 3.6, z: POND.z - 5.9, width: 4, depth: 3 },
   ],
   fair: [
+    { x: 7.4, z: -0.1, width: 1.5, depth: 1.1 },
     { x: 5.2, z: -1.5, width: 4.8, depth: 3.4 },
     { x: 9.6, z: -1.9, width: 4.8, depth: 3.4 },
     ...[-4.6, -2.1, 0.4].map((x) => ({ x, z: -2.1, width: 2.2, depth: 1.6 })),
   ],
-  windmill: [{ x: 11, z: -3.5, width: 4.6, depth: 3.8 }],
+  windmill: [
+    { x: 11.3, z: -0.6, width: 1.5, depth: 1.1 },
+    { x: 8.4, z: 0.2, width: 1.5, depth: 1.1 },
+    { x: 9.8, z: -0.9, width: 1.5, depth: 1.1 },
+    { x: 11, z: -3.5, width: 4.6, depth: 3.8 },
+  ],
   village: [
+    { x: 4.1, z: -0.7, width: 1.5, depth: 1.1 },
     { x: 6, z: -3.5, width: 5.8, depth: 5 },
     { x: 10.6, z: -4.5, width: 5, depth: 4.4 },
     { x: 8.4, z: 0.2, width: 1.6, depth: 1.5 },
     { x: 2.2, z: -0.4, width: 1.8, depth: 1.2 },
   ],
   council: [
+    { x: 2.7, z: -1.1, width: 1.5, depth: 1.1 },
+    { x: 4.2, z: -3.6, width: 1.5, depth: 1.1 },
+    { x: 7.8, z: -3.6, width: 1.5, depth: 1.1 },
+    { x: 9.3, z: -1.1, width: 1.5, depth: 1.1 },
     { x: 6, z: -2.3, width: 3.2, depth: 2.6 },
     { x: 13, z: -5.9, width: 4.4, depth: 3.2 },
   ],
   camp: [
+    { x: 3.7, z: 0, width: 1.5, depth: 1.1 },
+    { x: 6, z: -1.9, width: 1.5, depth: 1.1 },
+    { x: 8.4, z: 0, width: 1.5, depth: 1.1 },
     { x: 2.2, z: -2.9, width: 4, depth: 3.4 },
     { x: 6, z: -4.1, width: 4, depth: 3.4 },
     { x: 9.8, z: -2.9, width: 4, depth: 3.4 },
     { x: 6, z: -0.4, width: 3.4, depth: 2.4 },
   ],
   grove: [
+    { x: 4.75, z: 0, width: 1.5, depth: 1.1 },
+    { x: 8.4, z: 0.3, width: 1.5, depth: 1.1 },
     { x: 6.4, z: 0, width: 3.4, depth: 2.4 },
     { x: 3.4, z: 0.2, width: 1.6, depth: 1.2 },
     { x: 9.6, z: 0.2, width: 1.6, depth: 1.2 },
     { x: 8, z: -5.6, width: 19, depth: 8 },
   ],
-  greatTree: [{ x: 6.2, z: -2.9, width: 9.5, depth: 6 }],
+  greatTree: [
+    { x: 6.2, z: -2.9, width: 9.5, depth: 6 },
+    { x: 3.3, z: -0.3, width: 1.5, depth: 1.1 },
+  ],
+  gallery: [
+    ...PLINTHS.map(({ x, z }) => ({ x, z: z + 0.1, width: 3.2, depth: 2.6 })),
+    { x: -0.9, z: 0.2, width: 1.5, depth: 1.1 },
+  ],
+  podium: [
+    { x: 5.7, z: -1.7, width: 10.4, depth: 4.4 },
+    { x: 1.6, z: 0.2, width: 1.6, depth: 1.2 },
+    { x: 9.9, z: 0.4, width: 1.6, depth: 1.2 },
+  ],
+  nursery: [
+    { x: 6, z: -1.8, width: 5.4, depth: 4 },
+    { x: 3, z: 0.4, width: 1.5, depth: 1.1 },
+    { x: 9.1, z: -1, width: 1.7, depth: 1.3 },
+  ],
+  sorting: [
+    ...BINS.map(({ x, z }) => ({ x, z: z + 0.1, width: 3.2, depth: 2.8 })),
+    { x: 5.7, z: -0.3, width: 1.5, depth: 1.1 },
+    { x: 8.7, z: -0.3, width: 2.4, depth: 1.7 },
+    { x: 12.4, z: -0.8, width: 1.5, depth: 1.1 },
+  ],
+  yard: [
+    { x: FIELD.x - 1.1, z: FIELD.z, width: 1.5, depth: 1.1 },
+    { x: 12, z: -3.4, width: 4.8, depth: 3 },
+    { x: 12.7, z: -0.4, width: 2.8, depth: 1.6 },
+  ],
+  library: [
+    { x: 6, z: -1.9, width: 7.4, depth: 3.8 },
+    { x: 11, z: -1.6, width: 2.9, depth: 2.2 },
+    { x: 1.6, z: -2.6, width: 2.4, depth: 1.8 },
+    { x: 9, z: -0.7, width: 1.5, depth: 1.1 },
+    { x: 2.9, z: -0.5, width: 1.5, depth: 1.1 },
+  ],
 }
 
 const CREATE: Record<keyof typeof SETS, () => THREE.BufferGeometry> = {
@@ -170,6 +241,12 @@ const CREATE: Record<keyof typeof SETS, () => THREE.BufferGeometry> = {
   greatTree: createGreatTree,
   camp: createCamp,
   grove: createGrove,
+  gallery: createGallery,
+  yard: createYard,
+  library: createLibrary,
+  podium: createPodium,
+  nursery: createNursery,
+  sorting: createSorting,
 }
 
 const EXTRAS: Partial<Record<keyof typeof SETS, React.ReactNode>> = {
@@ -185,6 +262,10 @@ const BUILD_PAUSE_MS = 250
 
 /** The places that the home journey does not have. They are built one by one, the one on show first. */
 const Valley: React.FC<{ place: Place | null }> = ({ place }) => {
+  const journey = useJourneyState()
+  useFrame(() => {
+    windTime.value = journey.time
+  })
   const [built, setBuilt] = useState(0)
   const shown = getSet(place)
   const [visited, setVisited] = useState<(keyof typeof SETS)[]>([])
@@ -205,6 +286,7 @@ const Valley: React.FC<{ place: Place | null }> = ({ place }) => {
         i < built || name === shown || visited.includes(name) ? (
           <ValleySet key={name} place={SETS[name]} create={CREATE[name]} shadows={SHADOWS[name]}>
             {EXTRAS[name]}
+            {LIVES[name]}
           </ValleySet>
         ) : null,
       )}

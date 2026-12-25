@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type { FlightPlan } from 'components/World/flight'
 import { getPlacePose } from 'components/World/views'
 import { applyLandView, getCameraPosition, getCameraTarget, getFov, getOpeningRise, getSideShift } from './cameraPath'
+import { FOG } from './Backdrop'
 import { getFlow, stepDwell } from './coinFlow'
 import { useJourneyState } from './journeyState'
 
@@ -13,6 +14,9 @@ const DAMPING = 4
 const MAX_STEP_SECONDS = 0.1
 /** Runs before every other frame callback. Only positive priorities take over rendering from fiber. */
 const FIRST = -1
+
+/** In a page's header the scenery is further from the camera than at home: the fog steps back with it. */
+const CLEARER = { near: 9, far: 4 }
 
 const position = new THREE.Vector3()
 const lookAt = new THREE.Vector3()
@@ -67,6 +71,11 @@ const JourneyCamera: React.FC<JourneyCameraProps> = ({ scrollProgress, world }) 
     journey.time += delta
     journey.dwell = stepDwell(journey.dwell, journey.progress, delta)
     journey.flow = getFlow(journey.progress, journey.dwell)
+
+    if (plan && state.scene.fog instanceof THREE.Fog) {
+      state.scene.fog.near = FOG.near + CLEARER.near * framed
+      state.scene.fog.far = FOG.far + CLEARER.far * framed
+    }
 
     if (!(camera instanceof THREE.PerspectiveCamera)) return
     const rise = getOpeningRise(size.height, world?.openingHeight ?? size.height) * framed

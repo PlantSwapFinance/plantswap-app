@@ -8,7 +8,7 @@ import { useWorldStore } from './store'
 import Valley from './valley/Valley'
 
 /** The places that look at the barn or the coins. */
-const WITH_MODELS: (Place | null)[] = ['home', 'farms', 'collectibles']
+const WITH_MODELS: (Place | null)[] = ['home', 'farms']
 
 const NO_SECTIONS: [] = []
 

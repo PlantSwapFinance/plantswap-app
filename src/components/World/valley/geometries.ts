@@ -23,6 +23,7 @@ import {
   post,
   roundTree,
 } from './shapes'
+import { LOOP } from './motion'
 
 /**
  * One set per place, around its own origin and seen from +z. What stands tall
@@ -73,6 +74,12 @@ export const createGardens = () => {
     ...at(arch, 2, -2.6),
     ...at(roundTree(RED), 5.6, -3.4, 0, 1.15),
     ...at(roundTree('#f2a33a'), 9, -4.4, 1, 1.05),
+    ...at([paint(new THREE.CylinderGeometry(0.5, 0.36, 0.45, 9), WOOD, { position: [0, 0.22, 0] })], 6.7, -1.9),
+    ...at(
+      [0, 1, 2].map((i) => ball(0.15, [Math.cos(i * 2.1) * 0.2, 0.48, Math.sin(i * 2.1) * 0.2], RED)),
+      6.7,
+      -1.9,
+    ),
     ...at(bed(4), 4.4, 0.6, -0.08),
     ...at(bed(3.2), 8.6, 0, 0.1),
     ...rows(createGardenGeometry, { from: -17, to: -1.4, step: 1.7, zs: [1.6, -0.6, -2.8, -5], size: 1.1 }),
@@ -223,19 +230,11 @@ export const createFair = () => {
     box([1.26, 1.46, 0.06], [0, 1.55, 0.15], back),
     crop(1.35).translate(0, 1, 0.2),
   ]
-  const flags = Array.from({ length: 16 }, (_, i) => {
-    const t = i / 15
-    return paint(new THREE.ConeGeometry(0.17, 0.4, 3), [RED, GOLD, ROOF, CREAM][i % 4], {
-      position: [2 + t * 12, 3.75 - Math.sin(t * Math.PI) * 0.6, -1.9],
-      rotation: [Math.PI, 0, 0],
-    })
-  })
   return mergeParts([
     ...at(stall(ROOF), 5.2, -1.6, 0.06),
     ...at(stall(RED), 9.6, -2, -0.08),
     post(0.08, 3.9, 2, -1.9, WOOD_DARK),
     post(0.08, 3.9, 14, -1.9, WOOD_DARK),
-    ...flags,
     ...at(easel('#cfe8f3'), -4.6, -2, 0.16),
     ...at(easel('#fbe3c2'), -2.1, -2.4, 0.06),
     ...at(easel('#e4d5f0'), 0.4, -2, -0.1),
@@ -277,7 +276,10 @@ export const createBlades = () =>
     }),
   ])
 
-/** A signpost, two cabins and a letter box. */
+export const LETTER_BOX = { x: 8.4, z: 0.2 }
+export const LAUNDRY = { from: 10.6, to: 13.8, y: 2, z: -0.6 }
+
+/** A signpost, two cabins, a letter box and a laundry line. */
 export const createVillage = () => {
   const signpost: Parts = [
     post(0.1, 3, 0, 0, WOOD_DARK),
@@ -290,14 +292,16 @@ export const createVillage = () => {
     box([0.6, 0.5, 0.9], [0, 1.35, 0], RED),
     paint(new THREE.CylinderGeometry(0.3, 0.3, 0.9, 10), RED, { position: [0, 1.6, 0], rotation: [Math.PI / 2, 0, 0] }),
     box([0.4, 0.06, 0.02], [0, 1.45, 0.46], CREAM),
-    box([0.05, 0.5, 0.05], [0.34, 1.75, 0.1], GOLD),
-    box([0.05, 0.2, 0.3], [0.34, 1.95, 0.22], GOLD),
   ]
   return mergeParts([
     ...at(signpost, 2.2, -0.4, 0, 1.1),
     ...at(house([3.6, 2.2, 3], '#e7d3b1', ROOF), 6, -3.6, 0.12),
     ...at(house([3, 1.9, 2.6], CREAM, '#a5573c'), 10.6, -4.6, -0.2),
-    ...at(letterBox, 8.4, 0.2, -0.25, 1.2),
+    ...at(letterBox, LETTER_BOX.x, LETTER_BOX.z, -0.25, 1.2),
+    // The laundry line.
+    post(0.07, 2.1, LAUNDRY.from, LAUNDRY.z, WOOD_DARK),
+    post(0.07, 2.1, LAUNDRY.to, LAUNDRY.z, WOOD_DARK),
+    box([LAUNDRY.to - LAUNDRY.from, 0.03, 0.03], [(LAUNDRY.from + LAUNDRY.to) / 2, LAUNDRY.y, LAUNDRY.z], CREAM),
     ...at(roundTree(), 14, -5.4, 0, 1.1),
     ...rows(() => mergeParts(bush(0.75)), { from: -17, to: 0, step: 2.1, zs: [0.4, -2.6, -5.6] }),
   ])
@@ -339,7 +343,7 @@ export const createCouncil = () => {
   ])
 }
 
-/** The oldest tree of the valley, with a swing and a ring of saplings. */
+/** The oldest tree of the valley, with a bird house and a ring of saplings. */
 export const createGreatTree = () => {
   const x = 6.2
   const z = -3
@@ -358,10 +362,14 @@ export const createGreatTree = () => {
       ball(0.45, [x + Math.cos(angle) * 1, 0.08, z + Math.sin(angle) * 1], STEM, 0, [1.5, 0.6, 1.1]),
     ),
     ...crown.map(([dx, y, dz, radius, color]) => ball(radius, [x + dx, y, z + dz], color)),
-    // Swing.
-    box([0.03, 2.5, 0.03], [x + 1.75, 2.3, z + 0.9], CREAM),
-    box([0.03, 2.5, 0.03], [x + 2.45, 2.3, z + 0.9], CREAM),
-    box([0.9, 0.08, 0.36], [x + 2.1, 1.05, z + 0.9], WOOD),
+    // A bird house, and the branch the swing hangs from.
+    box([0.5, 0.55, 0.45], [x - 0.2, 2.5, z + 1], '#e7d3b1'),
+    box([0.7, 0.1, 0.6], [x - 0.2, 2.82, z + 1], RED),
+    ball(0.1, [x - 0.2, 2.52, z + 1.22], WOOD_DARK, 0),
+    paint(new THREE.CylinderGeometry(0.1, 0.16, 2.6, 6), STEM, {
+      position: [x + 1.9, 3.72, z + 0.8],
+      rotation: [0, 0, -Math.PI / 2 + 0.12],
+    }),
     ...rows(() => crop(0.9), { from: -18, to: 1.4, step: 1.4, zs: [1.4, -0.4, -2.2, -4, -5.8] }),
     ...at(bush(0.9), 11.4, -2.4),
     ...at(bush(0.7), 13.4, -3.4),
@@ -375,7 +383,6 @@ export const createCamp = () => {
     paint(new THREE.ConeGeometry(1.3, 1.9, 4), color, { position: [0, 0.95, 0], rotation: [0, Math.PI / 4, 0] }),
     paint(new THREE.ConeGeometry(0.42, 1.2, 3), WOOD_DARK, { position: [0, 0.58, 0.72], rotation: [-0.42, 0, 0] }),
     post(0.04, 2.7, 0, 0, WOOD_DARK),
-    box([0.6, 0.36, 0.03], [0.32, 2.5, 0], color),
   ]
   const table: Parts = [
     box([2.2, 0.1, 0.9], [0, 0.8, 0], WOOD),
@@ -410,12 +417,282 @@ export const createGrove = () => {
     ...trees,
     ...at([createChest()], 6.4, 0, -0.12, 1.25),
     ...at([createGold().translate(0, 0.62, 0)], 6.4, 0, -0.12, 1.25),
-    // A sapling ready to go into the soil, and what it takes.
+    // A sapling ready to go into the soil.
     paint(new THREE.CylinderGeometry(0.42, 0.32, 0.55, 9), '#b5654a', { position: [3.4, 0.28, 0.2] }),
     ...at([createTreeGeometry().translate(0, 0.5, 0)], 3.4, 0.2),
-    paint(new THREE.CylinderGeometry(0.36, 0.36, 0.6, 9), '#6fa3b8', { position: [9.6, 0.3, 0.2] }),
-    box([0.7, 0.08, 0.08], [9.05, 0.42, 0.2], '#6fa3b8', [0, 0, -0.5]),
-    paint(new THREE.TorusGeometry(0.3, 0.04, 5, 10, Math.PI), '#6fa3b8', { position: [9.6, 0.6, 0.2] }),
     ...rows(createTreeGeometry, { from: -18, to: 0, step: 1.9, zs: [0.8, -1.4, -3.6, -5.8], size: 0.8 }),
+  ])
+}
+
+/** Where the collectibles stand, the tallest plinth in the middle. */
+export const PLINTHS = [
+  { x: 1.6, z: -1, height: 0.7 },
+  { x: 4.3, z: -2.5, height: 1.15 },
+  { x: 7, z: -1.2, height: 0.7 },
+  { x: 9.7, z: -2.5, height: 1.15 },
+  { x: 12.3, z: -1, height: 0.7 },
+]
+
+/** The gallery of the collectibles: plinths before a colonnade. */
+export const createGallery = () => {
+  const column = (x: number): Parts => [
+    box([0.7, 0.2, 0.7], [x, 0.24, -5], CREAM),
+    paint(new THREE.CylinderGeometry(0.2, 0.25, 3.3, 9), CREAM, { position: [x, 1.95, -5] }),
+    box([0.66, 0.2, 0.66], [x, 3.66, -5], CREAM),
+  ]
+  const columns = [0, 2.8, 5.6, 8.4, 11.2, 14]
+  const potted = () =>
+    mergeParts([
+      paint(new THREE.CylinderGeometry(0.34, 0.24, 0.42, 8), '#b5654a', { position: [0, 0.21, 0] }),
+      ...[-0.16, 0.02, 0.18].map((x, i) =>
+        paint(new THREE.ConeGeometry(0.08, 0.5, 4), i % 2 ? LEAF_LIGHT : LEAF_DARK, {
+          position: [x, 0.6, 0],
+          rotation: [0, 0, -x * 2],
+        }),
+      ),
+    ])
+  return mergeParts([
+    box([16.4, 0.14, 7], [7, 0.07, -2.8], '#ddd6c4'),
+    box([17, 0.08, 7.6], [7, 0.03, -2.8], STONE),
+    ...columns.flatMap(column),
+    box([15, 0.34, 0.8], [7, 3.93, -5], ROOF),
+    box([15.4, 0.12, 1], [7, 4.16, -5], CREAM),
+    // Climbing plants on the beam.
+    ...Array.from({ length: 13 }, (_, i) => ball(0.3, [i * 1.17, 4.28, -4.8], i % 2 ? LEAF_LIGHT : LEAF_DARK, 0)),
+    ...PLINTHS.flatMap(({ x, z, height }) => [
+      paint(new THREE.CylinderGeometry(0.95, 1.05, height, 12), CREAM, { position: [x, 0.14 + height / 2, z] }),
+      paint(new THREE.CylinderGeometry(1.1, 1.1, 0.12, 12), GOLD, { position: [x, 0.2, z] }),
+    ]),
+    ...rows(potted, { from: -17, to: -2.6, step: 1.9, zs: [0.9, -1.5, -4], size: 1.1 }),
+  ])
+}
+
+/** The middle of the loop the tractor drives. */
+export const FIELD = { x: 6, z: -1.6 }
+
+/** The field where the collectibles work. */
+export const createYard = () => {
+  const crate = (x: number, y: number, z: number, color: string): Parts => [
+    box([0.8, 0.6, 0.7], [x, y + 0.3, z], WOOD),
+    box([0.84, 0.08, 0.74], [x, y + 0.5, z], WOOD_DARK),
+    ...[-0.2, 0.18].map((dx) => ball(0.2, [x + dx, y + 0.66, z], color, 0)),
+  ]
+  return mergeParts([
+    // The furrow it follows, and the patch in the middle.
+    ...[-1, 1].map((side) =>
+      paint(new THREE.RingGeometry(0.75, 2.25, 14, 1, (-side * Math.PI) / 2, Math.PI), SOIL, {
+        position: [FIELD.x + side * LOOP.half, 0.04, FIELD.z],
+        rotation: [-Math.PI / 2, 0, 0],
+      }),
+    ),
+    box([LOOP.half * 2, 0.04, 1.5], [FIELD.x, 0.02, FIELD.z + 1.5], SOIL),
+    box([LOOP.half * 2, 0.04, 1.5], [FIELD.x, 0.02, FIELD.z - 1.5], SOIL),
+    ...fence(1, 15, -6.4),
+    ...crate(12.2, 0, -0.4, RED),
+    ...crate(13.1, 0, -0.6, GOLD),
+    ...crate(12.6, 0.62, -0.5, LEAF_LIGHT),
+    ...at(roundTree('#f2a33a'), 14.6, -4.6, 0.4, 1.05),
+    ...rows(() => crop(1.15), { from: -19, to: -0.6, step: 1.4, zs: [1.5, -0.2, -1.9, -3.6, -5.3] }),
+  ])
+}
+
+/** The spine of the great book. Its pages open towards the visitor. */
+export const BOOK = { x: 6, y: 1.35, z: -2.2, tilt: 0.62, width: 2.5, height: 3.1 }
+
+/** An open book as big as a table, for the documentation. */
+export const createLibrary = () => {
+  const { x, y, z, tilt, width, height } = BOOK
+  const lean = new THREE.Matrix4().makeRotationX(-tilt).setPosition(x, y, z)
+  const line = (side: number, row: number, length: number) =>
+    box([length, 0.09, 0.02], [side * (0.3 + length / 2), 1.1 - row * 0.36, 0.2], '#a9c9a2')
+  const book: Parts = [
+    ...[-1, 1].flatMap((side) => [
+      box([width + 0.12, height + 0.2, 0.1], [(side * (width + 0.1)) / 2, 0, 0], ROOF),
+      box([width, height, 0.2], [(side * width) / 2, 0, 0.08], '#fdf8ea'),
+    ]),
+    ...[0, 1, 2, 3, 4, 5].map((row) => line(1, row, [1.9, 1.7, 1.9, 1.3, 1.8, 1][row])),
+    ...[4, 5].map((row) => line(-1, row, [1.8, 1.2][row - 4])),
+    // The picture on the left page.
+    box([1.8, 1.25, 0.02], [-1.25, 0.6, 0.19], '#cfe8f3'),
+    crop(1.5).translate(-1.25, 0.05, 0.24),
+  ].map((part) => part.applyMatrix4(lean))
+  const spine = (top: number, size: number, color: string, yaw: number): Parts =>
+    [
+      box([size, 0.34, size * 0.72], [0, top + 0.17, 0], color),
+      box([size - 0.1, 0.24, 0.04], [0, top + 0.17, size * 0.36], '#fdf8ea'),
+    ].map((part) => part.applyMatrix4(new THREE.Matrix4().makeRotationY(yaw)))
+  return mergeParts([
+    ...book,
+    // Its stand.
+    box([3.4, 0.7, 1.1], [x, 0.35, z - 0.2], WOOD),
+    box([5.4, 0.16, 0.5], [x, 0.26, z + 1.05], WOOD_DARK),
+    ...at(
+      [...spine(0, 1.7, RED, 0.1), ...spine(0.34, 1.5, GOLD, -0.2), ...spine(0.68, 1.35, '#4c9fc4', 0.15)],
+      11,
+      -1.6,
+    ),
+    ...at([...spine(0, 1.4, ROOF, -0.3), ...spine(0.34, 1.2, '#b5654a', 0.1)], 1.6, -2.6),
+    ...at(roundTree(), 14, -5.6, 0, 1.15),
+    ...at(roundTree(), 2.4, -7, 1, 1),
+    ...rows(() => mergeParts(bush(0.8)), { from: -19, to: -1.6, step: 2.2, zs: [0.6, -2.4, -5.4] }),
+  ])
+}
+
+export const createPage = () =>
+  mergeParts([
+    box([BOOK.width - 0.1, BOOK.height - 0.1, 0.02], [(BOOK.width - 0.1) / 2, 0, 0], '#fffdf4'),
+    ...[0, 1, 2, 3].map((row) => box([1.7, 0.09, 0.05], [1.2, 0.95 - row * 0.42, 0], '#a9c9a2')),
+  ])
+
+/** Three steps for the visitor's own collection of achievements. */
+export const PODIUM = [
+  { x: 3, height: 1 },
+  { x: 5.7, height: 1.6 },
+  { x: 8.4, height: 0.7 },
+]
+export const PODIUM_Z = -1.8
+
+export const createTrophy = () =>
+  mergeParts([
+    box([0.6, 0.2, 0.6], [0, 0.1, 0], WOOD_DARK),
+    paint(new THREE.CylinderGeometry(0.07, 0.2, 0.42, 8), GOLD, { position: [0, 0.4, 0] }),
+    paint(new THREE.CylinderGeometry(0.46, 0.17, 0.66, 10), GOLD, { position: [0, 0.92, 0] }),
+    ...[-1, 1].map((side) =>
+      paint(new THREE.TorusGeometry(0.2, 0.045, 5, 9), GOLD, { position: [side * 0.48, 0.98, 0] }),
+    ),
+    ...[-1, 1].map((side) =>
+      ball(0.13, [side * 0.09, 0.95, 0.36], side > 0 ? LEAF_LIGHT : LEAF_DARK, 0, [0.7, 1.3, 0.4]),
+    ),
+  ])
+
+export const createPodium = () => {
+  const colors = ['#ddd6c4', CREAM, '#d2c9b4']
+  const numeral = (x: number, y: number, count: number): Parts =>
+    Array.from({ length: count }, (_, i) =>
+      box([0.1, 0.42, 0.04], [x + (i - (count - 1) / 2) * 0.24, y, PODIUM_Z + 1.12], ROOF),
+    )
+  return mergeParts([
+    ...PODIUM.map(({ x, height }, i) => box([2.7, height, 2.2], [x, height / 2, PODIUM_Z], colors[i])),
+    ...PODIUM.map(({ x, height }) => box([2.7, 0.1, 2.3], [x, height + 0.02, PODIUM_Z], ROOF)),
+    ...numeral(PODIUM[0].x, 0.5, 2),
+    ...numeral(PODIUM[1].x, 0.95, 1),
+    ...numeral(PODIUM[2].x, 0.36, 3),
+    // Two tall banners with the leaf.
+    ...[0.6, 11].flatMap((x) => [
+      post(0.08, 4, x, -2.8, WOOD_DARK),
+      box([1.2, 0.08, 0.08], [x, 3.9, -2.7], WOOD_DARK),
+      box([1, 2, 0.05], [x, 2.85, -2.7], ROOF),
+      ...[-1, 1].map((side) => ball(0.26, [x + side * 0.17, 3 + side * 0.06, -2.66], CREAM, 0, [0.6, 1.3, 0.2])),
+    ]),
+    // The visitor's cabin behind.
+    ...at(house([3, 1.9, 2.4], '#e7d3b1', '#a5573c'), 13.4, -5.4, -0.25),
+    ...at(roundTree('#f2a33a'), 2.2, -6.4, 0, 1.05),
+    ...at(roundTree(), 8.8, -7, 1, 1.15),
+    ...rows(() => mergeParts(bush(0.8)), { from: -18, to: -1.6, step: 2.2, zs: [0.6, -2.4, -5.4] }),
+  ])
+}
+
+/** The young tree of the Tree token: where its fruits hang. */
+export const TOKEN_TREE = { x: 6, z: -2 }
+export const TOKEN_SPOTS: [number, number, number][] = [
+  [-2.1, 2.6, 0.7],
+  [-1.2, 3.7, 0.7],
+  [0.2, 2.75, 1.1],
+  [0.4, 4.4, 0.5],
+  [1.5, 3.4, 0.8],
+  [2.3, 2.5, 0.6],
+]
+
+export const createNursery = () => {
+  const { x, z } = TOKEN_TREE
+  const branch = (dx: number, y: number, lean: number, length: number) =>
+    paint(new THREE.CylinderGeometry(0.06, 0.12, length, 6), STEM, {
+      position: [x + dx, y, z],
+      rotation: [0, 0, lean],
+    })
+  const ladder: Parts = [
+    ...[-0.25, 0.25].map((dx) => box([0.08, 3.2, 0.08], [dx, 1.55, 0], WOOD)),
+    ...[0.4, 0.9, 1.4, 1.9, 2.4, 2.9].map((y) => box([0.5, 0.07, 0.07], [0, y, 0], WOOD_DARK)),
+  ].map((part) => part.applyMatrix4(new THREE.Matrix4().makeRotationX(-0.2)))
+  return mergeParts([
+    // A great pot.
+    paint(new THREE.CylinderGeometry(1.5, 1.05, 1.2, 12), '#b5654a', { position: [x, 0.6, z] }),
+    paint(new THREE.CylinderGeometry(1.65, 1.65, 0.24, 12), '#c47556', { position: [x, 1.2, z] }),
+    paint(new THREE.CylinderGeometry(1.4, 1.4, 0.06, 12), SOIL, { position: [x, 1.32, z] }),
+    paint(new THREE.CylinderGeometry(0.17, 0.32, 2.5, 7), STEM, { position: [x, 2.4, z] }),
+    branch(-0.8, 2.9, 1, 1.9),
+    branch(0.9, 2.8, -1.05, 2.1),
+    branch(0.1, 4, -0.1, 1.2),
+    ...(
+      [
+        [-1.7, 3.3, 0, 0.85, LEAF_DARK],
+        [1.8, 3.2, 0, 0.9, LEAF_DARK],
+        [-0.7, 4.2, -0.1, 0.95, LEAF_LIGHT],
+        [0.9, 4.2, 0, 0.95, LEAF_LIGHT],
+        [0.1, 4.9, -0.1, 0.8, LEAF_DARK],
+        [0, 3.5, -0.4, 0.85, LEAF_DARK],
+      ] as [number, number, number, number, string][]
+    ).map(([dx, y, dz, radius, color]) => ball(radius, [x + dx, y, z + dz], color)),
+    ...at(ladder, x + 3.1, z + 0.5, -0.5),
+    // Little ones, waiting their turn.
+    ...[0.6, 1.9].flatMap((px, i) =>
+      at(
+        [
+          paint(new THREE.CylinderGeometry(0.42, 0.3, 0.5, 9), '#b5654a', { position: [0, 0.25, 0] }),
+          crop(1.6).translate(0, 0.45, 0),
+        ],
+        px,
+        -0.6 - i * 1.2,
+      ),
+    ),
+    ...at(bush(0.9), 12.4, -3),
+    ...fence(-18, 1, -7),
+    ...rows(createTreeGeometry, { from: -18, to: -1, step: 1.8, zs: [0.8, -1.3, -3.4, -5.5], size: 0.75 }),
+  ])
+}
+
+/** Where the Development Fund's coins go: trees, the burn wallet, the treasury. */
+export const BINS = [
+  { x: 4.2, z: -2.6, color: '#3f9f50' },
+  { x: 7.2, z: -3, color: '#8d8a85' },
+  { x: 10.2, z: -2.6, color: '#d8a93f' },
+]
+export const SORTER = { x: 5.7, z: -0.3 }
+
+/** Three big bins for the 45/45/10 split. The burn has a plain stone one with its share crossed out: no fire. */
+export const createSorting = () => {
+  const bin = (color: string): Parts => [
+    paint(new THREE.CylinderGeometry(1.05, 0.85, 1.7, 10, 1, true), color, { position: [0, 0.85, 0] }),
+    paint(new THREE.CylinderGeometry(1.12, 1.12, 0.16, 10, 1, true), CREAM, { position: [0, 1.68, 0] }),
+    paint(new THREE.CylinderGeometry(0.98, 0.98, 0.05, 10), GOLD, { position: [0, 1.4, 0] }),
+    paint(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 12), CREAM, {
+      position: [0, 0.9, 1],
+      rotation: [Math.PI / 2 - 0.12, 0, 0],
+    }),
+  ]
+  const icons: Parts[] = [
+    [createTreeGeometry().scale(0.42, 0.42, 0.42).translate(0, 0.6, 1.1)],
+    [
+      box([0.5, 0.1, 0.05], [0, 0.9, 1.08], '#6b6863', [0, 0, 0.78]),
+      box([0.5, 0.1, 0.05], [0, 0.9, 1.08], '#6b6863', [0, 0, -0.78]),
+    ],
+    [
+      paint(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 10), GOLD, {
+        position: [0, 0.9, 1.08],
+        rotation: [1.45, 0, 0],
+      }),
+    ],
+  ]
+  return mergeParts([
+    ...BINS.flatMap(({ x, z, color }, i) => at([...bin(color), ...icons[i]], x, z)),
+    // The coins still to be sorted.
+    box([1.5, 0.5, 1], [SORTER.x + 3, 0.25, SORTER.z], WOOD),
+    paint(new THREE.SphereGeometry(0.62, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), GOLD, {
+      position: [SORTER.x + 3, 0.48, SORTER.z],
+      scale: [1, 0.6, 0.65],
+    }),
+    ...at(roundTree(), 13.6, -6, 1, 1.05),
+    ...fence(3.4, 12, -6),
+    ...rows(createTreeGeometry, { from: -18, to: 0.6, step: 1.9, zs: [0.8, -1.4, -3.6, -5.8], size: 0.85 }),
   ])
 }

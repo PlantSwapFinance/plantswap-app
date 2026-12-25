@@ -4,6 +4,7 @@ import { COIN_GOLD, EffectLights } from 'components/Effects3D/stage'
 import useEffectClock from 'components/Effects3D/useEffectClock'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
+import { Face, createFace, loadLogo } from './coinFace'
 
 const FLIP_SECONDS = 1.2
 /** Two full turns, and the half turn that brings the other side up. */
@@ -12,70 +13,7 @@ const HOP = 0.45
 /** Logos that take longer than this show up on the coin while it moves. */
 const LOGO_WAIT_MS = 500
 
-const FACE_SIZE = 256
-const DARK_GOLD = '#c99429'
 const CAMERA = { position: [0, 0, 7.4] as [number, number, number], fov: 24 }
-
-const loadImage = (src: string): Promise<HTMLImageElement> =>
-  new Promise((resolve, reject) => {
-    const image = new Image()
-    // Without this a logo from another host could be shown, but not used as a texture.
-    image.crossOrigin = 'anonymous'
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error(`Could not load ${src}`))
-    image.src = src
-  })
-
-/** The first logo that loads. Hosts that send no CORS headers count as failed. */
-const loadLogo = async ([src, ...others]: string[]): Promise<HTMLImageElement | null> => {
-  if (!src) return null
-  try {
-    return await loadImage(src)
-  } catch {
-    return loadLogo(others)
-  }
-}
-
-interface Face {
-  texture: THREE.CanvasTexture
-  draw: (logo: HTMLImageElement) => void
-}
-
-/** A plain gold face, until a logo is drawn on it. */
-const createFace = (): Face => {
-  const canvas = document.createElement('canvas')
-  canvas.width = FACE_SIZE
-  canvas.height = FACE_SIZE
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.anisotropy = 4
-  const context = canvas.getContext('2d')
-  const middle = FACE_SIZE / 2
-
-  if (context) {
-    context.fillStyle = COIN_GOLD
-    context.fillRect(0, 0, FACE_SIZE, FACE_SIZE)
-    context.strokeStyle = DARK_GOLD
-    context.lineWidth = 8
-    context.beginPath()
-    context.arc(middle, middle, middle * 0.76, 0, Math.PI * 2)
-    context.stroke()
-  }
-  const draw = (logo: HTMLImageElement) => {
-    if (!context) return
-    const radius = middle * 0.88
-    context.fillStyle = COIN_GOLD
-    context.fillRect(0, 0, FACE_SIZE, FACE_SIZE)
-    context.save()
-    context.beginPath()
-    context.arc(middle, middle, radius, 0, Math.PI * 2)
-    context.clip()
-    context.drawImage(logo, middle - radius, middle - radius, radius * 2, radius * 2)
-    context.restore()
-    texture.needsUpdate = true
-  }
-  return { texture, draw }
-}
 
 /** The coin turns over its horizontal axis, so its back is drawn upside down to land upright. */
 const createFlipCoinGeometry = (): THREE.BufferGeometry => {

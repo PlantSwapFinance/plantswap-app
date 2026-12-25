@@ -1,9 +1,8 @@
 import React, { lazy, useState } from 'react'
 import type { Currency } from '@pancakeswap/sdk'
-import { Token } from '@pancakeswap/sdk'
 import { canPlay } from 'components/Effects3D'
-import useCurrencyLogoSrcs from 'components/Logo/useCurrencyLogoSrcs'
 import { Scene3DBoundary } from 'components/Scene3D'
+import useCoinLogos from './useCoinLogos'
 
 const SwapCoinFlipScene = lazy(() => import('./SwapCoinFlipScene'))
 
@@ -14,12 +13,6 @@ const FALLBACK_STYLE: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-}
-
-/** The logos the swap page shows, then the ones the app serves itself, which always load. */
-const useCoinLogos = (currency: Currency): string[] => {
-  const srcs = useCurrencyLogoSrcs(currency)
-  return currency instanceof Token ? [...srcs, `/images/tokens/${currency.address}.png`] : ['/images/tokens/bnb.png']
 }
 
 interface SwapCoinFlipProps {

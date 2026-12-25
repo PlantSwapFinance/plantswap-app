@@ -57,7 +57,7 @@ const ContentPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader>
+      <PageHeader wide="full">
         <Trail as="nav" aria-label={t('Breadcrumb')}>
           <RouterLink to="/">{t('Home')}</RouterLink>
           <span aria-hidden="true">/</span>

@@ -1,6 +1,7 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import styled from 'styled-components'
 import { Flex } from '@plantswap/uikit'
+import { useInValley, useWorldOpening } from 'components/World'
 import SubNav from 'components/Menu/SubNav'
 
 const StyledPage = styled.div`
@@ -12,6 +13,10 @@ const StyledPage = styled.div`
   padding-bottom: 0;
   min-height: calc(100vh - 64px);
   background: ${({ theme }) => theme.colors.gradients.bubblegum};
+
+  &[data-valley='true'] {
+    background: transparent;
+  }
 
   ${({ theme }) => theme.mediaQueries.xs} {
     background-size: auto;
@@ -29,8 +34,12 @@ const StyledPage = styled.div`
 `
 
 const Page: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, ...props }) => {
+  const ref = useRef<HTMLDivElement>(null)
+  useWorldOpening(ref)
+  const inValley = useInValley()
+
   return (
-    <StyledPage {...props}>
+    <StyledPage ref={ref} data-valley={inValley || undefined} {...props}>
       <SubNav />
       {children}
       <Flex flexGrow={1} />

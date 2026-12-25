@@ -67,6 +67,18 @@ export const applyLandView = (
   target.lerp(PLOT_VIEW.target, landView.plot * hold).lerp(SEED_VIEW.target, landView.seed * hold)
 }
 
+/** A header taller than this one shows more sky, not more ground: the text needs the room. */
+const BASE_OPENING = 380
+const SKY_SHARE = 0.35
+/** Openings that take up more of the canvas than this are a whole screen, not a header. */
+const WHOLE_SCREEN = 0.85
+
+/** Pixels the view moves up by, to put its middle in the middle of the part of the canvas that shows. */
+export const getOpeningRise = (height: number, openingHeight: number): number => {
+  if (openingHeight > height * WHOLE_SCREEN) return 0
+  return (height - openingHeight) / 2 - Math.max(0, openingHeight - BASE_OPENING) * SKY_SHARE
+}
+
 export const BASE_FOV = 34
 /** The shape of window the control points were tuned for. Narrower ones see the same width, and more height. */
 const BASE_ASPECT = 1.6

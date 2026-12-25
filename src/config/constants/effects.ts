@@ -1,0 +1,16 @@
+/**
+ * Switches for the 3D feedback effects. Set one to `false` to turn that effect
+ * off for everyone: the page then behaves as it does for a user without 3D.
+ */
+export const EFFECTS_3D = {
+  /** Coins burst from the button after a confirmed harvest. */
+  harvest: true,
+  /** The same burst in party colours when a collectible is won. When off, confetti shows instead. */
+  celebration: true,
+  /** The two-faced coin of the "Transaction Submitted" swap modal. */
+  swap: true,
+  /** The coin that burns away next to the burned PLANT numbers. */
+  burn: true,
+  /** The ring of leaves around the wallet button after connecting. */
+  bloom: true,
+}

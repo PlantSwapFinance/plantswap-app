@@ -45,3 +45,61 @@ export const getCompoundedBalance = (
   if (compoundsPerYear <= 0) return principal * (1 + (apr / 100) * years)
   return principal * (1 + apr / 100 / compoundsPerYear) ** (compoundsPerYear * years)
 }
+
+/** Fee of a PancakeSwap V2 pair, as a fraction of the amount sold. */
+export const PANCAKE_V2_FEE = 0.0025
+
+export interface SwapOutcome {
+  /** How far the trade itself moves the price it gets, as a fraction. The pair fee is not included. */
+  priceImpact: number
+  /** Value received at the price before the trade, after fee and price impact */
+  received: number
+  /** The least the trade can return before it reverts */
+  minimumReceived: number
+}
+
+/**
+ * Outcome of selling `amount` into one constant product pair. `poolValue` is the value of both sides
+ * of the pair together, in the same unit as `amount`; `slippage` is the tolerance in percent.
+ */
+export const getSwapOutcome = (amount: number, poolValue: number, slippage: number): SwapOutcome => {
+  const side = poolValue / 2
+  const sold = amount * (1 - PANCAKE_V2_FEE)
+  const priceImpact = side > 0 && amount >= 0 ? sold / (side + sold) : NaN
+  const received = sold * (1 - priceImpact)
+  return { priceImpact, received, minimumReceived: received / (1 + slippage / 100) }
+}
+
+/** Largest amount that keeps the price impact of one trade at or below `maxImpact` (a fraction). */
+export const getMaxTrade = (poolValue: number, maxImpact: number): number =>
+  ((poolValue / 2) * maxImpact) / (1 - maxImpact) / (1 - PANCAKE_V2_FEE)
+
+export interface FarmingOutcome extends LiquidityOutcome {
+  /** Rewards and fees earned over the period, without compounding */
+  rewards: number
+  /** Value at the end: the position plus rewards */
+  finalValue: number
+  /** Days of rewards needed to make up for impermanent loss; Infinity when the rate is zero */
+  breakEvenDays: number
+}
+
+/** Outcome of a 50/50 farm position: impermanent loss against rewards at a constant yearly rate `apr` (percent). */
+export const getFarmingOutcome = (
+  deposit: number,
+  apr: number,
+  days: number,
+  changeA: number,
+  changeB: number,
+): FarmingOutcome => {
+  const outcome = getLiquidityOutcome(deposit, changeA, changeB)
+  const rewardsPerDay = (deposit * apr) / 100 / 365
+  const loss = outcome.holdValue - outcome.poolValue
+  const rewards = rewardsPerDay * days
+  return {
+    ...outcome,
+    rewards,
+    finalValue: outcome.poolValue + rewards,
+    // Rounding can leave a loss of a few billionths when both tokens move together.
+    breakEvenDays: loss < 1e-9 ? 0 : loss / rewardsPerDay,
+  }
+}

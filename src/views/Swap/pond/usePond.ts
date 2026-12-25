@@ -1,11 +1,10 @@
 import { useMemo } from 'react'
 import type { Currency, CurrencyAmount, Pair, Token } from '@pancakeswap/sdk'
-import { ChainId } from '@pancakeswap/sdk'
-import { BASES_TO_CHECK_TRADES_AGAINST } from 'config/constants'
-import useBUSDPrice from 'hooks/useBUSDPrice'
+import { hasLiquidity } from 'components/Pond/pondModel'
+import usePoolUsd from 'components/Pond/usePoolUsd'
 import useDebounce from 'hooks/useDebounce'
 import { PairState, usePair } from 'hooks/usePairs'
-import { AnyTrade, Hop, getMostMovedHop, hasLiquidity } from './pondModel'
+import { AnyTrade, Hop, getMostMovedHop } from './pondModel'
 
 /**
  * - `empty`: no two tokens chosen yet
@@ -30,13 +29,6 @@ export interface PondView {
 /** Pools arrive one by one while a route is searched. Do not call it dry before they had a chance. */
 const DRY_AFTER_MS = 800
 
-/** The token with the most trustworthy price: one that routes go through, rather than one with a single small pool. */
-const getPricedToken = (pair: Pair | null): Token | undefined => {
-  if (!pair) return undefined
-  const bases = BASES_TO_CHECK_TRADES_AGAINST[pair.chainId as ChainId] ?? []
-  return [pair.token0, pair.token1].find((token) => bases.some((base) => base.equals(token))) ?? pair.token0
-}
-
 interface PondInputs {
   trade: AnyTrade | undefined
   input: Currency | undefined
@@ -56,12 +48,7 @@ const usePond = ({ trade, input, output, hasAmount }: PondInputs): PondView => {
 
   const isStill = !hasAmount && hasLiquidity(directPair)
   const pair = hop?.pair ?? (isStill ? directPair : null)
-  const pricedToken = getPricedToken(pair)
-  const price = useBUSDPrice(pricedToken)
-  const poolUsd =
-    pair && pricedToken && price
-      ? 2 * Number(pair.reserveOf(pricedToken).toExact()) * Number(price.toSignificant(6))
-      : undefined
+  const poolUsd = usePoolUsd(pair)
 
   let status: PondStatus = 'loading'
   if (hop) status = 'trade'

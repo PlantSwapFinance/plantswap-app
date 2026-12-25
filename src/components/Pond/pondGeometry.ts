@@ -37,32 +37,34 @@ const onShore = (part: number, height: number, color: string): Ring => ({
   height: () => height,
   color,
 })
-const onIsland = (part: number, height: number, color: string): Ring => ({
-  reach: () => ISLAND_RADIUS * part,
-  height: () => height,
-  color,
-})
 
 const MUD = '#6f5a43'
 const WET_SAND = '#a78a5f'
 const SAND = '#e2cd9a'
 const SOIL = '#7d5a40'
 
-const getRings = (grass: string): Ring[] => [
-  inPond(0, 1, MUD),
-  inPond(0.3, 0.98, MUD),
-  inPond(0.55, 0.86, MUD),
-  inPond(0.78, 0.55, WET_SAND),
-  inPond(0.95, 0.16, WET_SAND),
-  onShore(1.03, 0, SAND),
-  onShore(1.1, 0.03, SAND),
-  onShore(1.105, 0.03, grass),
-  onIsland(0.98, 0.02, grass),
-  onIsland(1, -0.1, grass),
-  onIsland(0.995, -0.11, SOIL),
-  onIsland(0.95, -0.55, SOIL),
-  onIsland(0.5, -1.1, SOIL),
-]
+const getRings = (grass: string, island: number): Ring[] => {
+  const onIsland = (part: number, height: number, color: string): Ring => ({
+    reach: () => island * part,
+    height: () => height,
+    color,
+  })
+  return [
+    inPond(0, 1, MUD),
+    inPond(0.3, 0.98, MUD),
+    inPond(0.55, 0.86, MUD),
+    inPond(0.78, 0.55, WET_SAND),
+    inPond(0.95, 0.16, WET_SAND),
+    onShore(1.03, 0, SAND),
+    onShore(1.1, 0.03, SAND),
+    onShore(1.105, 0.03, grass),
+    onIsland(0.98, 0.02, grass),
+    onIsland(1, -0.1, grass),
+    onIsland(0.995, -0.11, SOIL),
+    onIsland(0.95, -0.55, SOIL),
+    onIsland(0.5, -1.1, SOIL),
+  ]
+}
 
 export interface Ground {
   geometry: THREE.BufferGeometry
@@ -71,8 +73,8 @@ export interface Ground {
 }
 
 /** The island with the empty basin in it. */
-export const createGround = (grass: string): Ground => {
-  const rings = getRings(grass)
+export const createGround = (grass: string, island = ISLAND_RADIUS): Ground => {
+  const rings = getRings(grass, island)
   const geometry = new THREE.BufferGeometry()
   const positions = new THREE.Float32BufferAttribute(rings.length * SEGMENTS * 3, 3)
   const colors: number[] = []
@@ -108,7 +110,7 @@ export const createGround = (grass: string): Ground => {
   }
   setPondRadius(1)
   // The island never changes size, so one sphere fits every pond.
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), ISLAND_RADIUS * 1.1)
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), island * 1.1)
   return { geometry, setPondRadius }
 }
 

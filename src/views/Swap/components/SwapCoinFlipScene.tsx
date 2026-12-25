@@ -4,7 +4,7 @@ import { COIN_GOLD, EffectLights } from 'components/Effects3D/stage'
 import useEffectClock from 'components/Effects3D/useEffectClock'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
-import { Face, createFace, loadLogo } from './coinFace'
+import { Face, createFace, loadLogo } from 'components/Scene3D/coinFace'
 
 const FLIP_SECONDS = 1.2
 /** Two full turns, and the half turn that brings the other side up. */

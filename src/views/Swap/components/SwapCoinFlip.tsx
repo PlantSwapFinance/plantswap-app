@@ -2,7 +2,7 @@ import React, { lazy, useState } from 'react'
 import type { Currency } from '@pancakeswap/sdk'
 import { canPlay } from 'components/Effects3D'
 import { Scene3DBoundary } from 'components/Scene3D'
-import useCoinLogos from './useCoinLogos'
+import useCoinLogos from 'components/Logo/useCoinLogos'
 
 const SwapCoinFlipScene = lazy(() => import('./SwapCoinFlipScene'))
 

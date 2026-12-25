@@ -117,6 +117,7 @@ interface PercentSliderProps {
   step?: number
   disabled?: boolean
   'aria-label'?: string
+  'aria-valuetext'?: string
   mb?: string
 }
 
@@ -129,6 +130,7 @@ const PercentSlider: React.FC<PercentSliderProps> = ({
   step = 1,
   disabled = false,
   'aria-label': ariaLabel,
+  'aria-valuetext': ariaValueText,
   mb,
 }) => {
   const fill = max > min ? ((Math.min(Math.max(value, min), max) - min) / (max - min)) * 100 : 0
@@ -143,6 +145,7 @@ const PercentSlider: React.FC<PercentSliderProps> = ({
         value={value}
         disabled={disabled}
         aria-label={ariaLabel}
+        aria-valuetext={ariaValueText}
         onChange={(e) => onValueChanged(parseFloat(e.target.value))}
         style={{ '--fill': `${fill}%` } as React.CSSProperties}
       />

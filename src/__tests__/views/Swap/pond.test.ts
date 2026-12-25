@@ -6,11 +6,10 @@ import {
   REACTIONS,
   Severity,
   getCoinRadius,
-  getMostMovedHop,
   getPondRadius,
   getReserveShare,
   hasLiquidity,
-} from 'views/Swap/pond/pondModel'
+} from 'components/Pond/pondModel'
 import {
   FALL_SECONDS,
   PondTarget,
@@ -18,8 +17,9 @@ import {
   createPondClock,
   getDropPosition,
   getWaveHeight,
-} from 'views/Swap/pond/pondMotion'
-import { getRoom } from 'views/Swap/pond/useRoomBeside'
+} from 'components/Pond/pondMotion'
+import { getRoom } from 'components/Pond/useRoomBeside'
+import { getMostMovedHop } from 'views/Swap/pond/pondModel'
 
 const token = (id: number) => new Token(ChainId.BSC, `0x${String(id).padStart(40, '0')}`, 18, `T${id}`)
 const [A, B, C, D] = [1, 2, 3, 4].map(token)

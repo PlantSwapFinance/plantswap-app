@@ -1,10 +1,11 @@
-import React, { lazy, useCallback, useEffect, useRef, useState } from 'react'
+import React, { lazy, useCallback, useRef, useState } from 'react'
 import styled from 'styled-components'
 import type { Currency, CurrencyAmount, Percent } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
 import use3DCapability from 'hooks/use3DCapability'
+import useIdle from 'hooks/useIdle'
 import useTheme from 'hooks/useTheme'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { unwrappedToken } from 'utils/wrappedCurrency'
@@ -91,20 +92,6 @@ const useStatusText = ({ status }: PondView, severity: Severity, hasAmount: bool
     3: t('A big splash: this trade moves the price a lot.'),
     4: t('The pond drains: this trade is too big for the pool.'),
   }[severity]
-}
-
-/** Loading three.js keeps the main thread busy, so let the page show its first quote before. */
-const useIdle = (): boolean => {
-  const [idle, setIdle] = useState(false)
-  useEffect(() => {
-    if (typeof window.requestIdleCallback !== 'function') {
-      const timer = window.setTimeout(() => setIdle(true), 1000)
-      return () => window.clearTimeout(timer)
-    }
-    const handle = window.requestIdleCallback(() => setIdle(true), { timeout: 3000 })
-    return () => window.cancelIdleCallback(handle)
-  }, [])
-  return idle
 }
 
 export interface SwapPondProps {

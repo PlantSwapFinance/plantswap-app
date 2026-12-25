@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import { Pair, Token } from '@pancakeswap/sdk'
 import { Text, Flex, CardBody, CardFooter, Button, AddIcon } from '@plantswap/uikit'
@@ -14,6 +14,8 @@ import { AppHeader, AppBody } from '../../components/App'
 import Page from '../Page'
 import FarmLpPositions from './components/FarmLpPositions'
 import useFarmLpPositions, { useFarmTokenPairs } from './hooks/useFarmLpPositions'
+import PageWithPonds from './ponds/PageWithPonds'
+import { PondPosition, getCardId } from './ponds/pondsModel'
 
 const Body = styled(CardBody)`
   background-color: ${({ theme }) => theme.colors.dropdownDeep};
@@ -66,6 +68,19 @@ export default function Pool() {
 
   const allV2PairsWithLiquidity = v2Pairs.map(([, pair]) => pair).filter((v2Pair): v2Pair is Pair => Boolean(v2Pair))
 
+  const [openCards, setOpenCards] = useState<Record<string, boolean>>({})
+  const toggleCard = (id: string) => setOpenCards((cards) => ({ ...cards, [id]: !cards[id] }))
+  const openCard = useCallback((position: PondPosition) => {
+    const id = getCardId(position)
+    setOpenCards((cards) => ({ ...cards, [id]: true }))
+    // Once the card has its full height.
+    window.requestAnimationFrame(() => {
+      const card = document.getElementById(id)
+      card?.scrollIntoView({ block: 'nearest' })
+      card?.focus({ preventScroll: true })
+    })
+  }, [])
+
   const renderBody = () => {
     if (!account) {
       return (
@@ -92,13 +107,20 @@ export default function Pool() {
     if (allV2PairsWithLiquidity?.length > 0) {
       return (
         <>
-          {allV2PairsWithLiquidity.map((v2Pair, index) => (
-            <FullPositionCard
-              key={v2Pair.liquidityToken.address}
-              pair={v2Pair}
-              mb={index < allV2PairsWithLiquidity.length - 1 ? '16px' : 0}
-            />
-          ))}
+          {allV2PairsWithLiquidity.map((v2Pair, index) => {
+            const cardId = getCardId({ id: v2Pair.liquidityToken.address, list: 'wallet' })
+            return (
+              <FullPositionCard
+                key={v2Pair.liquidityToken.address}
+                id={cardId}
+                tabIndex={-1}
+                pair={v2Pair}
+                isOpen={Boolean(openCards[cardId])}
+                onToggle={() => toggleCard(cardId)}
+                mb={index < allV2PairsWithLiquidity.length - 1 ? '16px' : 0}
+              />
+            )
+          })}
           {farmLps}
         </>
       )
@@ -117,27 +139,36 @@ export default function Pool() {
 
   return (
     <Page>
-      <AppBody>
-        <AppHeader title={t('Your Liquidity')} subtitle={t('Remove liquidity to receive tokens back')} />
-        <Body>
-          {renderBody()}
-          {account && !v2IsLoading && (
-            <Flex flexDirection="column" alignItems="center" mt="24px">
-              <Text color="textSubtle" mb="8px">
-                {t("Don't see a pool you joined?")}
-              </Text>
-              <Button id="import-pool-link" variant="secondary" scale="sm" as={Link} to="/find">
-                {t('Find other LP tokens')}
-              </Button>
-            </Flex>
-          )}
-        </Body>
-        <CardFooter style={{ textAlign: 'center' }}>
-          <Button id="join-pool-button" as={Link} to="/add" width="100%" startIcon={<AddIcon color="white" />}>
-            {t('Add Liquidity')}
-          </Button>
-        </CardFooter>
-      </AppBody>
+      <PageWithPonds
+        ponds={{
+          pairs: allV2PairsWithLiquidity,
+          farmPositions: farmLpPositions,
+          isLoading: v2IsLoading || farmLpPositionsLoading,
+          onOpen: openCard,
+        }}
+      >
+        <AppBody>
+          <AppHeader title={t('Your Liquidity')} subtitle={t('Remove liquidity to receive tokens back')} />
+          <Body>
+            {renderBody()}
+            {account && !v2IsLoading && (
+              <Flex flexDirection="column" alignItems="center" mt="24px">
+                <Text color="textSubtle" mb="8px">
+                  {t("Don't see a pool you joined?")}
+                </Text>
+                <Button id="import-pool-link" variant="secondary" scale="sm" as={Link} to="/find">
+                  {t('Find other LP tokens')}
+                </Button>
+              </Flex>
+            )}
+          </Body>
+          <CardFooter style={{ textAlign: 'center' }}>
+            <Button id="join-pool-button" as={Link} to="/add" width="100%" startIcon={<AddIcon color="white" />}>
+              {t('Add Liquidity')}
+            </Button>
+          </CardFooter>
+        </AppBody>
+      </PageWithPonds>
     </Page>
   )
 }

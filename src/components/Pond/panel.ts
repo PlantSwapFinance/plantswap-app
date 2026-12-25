@@ -22,6 +22,20 @@ export const Panel = styled.section`
   box-shadow: ${({ theme }) => theme.card.boxShadow};
 `
 
+/** As high as the form, so the pond stays in view while someone scrolls down a long form. */
+export const Rail = styled.div`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 24px);
+`
+
+export const StickyPanel = styled(Panel)`
+  position: sticky;
+  top: 80px;
+  left: auto;
+`
+
 export const Stage = styled.div`
   position: relative;
   aspect-ratio: 5 / 4;
@@ -43,6 +57,17 @@ export const Facts = styled.dl`
     margin: 0;
     text-align: right;
   }
+`
+
+/** The colour a token's water has in the pond. */
+export const Swatch = styled.span<{ $color: string }>`
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid ${({ theme }) => theme.colors.textSubtle};
+  background: ${({ $color }) => $color};
 `
 
 export const symbolOf = (amount: CurrencyAmount<Currency>): string =>

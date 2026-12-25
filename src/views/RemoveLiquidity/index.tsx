@@ -39,6 +39,7 @@ import { useBurnActionHandlers, useDerivedBurnInfo, useBurnState } from '../../s
 import { Field } from '../../state/burn/actions'
 import { useUserSlippageTolerance } from '../../state/user/hooks'
 import Page from '../Page'
+import FormWithSluice from './sluice/FormWithSluice'
 
 const BorderCard = styled.div`
   border: solid 1px ${({ theme }) => theme.colors.cardBorder};
@@ -455,216 +456,226 @@ export default function RemoveLiquidity() {
 
   return (
     <Page>
-      <AppBody>
-        <AppHeader
-          backTo="/pool"
-          title={t('Remove %assetA%-%assetB% liquidity', {
-            assetA: currencyA?.symbol ?? '',
-            assetB: currencyB?.symbol ?? '',
-          })}
-          subtitle={`To receive ${currencyA?.symbol} and ${currencyB?.symbol}`}
-          noConfig
-        />
+      <FormWithSluice
+        sluice={{
+          currencies: [currencyA, currencyB],
+          amounts: [formattedAmounts[Field.CURRENCY_A], formattedAmounts[Field.CURRENCY_B]],
+          percent: parsedAmounts[Field.LIQUIDITY_PERCENT],
+          percentText: formattedAmounts[Field.LIQUIDITY_PERCENT],
+          pair,
+        }}
+      >
+        <AppBody>
+          <AppHeader
+            backTo="/pool"
+            title={t('Remove %assetA%-%assetB% liquidity', {
+              assetA: currencyA?.symbol ?? '',
+              assetB: currencyB?.symbol ?? '',
+            })}
+            subtitle={`To receive ${currencyA?.symbol} and ${currencyB?.symbol}`}
+            noConfig
+          />
 
-        <CardBody>
-          <AutoColumn gap="20px">
-            <RowBetween>
-              <Text>{t('Amount')}</Text>
-              <Button variant="text" scale="sm" onClick={() => setShowDetailed(!showDetailed)}>
-                {showDetailed ? t('Simple') : t('Detailed')}
-              </Button>
-            </RowBetween>
-            {!showDetailed && (
-              <BorderCard>
-                <Text fontSize="40px" bold mb="16px" style={{ lineHeight: 1 }}>
-                  {formattedAmounts[Field.LIQUIDITY_PERCENT]}%
-                </Text>
-                <PercentSlider
-                  name="lp-amount"
-                  aria-label={t('Amount')}
-                  value={innerLiquidityPercentage}
-                  onValueChanged={(value) => setInnerLiquidityPercentage(Math.ceil(value))}
-                  mb="20px"
-                />
-                <Flex justifyContent="space-between" style={{ gap: '8px' }}>
-                  {[25, 50, 75, 100].map((percent) => (
-                    <Button
-                      key={percent}
-                      variant={innerLiquidityPercentage === percent ? 'primary' : 'tertiary'}
-                      scale="sm"
-                      style={{ flex: 1 }}
-                      onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, String(percent))}
-                    >
-                      {percent === 100 ? t('Max') : `${percent}%`}
-                    </Button>
-                  ))}
-                </Flex>
-              </BorderCard>
-            )}
-          </AutoColumn>
-          {!showDetailed && (
-            <>
-              <ColumnCenter>
-                <ArrowDownIcon color="textSubtle" width="24px" my="16px" />
-              </ColumnCenter>
-              <AutoColumn gap="10px">
-                <Text bold color="secondary" fontSize="12px" textTransform="uppercase">
-                  {t('You will receive')}
-                </Text>
-                <LightGreyCard>
-                  <Flex justifyContent="space-between" mb="8px">
-                    <Flex>
-                      <CurrencyLogo currency={currencyA} />
-                      <Text small color="textSubtle" id="remove-liquidity-tokena-symbol" ml="4px">
-                        {currencyA?.symbol}
-                      </Text>
-                    </Flex>
-                    <Text small>{formattedAmounts[Field.CURRENCY_A] || '-'}</Text>
-                  </Flex>
-                  <Flex justifyContent="space-between">
-                    <Flex>
-                      <CurrencyLogo currency={currencyB} />
-                      <Text small color="textSubtle" id="remove-liquidity-tokenb-symbol" ml="4px">
-                        {currencyB?.symbol}
-                      </Text>
-                    </Flex>
-                    <Text small>{formattedAmounts[Field.CURRENCY_B] || '-'}</Text>
-                  </Flex>
-                  {chainId && (oneCurrencyIsWETH || oneCurrencyIsETH) ? (
-                    <RowBetween style={{ justifyContent: 'flex-end', fontSize: '14px' }}>
-                      {oneCurrencyIsETH ? (
-                        <StyledInternalLink
-                          to={`/remove/${currencyA === Ether ? WETH9[chainId].address : currencyIdA}/${
-                            currencyB === Ether ? WETH9[chainId].address : currencyIdB
-                          }`}
-                        >
-                          {t('Receive WBNB')}
-                        </StyledInternalLink>
-                      ) : oneCurrencyIsWETH ? (
-                        <StyledInternalLink
-                          to={`/remove/${currencyA && currencyEquals(currencyA, WETH9[chainId]) ? 'BNB' : currencyIdA}/${
-                            currencyB && currencyEquals(currencyB, WETH9[chainId]) ? 'BNB' : currencyIdB
-                          }`}
-                        >
-                          {t('Receive BNB')}
-                        </StyledInternalLink>
-                      ) : null}
-                    </RowBetween>
-                  ) : null}
-                </LightGreyCard>
-              </AutoColumn>
-            </>
-          )}
-
-          {showDetailed && (
-            <Box my="16px">
-              <CurrencyInputPanel
-                value={formattedAmounts[Field.LIQUIDITY]}
-                onUserInput={onLiquidityInput}
-                onMax={() => {
-                  onUserInput(Field.LIQUIDITY_PERCENT, '100')
-                }}
-                showMaxButton={!atMaxAmount}
-                disableCurrencySelect
-                currency={pair?.liquidityToken}
-                pair={pair}
-                id="liquidity-amount"
-                onCurrencySelect={() => null}
-              />
-              <ColumnCenter>
-                <ArrowDownIcon width="16px" my="16px" />
-              </ColumnCenter>
-              <CurrencyInputPanel
-                hideBalance
-                value={formattedAmounts[Field.CURRENCY_A]}
-                onUserInput={onCurrencyAInput}
-                onMax={() => onUserInput(Field.LIQUIDITY_PERCENT, '100')}
-                showMaxButton={!atMaxAmount}
-                currency={currencyA}
-                label={t('Output')}
-                onCurrencySelect={handleSelectCurrencyA}
-                id="remove-liquidity-tokena"
-              />
-              <ColumnCenter>
-                <AddIcon width="16px" my="16px" />
-              </ColumnCenter>
-              <CurrencyInputPanel
-                hideBalance
-                value={formattedAmounts[Field.CURRENCY_B]}
-                onUserInput={onCurrencyBInput}
-                onMax={() => onUserInput(Field.LIQUIDITY_PERCENT, '100')}
-                showMaxButton={!atMaxAmount}
-                currency={currencyB}
-                label={t('Output')}
-                onCurrencySelect={handleSelectCurrencyB}
-                id="remove-liquidity-tokenb"
-              />
-            </Box>
-          )}
-          {pair && (
-            <AutoColumn gap="10px" style={{ marginTop: '16px' }}>
-              <Text bold color="secondary" fontSize="12px" textTransform="uppercase">
-                {t('Prices')}
-              </Text>
-              <LightGreyCard>
-                <Flex justifyContent="space-between">
-                  <Text small color="textSubtle">
-                    1 {currencyA?.symbol} =
-                  </Text>
-                  <Text small>
-                    {tokenA ? pair.priceOf(tokenA).toSignificant(6) : '-'} {currencyB?.symbol}
-                  </Text>
-                </Flex>
-                <Flex justifyContent="space-between">
-                  <Text small color="textSubtle">
-                    1 {currencyB?.symbol} =
-                  </Text>
-                  <Text small>
-                    {tokenB ? pair.priceOf(tokenB).toSignificant(6) : '-'} {currencyA?.symbol}
-                  </Text>
-                </Flex>
-              </LightGreyCard>
-            </AutoColumn>
-          )}
-          <Box position="relative" mt="16px">
-            {!account ? (
-              <ConnectWalletButton />
-            ) : (
+          <CardBody>
+            <AutoColumn gap="20px">
               <RowBetween>
-                <Button
-                  variant={approval === ApprovalState.APPROVED || signatureData !== null ? 'success' : 'primary'}
-                  onClick={onAttemptToApprove}
-                  disabled={approval !== ApprovalState.NOT_APPROVED || signatureData !== null}
-                  width="100%"
-                  mr="0.5rem"
-                >
-                  {approval === ApprovalState.PENDING ? (
-                    <Dots>{t('Enabling')}</Dots>
-                  ) : approval === ApprovalState.APPROVED || signatureData !== null ? (
-                    t('Enabled')
-                  ) : (
-                    t('Enable')
-                  )}
-                </Button>
-                <Button
-                  variant={
-                    !isValid && !!parsedAmounts[Field.CURRENCY_A] && !!parsedAmounts[Field.CURRENCY_B]
-                      ? 'danger'
-                      : 'primary'
-                  }
-                  onClick={() => {
-                    onPresentRemoveLiquidity()
-                  }}
-                  width="100%"
-                  disabled={!isValid || (signatureData === null && approval !== ApprovalState.APPROVED)}
-                >
-                  {error || t('Remove')}
+                <Text>{t('Amount')}</Text>
+                <Button variant="text" scale="sm" onClick={() => setShowDetailed(!showDetailed)}>
+                  {showDetailed ? t('Simple') : t('Detailed')}
                 </Button>
               </RowBetween>
+              {!showDetailed && (
+                <BorderCard>
+                  <Text fontSize="40px" bold mb="16px" style={{ lineHeight: 1 }}>
+                    {formattedAmounts[Field.LIQUIDITY_PERCENT]}%
+                  </Text>
+                  <PercentSlider
+                    name="lp-amount"
+                    aria-label={t('Amount')}
+                    value={innerLiquidityPercentage}
+                    onValueChanged={(value) => setInnerLiquidityPercentage(Math.ceil(value))}
+                    mb="20px"
+                  />
+                  <Flex justifyContent="space-between" style={{ gap: '8px' }}>
+                    {[25, 50, 75, 100].map((percent) => (
+                      <Button
+                        key={percent}
+                        variant={innerLiquidityPercentage === percent ? 'primary' : 'tertiary'}
+                        scale="sm"
+                        style={{ flex: 1 }}
+                        onClick={() => onUserInput(Field.LIQUIDITY_PERCENT, String(percent))}
+                      >
+                        {percent === 100 ? t('Max') : `${percent}%`}
+                      </Button>
+                    ))}
+                  </Flex>
+                </BorderCard>
+              )}
+            </AutoColumn>
+            {!showDetailed && (
+              <>
+                <ColumnCenter>
+                  <ArrowDownIcon color="textSubtle" width="24px" my="16px" />
+                </ColumnCenter>
+                <AutoColumn gap="10px">
+                  <Text bold color="secondary" fontSize="12px" textTransform="uppercase">
+                    {t('You will receive')}
+                  </Text>
+                  <LightGreyCard>
+                    <Flex justifyContent="space-between" mb="8px">
+                      <Flex>
+                        <CurrencyLogo currency={currencyA} />
+                        <Text small color="textSubtle" id="remove-liquidity-tokena-symbol" ml="4px">
+                          {currencyA?.symbol}
+                        </Text>
+                      </Flex>
+                      <Text small>{formattedAmounts[Field.CURRENCY_A] || '-'}</Text>
+                    </Flex>
+                    <Flex justifyContent="space-between">
+                      <Flex>
+                        <CurrencyLogo currency={currencyB} />
+                        <Text small color="textSubtle" id="remove-liquidity-tokenb-symbol" ml="4px">
+                          {currencyB?.symbol}
+                        </Text>
+                      </Flex>
+                      <Text small>{formattedAmounts[Field.CURRENCY_B] || '-'}</Text>
+                    </Flex>
+                    {chainId && (oneCurrencyIsWETH || oneCurrencyIsETH) ? (
+                      <RowBetween style={{ justifyContent: 'flex-end', fontSize: '14px' }}>
+                        {oneCurrencyIsETH ? (
+                          <StyledInternalLink
+                            to={`/remove/${currencyA === Ether ? WETH9[chainId].address : currencyIdA}/${
+                              currencyB === Ether ? WETH9[chainId].address : currencyIdB
+                            }`}
+                          >
+                            {t('Receive WBNB')}
+                          </StyledInternalLink>
+                        ) : oneCurrencyIsWETH ? (
+                          <StyledInternalLink
+                            to={`/remove/${currencyA && currencyEquals(currencyA, WETH9[chainId]) ? 'BNB' : currencyIdA}/${
+                              currencyB && currencyEquals(currencyB, WETH9[chainId]) ? 'BNB' : currencyIdB
+                            }`}
+                          >
+                            {t('Receive BNB')}
+                          </StyledInternalLink>
+                        ) : null}
+                      </RowBetween>
+                    ) : null}
+                  </LightGreyCard>
+                </AutoColumn>
+              </>
             )}
-          </Box>
-        </CardBody>
-      </AppBody>
+
+            {showDetailed && (
+              <Box my="16px">
+                <CurrencyInputPanel
+                  value={formattedAmounts[Field.LIQUIDITY]}
+                  onUserInput={onLiquidityInput}
+                  onMax={() => {
+                    onUserInput(Field.LIQUIDITY_PERCENT, '100')
+                  }}
+                  showMaxButton={!atMaxAmount}
+                  disableCurrencySelect
+                  currency={pair?.liquidityToken}
+                  pair={pair}
+                  id="liquidity-amount"
+                  onCurrencySelect={() => null}
+                />
+                <ColumnCenter>
+                  <ArrowDownIcon width="16px" my="16px" />
+                </ColumnCenter>
+                <CurrencyInputPanel
+                  hideBalance
+                  value={formattedAmounts[Field.CURRENCY_A]}
+                  onUserInput={onCurrencyAInput}
+                  onMax={() => onUserInput(Field.LIQUIDITY_PERCENT, '100')}
+                  showMaxButton={!atMaxAmount}
+                  currency={currencyA}
+                  label={t('Output')}
+                  onCurrencySelect={handleSelectCurrencyA}
+                  id="remove-liquidity-tokena"
+                />
+                <ColumnCenter>
+                  <AddIcon width="16px" my="16px" />
+                </ColumnCenter>
+                <CurrencyInputPanel
+                  hideBalance
+                  value={formattedAmounts[Field.CURRENCY_B]}
+                  onUserInput={onCurrencyBInput}
+                  onMax={() => onUserInput(Field.LIQUIDITY_PERCENT, '100')}
+                  showMaxButton={!atMaxAmount}
+                  currency={currencyB}
+                  label={t('Output')}
+                  onCurrencySelect={handleSelectCurrencyB}
+                  id="remove-liquidity-tokenb"
+                />
+              </Box>
+            )}
+            {pair && (
+              <AutoColumn gap="10px" style={{ marginTop: '16px' }}>
+                <Text bold color="secondary" fontSize="12px" textTransform="uppercase">
+                  {t('Prices')}
+                </Text>
+                <LightGreyCard>
+                  <Flex justifyContent="space-between">
+                    <Text small color="textSubtle">
+                      1 {currencyA?.symbol} =
+                    </Text>
+                    <Text small>
+                      {tokenA ? pair.priceOf(tokenA).toSignificant(6) : '-'} {currencyB?.symbol}
+                    </Text>
+                  </Flex>
+                  <Flex justifyContent="space-between">
+                    <Text small color="textSubtle">
+                      1 {currencyB?.symbol} =
+                    </Text>
+                    <Text small>
+                      {tokenB ? pair.priceOf(tokenB).toSignificant(6) : '-'} {currencyA?.symbol}
+                    </Text>
+                  </Flex>
+                </LightGreyCard>
+              </AutoColumn>
+            )}
+            <Box position="relative" mt="16px">
+              {!account ? (
+                <ConnectWalletButton />
+              ) : (
+                <RowBetween>
+                  <Button
+                    variant={approval === ApprovalState.APPROVED || signatureData !== null ? 'success' : 'primary'}
+                    onClick={onAttemptToApprove}
+                    disabled={approval !== ApprovalState.NOT_APPROVED || signatureData !== null}
+                    width="100%"
+                    mr="0.5rem"
+                  >
+                    {approval === ApprovalState.PENDING ? (
+                      <Dots>{t('Enabling')}</Dots>
+                    ) : approval === ApprovalState.APPROVED || signatureData !== null ? (
+                      t('Enabled')
+                    ) : (
+                      t('Enable')
+                    )}
+                  </Button>
+                  <Button
+                    variant={
+                      !isValid && !!parsedAmounts[Field.CURRENCY_A] && !!parsedAmounts[Field.CURRENCY_B]
+                        ? 'danger'
+                        : 'primary'
+                    }
+                    onClick={() => {
+                      onPresentRemoveLiquidity()
+                    }}
+                    width="100%"
+                    disabled={!isValid || (signatureData === null && approval !== ApprovalState.APPROVED)}
+                  >
+                    {error || t('Remove')}
+                  </Button>
+                </RowBetween>
+              )}
+            </Box>
+          </CardBody>
+        </AppBody>
+      </FormWithSluice>
 
       {pair ? (
         <AutoColumn style={{ minWidth: '20rem', width: '100%', maxWidth: '400px', marginTop: '1rem' }}>

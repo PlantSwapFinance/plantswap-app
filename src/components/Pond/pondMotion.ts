@@ -54,7 +54,7 @@ export const SPLASH_SECONDS = 1.6
 const MAX_WAVES = 3
 const SINK_DEPTH = -0.3
 /** An idle canvas skips frames; do not let the first one after a pause jump. */
-const MAX_FRAME_SECONDS = 1 / 20
+export const MAX_FRAME_SECONDS = 1 / 20
 /** Differences smaller than this do not show. */
 const STILL = 0.002
 
@@ -72,7 +72,8 @@ const createState = (target: PondTarget): PondMotion => ({
   landedLevel: null,
 })
 
-const approach = (current: number, wanted: number, speed: number, delta: number): number => {
+/** Moves a number towards another one, and lands on it. */
+export const approach = (current: number, wanted: number, speed: number, delta: number): number => {
   const next = wanted + (current - wanted) * Math.exp(-speed * delta)
   return Math.abs(next - wanted) < STILL ? wanted : next
 }

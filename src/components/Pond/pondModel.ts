@@ -13,6 +13,17 @@ export const getReserveShare = (pair: Pair, amount: CurrencyAmount<Token>): numb
   return reserve > 0n ? Number(amount.quotient) / Number(reserve) : 0
 }
 
+/** The part of a pool that LP tokens in the wallet and in farms stand for, 0 to 1. */
+export const getPositionShare = (
+  held: bigint | undefined,
+  staked: bigint,
+  supply: bigint | undefined,
+): number | undefined => {
+  if (held === undefined || !supply) return undefined
+  // A balance can be newer than the supply for a moment.
+  return Math.min(Number(held + staked) / Number(supply), 1)
+}
+
 export const hasLiquidity = (pair: Pair | null | undefined): pair is Pair =>
   Boolean(pair && pair.reserve0.quotient > 0n && pair.reserve1.quotient > 0n)
 

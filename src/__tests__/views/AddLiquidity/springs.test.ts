@@ -1,4 +1,5 @@
 import { ChainId, CurrencyAmount, Pair, Route, Token, Trade, TradeType } from '@pancakeswap/sdk'
+import { LILY_COUNT, getLilyOpening, getOpenLilies } from 'components/Pond/lilies'
 import { REACTIONS } from 'components/Pond/pondModel'
 import { Ether } from 'constants/ether'
 import { BUSD, PLANT, WBNB } from 'config/constants/tokens'
@@ -13,13 +14,10 @@ import {
 } from 'views/AddLiquidity/priceChange'
 import {
   GATE_STEP,
-  LILY_COUNT,
   getGateScale,
   getLevel,
   getLevelAfterLoss,
-  getLilyOpening,
   getMovedAmount,
-  getOpenLilies,
   getOpening,
   getSampleReaction,
   getSampleTrade,

@@ -7,18 +7,21 @@ import { useTranslation } from 'contexts/Localization'
 import use3DCapability from 'hooks/use3DCapability'
 import usePrefersReducedMotion from 'hooks/usePrefersReducedMotion'
 import useTheme from 'hooks/useTheme'
-import useCoinLogos from 'components/Logo/useCoinLogos'
+import useCoinLogoPair from 'components/Logo/useCoinLogoPair'
 import {
   Beside,
   Facts,
-  Panel,
+  Rail,
   Stage,
+  StickyPanel,
+  Swatch,
   formatAmount,
   formatUsd,
   sceneBoxStyle,
   symbolOf,
   useIdle,
 } from 'components/Pond/panel'
+import { getOpenLilies, getSharePondRadius } from 'components/Pond/lilies'
 import { getCoinRadius, hasLiquidity } from 'components/Pond/pondModel'
 import usePoolUsd from 'components/Pond/usePoolUsd'
 import useRoomBeside from 'components/Pond/useRoomBeside'
@@ -32,12 +35,10 @@ import { STAGE_ASPECT } from './springsLayout'
 import {
   SAMPLE_SHARE,
   SampleTrade,
-  getDepositPondRadius,
   getGateScale,
   getLevel,
   getLevelAfterLoss,
   getMovedAmount,
-  getOpenLilies,
   getOpening,
   getSampleReaction,
   getSampleTrade,
@@ -47,20 +48,6 @@ import type { SampleTest, SpringsTarget, TestPhase } from './springsMotion'
 
 // three.js and the scene stay out of the first load of /add.
 const SpringsScene = lazy(() => import('./SpringsScene'))
-
-/** As high as the form, so the pond stays in view while someone scrolls down to the price control. */
-const Rail = styled.div`
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(100% + 24px);
-`
-
-const StickyPanel = styled(Panel)`
-  position: sticky;
-  top: 80px;
-  left: auto;
-`
 
 const SpringsStage = styled(Stage)`
   aspect-ratio: ${STAGE_ASPECT};
@@ -75,17 +62,6 @@ const Chip = styled(Text)`
   border-radius: 12px;
   background: ${({ theme }) => theme.card.background};
   white-space: nowrap;
-`
-
-/** The colour a token's water has in the pond. */
-const Swatch = styled.span<{ $color: string }>`
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  border-radius: 50%;
-  border: 1px solid ${({ theme }) => theme.colors.textSubtle};
-  background: ${({ $color }) => $color};
 `
 
 const formatImpact = (impact: number): string => (impact < 0.01 ? '<0.01%' : `${impact.toFixed(2)}%`)
@@ -204,7 +180,7 @@ const SpringsPanel: React.FC<PanelProps & { onFail: () => void }> = ({ width, on
           },
     [runId, impactBefore, impactAfter, isNew],
   )
-  const radius = getDepositPondRadius(hasPool ? poolUsd : undefined)
+  const radius = getSharePondRadius(hasPool ? poolUsd : undefined)
   const target = useMemo<SpringsTarget>(() => {
     const openings: [number, number] = [firstOpening, secondOpening]
     const level = canMove ? getLevel(isNew, share, openings) : 0
@@ -220,15 +196,7 @@ const SpringsPanel: React.FC<PanelProps & { onFail: () => void }> = ({ width, on
     }
   }, [firstOpening, secondOpening, canMove, isNew, share, ratio, radius, test])
 
-  const firstLogos = useCoinLogos(first)
-  const secondLogos = useCoinLogos(second)
-  // Without a token, the coin over its spring stays plain.
-  const logosKey = [first ? firstLogos.join() : '', second ? secondLogos.join() : ''].join('|')
-  const logos = useMemo<[string[], string[]]>(() => {
-    const [a, b] = logosKey.split('|').map((list) => list.split(','))
-    return [a, b]
-  }, [logosKey])
-
+  const logos = useCoinLogoPair(first, second)
   const waters = [FIRST_WATER, SECOND_WATER].map((colors) => (isDark ? colors.dark : colors.light).shallow)
 
   return (

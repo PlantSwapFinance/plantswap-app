@@ -18,7 +18,8 @@ import { wrappedCurrency } from '../utils/wrappedCurrency'
 
 import { useUnsupportedTokens } from './Tokens'
 
-function useAllCommonPairs(currencyA?: Currency, currencyB?: Currency): Pair[] {
+/** The pools a trade between two currencies can go through, and whether some of them are still being read. */
+export function useCommonPairs(currencyA?: Currency, currencyB?: Currency): { pairs: Pair[]; loading: boolean } {
   const { chainId } = useActiveWeb3React()
 
   const [tokenA, tokenB] = chainId
@@ -75,8 +76,10 @@ function useAllCommonPairs(currencyA?: Currency, currencyB?: Currency): Pair[] {
 
   const allPairs = usePairs(allPairCombinations)
 
+  const loading = allPairs.some(([state]) => state === PairState.LOADING)
+
   // only pass along valid pairs, non-duplicated pairs
-  return useMemo(
+  const pairs = useMemo(
     () =>
       Object.values(
         allPairs
@@ -90,6 +93,12 @@ function useAllCommonPairs(currencyA?: Currency, currencyB?: Currency): Pair[] {
       ),
     [allPairs],
   )
+
+  return { pairs, loading }
+}
+
+function useAllCommonPairs(currencyA?: Currency, currencyB?: Currency): Pair[] {
+  return useCommonPairs(currencyA, currencyB).pairs
 }
 
 const MAX_HOPS = 3

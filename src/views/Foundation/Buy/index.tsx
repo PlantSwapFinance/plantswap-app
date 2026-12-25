@@ -1,4 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
+import styled from 'styled-components'
 import BigNumber from 'bignumber.js'
 import { parseUnits, formatUnits } from 'ethers'
 import { Box, Text, Input, Flex, Message, Button, ButtonMenu, ButtonMenuItem } from '@plantswap/uikit'
@@ -13,6 +15,9 @@ import { useERC20, useFixedPriceSale } from 'hooks/useContract'
 import { usePlantBusdPrice } from 'hooks/useBUSDPrice'
 import { hasSufficientAllowance } from 'utils/contractHelpers'
 import ApproveConfirmButtons from '../../Profile/components/ApproveConfirmButtons'
+import { getPayeeName } from './payees'
+import FarmStand, { Purchase } from './stand/FarmStand'
+import useComparisonText, { ComparisonText } from './useComparisonText'
 import useFixedPriceSaleData, {
   FixedPriceSaleData,
   isFixedPriceSaleConfigured,
@@ -21,20 +26,12 @@ import useFixedPriceSaleData, {
   usePaymentBalance,
   useQuoteIn,
 } from './useFixedPriceSale'
+import useSaleComparison, { SaleComparison } from './useSaleComparison'
 
 const SALE_TOKEN_DECIMALS = 18
 
 /** Stablecoins shown, greyed out, while the sale is not live yet */
 const PREVIEW_PAYMENT_SYMBOLS = ['BUSD', 'USDT', 'USDC']
-
-/** Known sale payees (lowercase address -> label), so the split reads as purposes rather than addresses */
-const PAYEE_LABELS: Record<string, string> = {
-  '0xcab64a8d400fd7d9f563292e6135285fd9e54980': 'Foundation',
-  '0xe5ea440ff25472b09ba31371bf154ed05f1d0182': 'Buy back & burn',
-  '0x48ed3104659c4ae85ca655bb37b1e6737adc67b3': 'Operating expenses',
-}
-
-const shortAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`
 
 /** Default to the contract's default stablecoin, or the first one still accepted */
 const pickDefaultPaymentToken = (data: FixedPriceSaleData): string | undefined => {
@@ -54,6 +51,52 @@ const parseAmount = (value: string): bigint | null => {
   }
 }
 
+const formatAmount = (raw: bigint, { decimals, symbol }: PaymentTokenOption): string =>
+  `${Number(formatUnits(raw, decimals)).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${symbol}`
+
+/** The form where it always is, and the stand on its right, or below it where there is no room. */
+const Layout = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+`
+
+const DealBox = styled.div<{ $good?: boolean }>`
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border-left: 4px solid ${({ theme, $good }) => ($good ? theme.colors.success : theme.colors.textSubtle)};
+  border-radius: 4px;
+  background: ${({ theme }) => theme.colors.background};
+`
+
+const SwapLink = styled(RouterLink)`
+  color: ${({ theme }) => theme.colors.text};
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+`
+
+/** Always one line high, so an answer that arrives does not move the buttons. */
+const Verdict = styled(Text)`
+  min-height: 24px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+`
+
+const ScreenReaderOnly = styled.span`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+`
+
 interface SaleFormProps {
   loading?: boolean
   saleSymbol?: string
@@ -64,13 +107,17 @@ interface SaleFormProps {
   /** USD per whole sale token */
   price?: number
   market?: number
-  discount?: number
+  /** The fixed price against the market. Missing while the sale is not live. */
+  comparison?: SaleComparison
+  comparisonText?: ComparisonText
+  /** What the market asks for the amount typed */
+  marketCostLabel?: string
+  /** The swap page, filled in with the amount typed */
+  swapPath?: string
   available?: number
   /** Wallet balance of the selected stablecoin, formatted with its symbol */
   balanceLabel?: string
   onMax?: () => void
-  /** Amount saved against the market price, formatted */
-  savings?: string
   walletLimit?: number
   payees?: SalePayee[]
   saleOpen?: boolean
@@ -96,11 +143,13 @@ const SaleForm: React.FC<SaleFormProps> = ({
   onSelectPayment,
   price,
   market,
-  discount,
+  comparison,
+  comparisonText,
+  marketCostLabel,
+  swapPath,
   available,
   balanceLabel,
   onMax,
-  savings,
   walletLimit,
   payees,
   saleOpen = true,
@@ -129,12 +178,6 @@ const SaleForm: React.FC<SaleFormProps> = ({
             <Text color="textSubtle">{t('Market price')}</Text>
             <Text>{market ? `$${market.toFixed(6)}` : dash}</Text>
           </Flex>
-          <Flex justifyContent="space-between" mb="8px">
-            <Text color="textSubtle">{t('Your discount')}</Text>
-            <Text bold color={discount && discount > 0 ? 'success' : undefined}>
-              {discount !== undefined && discount > 0 ? `${discount.toFixed(2)}%` : dash}
-            </Text>
-          </Flex>
           <Flex justifyContent="space-between" mb={walletLimit !== undefined ? '8px' : '16px'}>
             <Text color="textSubtle">{t('Available')}</Text>
             <Text>{available !== undefined ? `${available.toLocaleString()} ${saleSymbol}` : dash}</Text>
@@ -144,6 +187,14 @@ const SaleForm: React.FC<SaleFormProps> = ({
               <Text color="textSubtle">{t('Left for your wallet')}</Text>
               <Text>{`${walletLimit.toLocaleString()} ${saleSymbol}`}</Text>
             </Flex>
+          )}
+          {comparisonText && (
+            <DealBox $good={saleOpen && comparison?.deal?.kind === 'always'}>
+              <Text fontSize="14px">{comparisonText.deal}</Text>
+              {comparisonText.suggestSwap && swapPath && (
+                <SwapLink to={swapPath}>{t('Buy %symbol% on Swap', { symbol: saleSymbol })}</SwapLink>
+              )}
+            </DealBox>
           )}
           {!saleOpen && (
             <Message variant="warning" mb="16px">
@@ -192,15 +243,21 @@ const SaleForm: React.FC<SaleFormProps> = ({
               </Button>
             </Flex>
           )}
-          <Flex justifyContent="space-between" mt="8px" mb={savings ? '4px' : '16px'}>
+          <Flex justifyContent="space-between" mt="8px" mb="4px">
             <Text color="textSubtle">{t('You pay')}</Text>
             <Text bold>{costLabel}</Text>
           </Flex>
-          {savings && (
-            <Flex justifyContent="space-between" mb="16px">
-              <Text color="textSubtle">{t('You save vs market')}</Text>
-              <Text color="success">{savings}</Text>
-            </Flex>
+          {comparisonText && (
+            <>
+              <Flex justifyContent="space-between" mb="4px">
+                <Text color="textSubtle">{t('On the market, before gas')}</Text>
+                <Text>{marketCostLabel ?? dash}</Text>
+              </Flex>
+              <Verdict color={comparison?.result?.winner === 'sale' ? 'success' : 'text'} data-testid="verdict">
+                {comparisonText.verdict}
+              </Verdict>
+              <ScreenReaderOnly aria-live="polite">{comparisonText.announcement}</ScreenReaderOnly>
+            </>
           )}
           {error && (
             <Text color="failure" mb="8px">
@@ -216,9 +273,7 @@ const SaleForm: React.FC<SaleFormProps> = ({
               {payees.map((payee) => (
                 <Flex key={payee.account} justifyContent="space-between">
                   <Text fontSize="12px" color="textSubtle">
-                    {PAYEE_LABELS[payee.account.toLowerCase()]
-                      ? t(PAYEE_LABELS[payee.account.toLowerCase()])
-                      : shortAddress(payee.account)}
+                    {getPayeeName(payee.account, t)}
                   </Text>
                   <Text fontSize="12px">{`${payee.bps / 100}%`}</Text>
                 </Flex>
@@ -281,6 +336,21 @@ const BuyActions: React.FC<BuyActionsProps> = ({
   )
 }
 
+const SaleCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useTranslation()
+  return (
+    <AppBody>
+      <AppHeader
+        headingAs="h1"
+        title={t('Buy at a fixed price')}
+        subtitle={t('Tokens sold by the foundation at a fixed price: no slippage, no pressure on the pools')}
+        noConfig
+      />
+      {children}
+    </AppBody>
+  )
+}
+
 const LiveSale: React.FC = () => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
@@ -291,7 +361,9 @@ const LiveSale: React.FC = () => {
 
   const [amount, setAmount] = useState('')
   const [selectedToken, setSelectedToken] = useState<string | undefined>()
-  const [cost, setCost] = useState<bigint | null>(null)
+  const [quote, setQuote] = useState<{ key: string; cost: bigint | null } | null>(null)
+  const [purchase, setPurchase] = useState<Purchase | null>(null)
+  const purchaseCount = useRef(0)
   const [busy, setBusy] = useState(false)
   const tokenAmount = parseAmount(amount)
 
@@ -306,23 +378,25 @@ const LiveSale: React.FC = () => {
   const rawBalance = usePaymentBalance(selectedToken, account)
   const balance = rawBalance !== undefined && payment ? Number(formatUnits(rawBalance, payment.decimals)) : undefined
 
-  // Exact cost comes from the contract so the UI always matches what will be charged.
+  // Exact cost comes from the contract so the UI always matches what will be charged. A quote is only used for the
+  // amount, stablecoin and price it was made for.
+  const quoteKey = `${amount} ${selectedToken} ${data?.rawPrice}`
+  const cost = quote?.key === quoteKey ? quote.cost : null
+  const costFailed = quote?.key === quoteKey && quote.cost === null
   useEffect(() => {
     let cancelled = false
-    setCost(null)
     if (!tokenAmount || !selectedToken) return undefined
     quoteIn(selectedToken, tokenAmount)
-      .then((c) => !cancelled && setCost(c))
-      .catch(() => !cancelled && setCost(null))
+      .then((c) => !cancelled && setQuote({ key: quoteKey, cost: c }))
+      .catch(() => !cancelled && setQuote({ key: quoteKey, cost: null }))
     return () => {
       cancelled = true
     }
+    // A failed quote is tried again with every refresh of the sale.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amount, selectedToken, data?.rawPrice])
+  }, [quoteKey, costFailed ? data : null])
 
   const market = marketPrice ? Number(marketPrice.toSignificant(8)) : undefined
-  // price() is in USD, so it compares directly with the USD market price.
-  const discount = market && data && market > 0 ? ((market - data.price) / market) * 100 : undefined
 
   const exceedsStock = Boolean(data && tokenAmount && Number(amount) > data.tokensRemaining)
   const exceedsLimit = Boolean(data && data.maxPerPurchase > 0 && tokenAmount && Number(amount) > data.maxPerPurchase)
@@ -340,27 +414,40 @@ const LiveSale: React.FC = () => {
     !exceedsWallet &&
     !insufficientBalance,
   )
-  const savingsNumber =
-    market && data && Number(amount) > 0 && market > data.price ? (market - data.price) * Number(amount) : undefined
+  // The most this buyer can take, whatever is in the wallet
+  const limit = data
+    ? Math.min(
+        data.tokensRemaining,
+        data.maxPerPurchase > 0 ? data.maxPerPurchase : Infinity,
+        data.remainingForWallet ?? Infinity,
+      )
+    : 0
+  const comparison = useSaleComparison({ data, payment, tokenAmount, limit, cost, costFailed })
+  const comparisonText = useComparisonText({
+    comparison,
+    saleSymbol: data?.saleSymbol ?? 'PLANT',
+    paymentSymbol: payment?.symbol ?? '',
+    paymentDecimals: payment?.decimals ?? 18,
+    isLimited: Boolean(data && limit < data.tokensRemaining),
+  })
+  const swapPath =
+    payment && data
+      ? `/swap?inputCurrency=${payment.address}&outputCurrency=${data.saleToken}${
+          tokenAmount ? `&exactField=output&exactAmount=${amount}` : ''
+        }`
+      : undefined
 
   // Largest amount the wallet can afford, capped by stock, the per-purchase limit and the wallet limit
   const handleMax = () => {
     if (!data || balance === undefined || data.price <= 0) return
-    let max = Math.min(balance / data.price, data.tokensRemaining)
-    if (data.maxPerPurchase > 0) max = Math.min(max, data.maxPerPurchase)
-    if (data.remainingForWallet !== undefined) max = Math.min(max, data.remainingForWallet)
+    const max = Math.min(balance / data.price, limit)
     setAmount(max > 0 ? (Math.floor(max * 1e6) / 1e6).toString() : '')
   }
 
-  const costLabel = useMemo(
-    () =>
-      cost !== null && payment
-        ? `${Number(formatUnits(cost, payment.decimals)).toLocaleString(undefined, {
-            maximumFractionDigits: 6,
-          })} ${payment.symbol}`
-        : '-',
-    [cost, payment],
-  )
+  const costLabel = cost !== null && payment ? formatAmount(cost, payment) : '-'
+  const isMarketCostShown =
+    comparison.marketCost !== undefined && !['updating', 'unavailable'].includes(comparison.status)
+  const marketCostLabel = isMarketCostShown && payment ? formatAmount(comparison.marketCost!, payment) : '-'
 
   let error: string | undefined
   if (insufficientBalance) error = t('Insufficient %symbol% balance.', { symbol: payment?.symbol })
@@ -375,6 +462,15 @@ const LiveSale: React.FC = () => {
       t('Purchase complete'),
       t('%amount% %symbol% sent to your wallet', { amount, symbol: data?.saleSymbol }),
     )
+    if (cost !== null && payment && data) {
+      purchaseCount.current += 1
+      setPurchase({
+        id: purchaseCount.current,
+        cost: Number(formatUnits(cost, payment.decimals)),
+        paymentSymbol: payment.symbol,
+        payees: data.payees,
+      })
+    }
     setAmount('')
   }
 
@@ -384,7 +480,7 @@ const LiveSale: React.FC = () => {
     paymentOptions.findIndex((p) => p.address === selectedToken),
   )
 
-  return (
+  const form = (
     <SaleForm
       loading={!data}
       saleSymbol={data?.saleSymbol}
@@ -393,7 +489,10 @@ const LiveSale: React.FC = () => {
       onSelectPayment={(index) => setSelectedToken(paymentOptions[index]?.address)}
       price={data?.price}
       market={market}
-      discount={discount}
+      comparison={comparison}
+      comparisonText={comparisonText}
+      marketCostLabel={marketCostLabel}
+      swapPath={swapPath}
       available={data?.tokensRemaining}
       balanceLabel={
         account && balance !== undefined && payment
@@ -401,7 +500,6 @@ const LiveSale: React.FC = () => {
           : undefined
       }
       onMax={account && balance !== undefined ? handleMax : undefined}
-      savings={savingsNumber ? `$${savingsNumber.toFixed(2)}` : undefined}
       walletLimit={data?.remainingForWallet}
       payees={data?.payees}
       saleOpen={data?.saleOpen}
@@ -425,6 +523,26 @@ const LiveSale: React.FC = () => {
         ) : null
       }
     />
+  )
+
+  return (
+    <Layout>
+      <SaleCard>{form}</SaleCard>
+      <FarmStand
+        saleSymbol={data?.saleSymbol ?? 'PLANT'}
+        payment={payment}
+        payees={data?.payees}
+        stock={data?.tokensRemaining}
+        limit={limit}
+        amount={amount}
+        onAmountChange={setAmount}
+        comparison={comparison}
+        text={comparisonText}
+        cost={cost}
+        purchase={purchase}
+        locked={busy || !data?.saleOpen}
+      />
+    </Layout>
   )
 }
 
@@ -459,25 +577,20 @@ const PreviewSale: React.FC = () => {
 
 const FoundationBuy: React.FC = () => {
   const { t } = useTranslation()
-  const live = isFixedPriceSaleConfigured()
   return (
     <Page>
-      <AppBody>
-        <AppHeader
-          headingAs="h1"
-          title={t('Buy at a fixed price')}
-          subtitle={t('Tokens sold by the foundation at a fixed price: no slippage, no pressure on the pools')}
-          noConfig
-        />
-        {!live && (
+      {isFixedPriceSaleConfigured() ? (
+        <LiveSale />
+      ) : (
+        <SaleCard>
           <Box p="16px" pb="0">
             <Message variant="warning">
               <Text>{t('The fixed price sale is not live yet. Come back soon!')}</Text>
             </Message>
           </Box>
-        )}
-        {live ? <LiveSale /> : <PreviewSale />}
-      </AppBody>
+          <PreviewSale />
+        </SaleCard>
+      )}
     </Page>
   )
 }

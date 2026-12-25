@@ -362,7 +362,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
       {
         id: 'sale-steps',
         heading: 'How to buy',
-        body: '1. Connect a wallet on [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).\n2. Compare the fixed price with the market price shown above it. The fixed price can be higher or lower.\n3. Choose the stablecoin and the amount of PLANT.\n4. Approve the stablecoin, then buy.\n\nThe owner sets the price and can close the sale. The stock is limited to the PLANT held by the contract.',
+        body: '1. Connect a wallet on [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).\n2. Choose the stablecoin and the amount of PLANT.\n3. Compare what you pay with what the market would cost for the same amount. The fixed price can be higher or lower.\n4. Approve the stablecoin, then buy.\n\nThe owner sets the price and can close the sale. The stock is limited to the PLANT held by the contract.',
       },
       {
         id: 'sale-origin',
@@ -373,7 +373,8 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
     faq: [
       {
         question: 'Is the fixed price always better than the market?',
-        answer: 'No. The market price can fall below it. The form shows both prices, so compare them before you buy.',
+        answer:
+          'No. The market price can fall below it. For the amount you type, the form shows what the market would cost and which of the two is cheaper, before gas.',
       },
     ],
     related: ['/documentation/how-to-buy-plant', '/plant-token', '/developmentfund'],

@@ -11,6 +11,8 @@ export const EFFECTS_3D = {
   swap: true,
   /** The pool as a pond beside the swap form, where a trade lands as a coin. */
   pond: true,
+  /** The farm stand beside the fixed price sale, whose scale weighs it against the market. */
+  stand: true,
   /** The two springs that feed the pool's pond, beside the form to add liquidity. */
   springs: true,
   /** The sluice and its two buckets, beside the form to remove liquidity. */

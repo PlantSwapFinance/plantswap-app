@@ -1,4 +1,4 @@
-import { ChainId, Percent, Token, WETH9 } from '@pancakeswap/sdk'
+import { ChainId, Percent, Token, WNATIVE } from '@pancakeswap/sdk'
 import JSBI from 'jsbi'
 import { BUSD, DAI, USDT, BTCB, PLANT, CAKE, WBNB, UST, ETH, USDC } from './tokens'
 
@@ -11,8 +11,8 @@ type ChainTokenList = {
 
 // used to construct intermediary pairs for trading
 export const BASES_TO_CHECK_TRADES_AGAINST: ChainTokenList = {
-  [ChainId.BSC]: [WETH9[ChainId.BSC], PLANT[ChainId.BSC], BUSD[ChainId.BSC], USDT, BTCB, UST, ETH, USDC],
-  [ChainId.BSC_TESTNET]: [WETH9[ChainId.BSC_TESTNET], PLANT[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
+  [ChainId.BSC]: [WNATIVE[ChainId.BSC], PLANT[ChainId.BSC], BUSD[ChainId.BSC], USDT, BTCB, UST, ETH, USDC],
+  [ChainId.BSC_TESTNET]: [WNATIVE[ChainId.BSC_TESTNET], PLANT[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
 }
 
 /**
@@ -26,7 +26,7 @@ export const ADDITIONAL_BASES: { [chainId in ChainId]?: { [tokenAddress: string]
 /**
  * Some tokens can only be swapped via certain pairs, so we override the list of bases that are considered for these
  * tokens.
- * @example [AMPL.address]: [DAI, WETH9[ChainId.BSC]]
+ * @example [AMPL.address]: [DAI, WNATIVE[ChainId.BSC]]
  */
 export const CUSTOM_BASES: { [chainId in ChainId]?: { [tokenAddress: string]: Token[] } } = {
   [ChainId.BSC]: {},
@@ -35,13 +35,13 @@ export const CUSTOM_BASES: { [chainId in ChainId]?: { [tokenAddress: string]: To
 // used for display in the default list when adding liquidity
 export const SUGGESTED_BASES: ChainTokenList = {
   [ChainId.BSC]: [BUSD[ChainId.BSC], CAKE[ChainId.BSC], BTCB],
-  [ChainId.BSC_TESTNET]: [WETH9[ChainId.BSC_TESTNET], CAKE[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
+  [ChainId.BSC_TESTNET]: [WNATIVE[ChainId.BSC_TESTNET], CAKE[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
 }
 
 // used to construct the list of all pairs we consider by default in the frontend
 export const BASES_TO_TRACK_LIQUIDITY_FOR: ChainTokenList = {
-  [ChainId.BSC]: [WETH9[ChainId.BSC], DAI, BUSD[ChainId.BSC], USDT],
-  [ChainId.BSC_TESTNET]: [WETH9[ChainId.BSC_TESTNET], CAKE[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
+  [ChainId.BSC]: [WNATIVE[ChainId.BSC], DAI, BUSD[ChainId.BSC], USDT],
+  [ChainId.BSC_TESTNET]: [WNATIVE[ChainId.BSC_TESTNET], CAKE[ChainId.BSC_TESTNET], BUSD[ChainId.BSC_TESTNET]],
 }
 
 export const PINNED_PAIRS: { readonly [chainId in ChainId]?: [Token, Token][] } = {

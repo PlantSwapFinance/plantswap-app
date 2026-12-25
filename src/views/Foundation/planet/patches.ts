@@ -35,37 +35,61 @@ const SPOTS: Direction[] = [
 /** Angle from the middle to the edge of a round patch that covers this many facets. */
 export const getPatchRadius = (facetCount: number): number => Math.acos(1 - 2 * Math.min(1, facetCount / FACET_COUNT))
 
-const pickCenter = (radius: number, placed: { center: Direction; radius: number }[]): Direction => {
+const getMiddle = (directions: Direction[]): Direction | null => {
+  const sum = directions.reduce<Direction>(([x, y, z], d) => [x + d[0], y + d[1], z + d[2]], [0, 0, 0])
+  const length = Math.hypot(...sum)
+  return length > 1e-6 ? [sum[0] / length, sum[1] / length, sum[2] / length] : null
+}
+
+/** A coast can push a patch out of its round shape by this much, and no further. */
+const getMaxReach = (radius: number): number => radius * 1.12 + 0.04
+
+const pickCenter = (
+  count: number,
+  placed: { center: Direction; reach: number }[],
+  landCenters: Direction[],
+): Direction => {
+  const reach = getMaxReach(getPatchRadius(count))
   const room = (spot: Direction) =>
-    Math.min(...placed.map((other) => angleBetween(spot, other.center) - other.radius - radius))
-  const free = SPOTS.filter((spot) => room(spot) >= GAP)
-  const nearEquator = free.find((spot) => Math.abs(Math.asin(spot[1])) <= MAX_LATITUDE)
-  if (nearEquator) return nearEquator
-  if (free.length > 0) return free[0]
-  // Crowded planet: the roomiest spot, even if the patch has to squeeze in between others.
-  return SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best))
+    Math.min(...placed.map((other) => angleBetween(spot, other.center) - other.reach - reach))
+  const minCloseness = Math.cos(reach)
+  const hasLand = (spot: Direction) => {
+    let land = 0
+    return landCenters.some((facet) => {
+      if (dot(facet, spot) >= minCloseness) land++
+      return land >= count
+    })
+  }
+  const isFree = (spot: Direction) => room(spot) >= GAP && hasLand(spot)
+  const isNearEquator = (spot: Direction) => Math.abs(Math.asin(spot[1])) <= MAX_LATITUDE
+  return (
+    SPOTS.find((spot) => isNearEquator(spot) && isFree(spot)) ??
+    SPOTS.find(isFree) ??
+    // Crowded planet: the roomiest spot, even if the patch has to squeeze in between others.
+    SPOTS.reduce((best, spot) => (room(spot) > room(best) ? spot : best))
+  )
 }
 
 /**
- * Gives every donation its own patch of facets. Places carry no meaning: they
+ * Gives every donation its own patch of land. Places carry no meaning: they
  * only follow the order of `facetCounts`. Pass the oldest donation first, so a
  * new donation leaves the patches that are already there where they are.
+ * `landCenters` leaves the water out, so no patch can grow on it.
  */
-export const getPatches = (facetCounts: number[], facetCenters: Direction[]): Patch[] => {
+export const getPatches = (facetCounts: number[], landCenters: Direction[]): Patch[] => {
   const taken = new Set<number>()
-  const placed: { center: Direction; radius: number }[] = []
+  const placed: { center: Direction; reach: number }[] = []
 
   return facetCounts.map((count) => {
-    const radius = getPatchRadius(count)
-    const center = pickCenter(radius, placed)
-    placed.push({ center, radius })
-    const facets = facetCenters
+    const center = pickCenter(count, placed, landCenters)
+    const facets = landCenters
       .map((facet, index) => ({ index, closeness: dot(facet, center) }))
       .filter(({ index }) => !taken.has(index))
       .sort((a, b) => b.closeness - a.closeness)
       .slice(0, count)
       .map(({ index }) => index)
     facets.forEach((index) => taken.add(index))
-    return { center, facets }
+    placed.push({ center, reach: Math.max(0, ...facets.map((index) => angleBetween(landCenters[index], center))) })
+    return { center: getMiddle(facets.map((index) => landCenters[index])) ?? center, facets }
   })
 }

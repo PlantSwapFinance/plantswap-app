@@ -3,6 +3,8 @@ import { createRandom } from 'views/Home/scene/forestLayout'
 import { mergeParts, paint } from 'views/Home/scene/geometry'
 import { Patch } from './patches'
 import type { PlanetSurface } from './planetGeometry'
+import { LAND_FACET_COUNT } from './scale'
+import { getMountains } from './terrain'
 
 /** Leaves are painted from dark at the bottom to light at the top, then tinted per tree. */
 const LEAF_BOTTOM = new THREE.Color('#a3b39c')
@@ -135,23 +137,59 @@ export const getPlants = (surface: PlanetSurface, patches: Patch[]): Plant[] => 
   )
 }
 
-const ROCK_COUNT = 70
+const ROCK_COUNT = 60
+const ROCK_COLORS = ['#a8896a', '#8f7459', '#c2a27c']
 
-/** Stones on the bare ground, one merged geometry. */
+const MOUNTAIN_COUNT = 26
+/** Room between two mountains, and between a mountain and a patch, in radians. */
+const MOUNTAIN_GAP = 0.105
+const MOUNTAIN_COLORS = ['#a9785a', '#97694f', '#b98a68']
+
+/** A peak with a snow cap, or a lower one without. Origin in the middle of its foot. */
+const createMountain = (random: () => number, hasSnow: boolean): THREE.BufferGeometry[] => {
+  const sides = 5 + Math.floor(random() * 3)
+  const color = MOUNTAIN_COLORS[Math.floor(random() * MOUNTAIN_COLORS.length)]
+  const base = paint(new THREE.ConeGeometry(0.62, 1, sides, 1, true), color, { position: [0, 0.42, 0] })
+  if (!hasSnow) return [base]
+  // The cap is the top of the same cone, a little wider so it lies on it.
+  const cap = paint(new THREE.ConeGeometry(0.245, 0.36, sides, 1, true), '#ffffff', { position: [0, 0.755, 0] })
+  return [base, cap]
+}
+
+/** Mountains and stones on the bare land, one merged geometry. A patch that grows there replaces them. */
 export const createRocks = (surface: PlanetSurface): THREE.BufferGeometry => {
   const random = createRandom(5)
-  const bare = Array.from(surface.patchOfFacet.keys()).filter((facet) => surface.patchOfFacet[facet] < 0)
-  const count = Math.min(ROCK_COUNT, bare.length)
-  if (count === 0) return new THREE.BufferGeometry()
-  return mergeParts(
-    Array.from({ length: count }, () => {
-      const spot = pickSpot(getCorners(surface, bare[Math.floor(random() * bare.length)]), random, 0.4)
-      const rock = paint(new THREE.IcosahedronGeometry(1, 0), random() < 0.5 ? '#a8896a' : '#8f7459', {
-        scale: [0.6 + random() * 0.5, 0.4 + random() * 0.4, 0.6 + random() * 0.5],
-      })
-      return rock.applyMatrix4(place(spot, 0.018 + random() * 0.024, random() * Math.PI * 2))
-    }),
+  const centers = Array.from({ length: LAND_FACET_COUNT }, (_, facet) =>
+    pickSpot(getCorners(surface, facet), random, 0).normalize(),
   )
+  const isBare = (facet: number) => surface.patchOfFacet[facet] < 0
+  const bare = centers.map((_, facet) => facet).filter(isBare)
+  if (bare.length === 0) return new THREE.BufferGeometry()
+  const green = centers.filter((_, facet) => !isBare(facet))
+
+  const peaks: THREE.Vector3[] = []
+  bare
+    .map((facet) => ({ facet, height: getMountains(centers[facet].toArray()) }))
+    .filter(({ height }) => height > 0.2)
+    .sort((a, b) => b.height - a.height)
+    .forEach(({ facet }) => {
+      const isClear = [...peaks, ...green].every((other) => other.angleTo(centers[facet]) > MOUNTAIN_GAP)
+      if (peaks.length < MOUNTAIN_COUNT && isClear) peaks.push(centers[facet])
+    })
+  const mountains = peaks.flatMap((peak) => {
+    const height = 0.07 + getMountains(peak.toArray()) * 0.09 + random() * 0.025
+    const matrix = place(peak.clone().multiplyScalar(0.99), height, random() * Math.PI * 2)
+    return createMountain(random, height > 0.115).map((part) => part.applyMatrix4(matrix))
+  })
+
+  const rocks = Array.from({ length: ROCK_COUNT }, () => {
+    const spot = pickSpot(getCorners(surface, bare[Math.floor(random() * bare.length)]), random, 0.4)
+    const rock = paint(new THREE.IcosahedronGeometry(1, 0), ROCK_COLORS[Math.floor(random() * ROCK_COLORS.length)], {
+      scale: [0.6 + random() * 0.5, 0.4 + random() * 0.4, 0.6 + random() * 0.5],
+    })
+    return rock.applyMatrix4(place(spot, 0.014 + random() * 0.02, random() * Math.PI * 2))
+  })
+  return mergeParts([...mountains, ...rocks])
 }
 
 /** Longitude, latitude and size. High and low, so they pass above and below most patches. */

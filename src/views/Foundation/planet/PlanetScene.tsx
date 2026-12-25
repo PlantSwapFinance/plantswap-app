@@ -4,7 +4,7 @@ import { ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { useScene3D } from 'components/Scene3D'
 import { FRONT, getPatches } from './patches'
-import { PatchLook, createFacets, createPlanetSurface, getFacetCenters, getFacetGrowth } from './planetGeometry'
+import { PatchLook, createFacets, createPlanetSurface, getFacetGrowth, getLandCenters } from './planetGeometry'
 import { createClouds, createPlantGeometries, createRocks, getPlants } from './plants'
 import { Turn, clampPitch, getTurnTo } from './rotation'
 
@@ -51,6 +51,9 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const HIGHLIGHT = new THREE.Color('#d4ff4d')
 /** Clouds float above the ground, so they turn a little less than the planet does. */
 const CLOUD_DRIFT = 0.85
+const WATER_MATERIAL: [THREE.MeshPhongMaterialParameters] = [
+  { vertexColors: true, flatShading: true, specular: '#3f6673', shininess: 70 },
+]
 /** Lit from within a little, so their shaded side is not grey. */
 const CLOUD_MATERIAL: [THREE.MeshLambertMaterialParameters] = [
   { vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.25 },
@@ -75,7 +78,7 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
 
   const { patches, surface, plantKinds, rocks, cloudGeometry, looks } = useMemo(() => {
     const geometry = createFacets()
-    const placed = getPatches(facetCounts, getFacetCenters(geometry))
+    const placed = getPatches(facetCounts, getLandCenters(geometry))
     const planet = createPlanetSurface(geometry, placed)
     // Trees stand on the grown patches, so measure those first.
     planet.update(placed.map(() => ({ growth: 1, highlight: 0 })))
@@ -294,7 +297,9 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
           receiveShadow={castShadow}
           {...getHandlers(({ faceIndex }) => surface.patchOfFacet[faceIndex ?? -1] ?? -1)}
         >
-          <meshLambertMaterial vertexColors flatShading />
+          <meshLambertMaterial attach="material-0" vertexColors flatShading />
+          {/* The water: glossy, so it glints as the planet turns. */}
+          <meshPhongMaterial attach="material-1" args={WATER_MATERIAL} />
         </mesh>
         <mesh geometry={rocks} castShadow={castShadow} receiveShadow={castShadow}>
           <meshLambertMaterial vertexColors flatShading />

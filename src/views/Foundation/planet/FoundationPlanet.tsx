@@ -291,7 +291,7 @@ const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavail
               </Text>
               <Text fontSize="14px" mb="12px">
                 {t(
-                  'The rest is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.',
+                  'The rest of the land is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.',
                 )}
               </Text>
               <Flex flexWrap="wrap" style={{ gap: '8px' }}>
@@ -317,9 +317,12 @@ const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavail
           </Text>
           <Text fontSize="12px" color="textSubtle">
             <Swatch $color="#c79a6b" aria-hidden="true" />
-            {t('A fully green planet would be %planet%. Patches are placed in order of date, not where a project is.', {
-              planet: formatUsd(scale.planetUsd),
-            })}
+            {t(
+              'All the land in green would be %land%. This is not a map: patches are placed in order of date, not where a project is.',
+              {
+                land: formatUsd(scale.landUsd),
+              },
+            )}
           </Text>
         </Box>
       </InfoCard>

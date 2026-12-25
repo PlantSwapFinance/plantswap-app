@@ -1,17 +1,19 @@
+import * as THREE from 'three'
 import donations, { Donation } from 'config/constants/donations'
 import { getPlanetData } from 'views/Foundation/planet/donationPatches'
 import { Patch, getPatchRadius, getPatches } from 'views/Foundation/planet/patches'
 import {
   createFacets,
   createPlanetSurface,
-  getFacetCenters,
+  getLandCenters,
+  isLand,
   getFacetGrowth,
 } from 'views/Foundation/planet/planetGeometry'
 import { getPlants } from 'views/Foundation/planet/plants'
 import { MAX_PITCH, getTurnTo } from 'views/Foundation/planet/rotation'
-import { FACET_COUNT, getFacetCount, getPlanetScale } from 'views/Foundation/planet/scale'
+import { FACET_COUNT, LAND_FACET_COUNT, getFacetCount, getPlanetScale } from 'views/Foundation/planet/scale'
 
-const centers = getFacetCenters(createFacets())
+const centers = getLandCenters(createFacets())
 
 const donate = (amountUsd: number, date: string): Donation => ({
   amountUsd,
@@ -35,18 +37,19 @@ const facetCorners = (() => {
 
 describe('scale', () => {
   it('draws as many facets as the scale counts on', () => {
-    expect(centers).toHaveLength(FACET_COUNT)
+    expect(centers).toHaveLength(LAND_FACET_COUNT)
+    expect(createFacets().attributes.position.count / 3).toBe(FACET_COUNT)
   })
 
   it('starts at $50 a facet', () => {
-    expect(getPlanetScale([250, 4200])).toEqual({ facetUsd: 50, planetUsd: 100_000 })
+    expect(getPlanetScale([250, 4200])).toEqual({ facetUsd: 50, landUsd: 100_000 })
   })
 
   it('only grows once the donations no longer fit', () => {
-    expect(getPlanetScale([100_000]).planetUsd).toBe(100_000)
-    expect(getPlanetScale([100_000, 50]).planetUsd).toBe(200_000)
-    expect(getPlanetScale([450_000]).planetUsd).toBe(500_000)
-    expect(getPlanetScale([3_000_000]).planetUsd).toBe(5_000_000)
+    expect(getPlanetScale([100_000]).landUsd).toBe(100_000)
+    expect(getPlanetScale([100_000, 50]).landUsd).toBe(200_000)
+    expect(getPlanetScale([450_000]).landUsd).toBe(500_000)
+    expect(getPlanetScale([3_000_000]).landUsd).toBe(5_000_000)
   })
 
   it('gives the smallest donation a facet', () => {
@@ -63,6 +66,10 @@ describe('patches of the published donations', () => {
     patches.forEach((patch, i) => {
       expect(patch.facets).toHaveLength(getFacetCount(data.donations[i].amountUsd, data.scale.facetUsd))
     })
+  })
+
+  it('stays on land', () => {
+    expect(patches.flatMap((patch) => patch.facets).every(isLand)).toBe(true)
   })
 
   it('adds up to the total donated', () => {
@@ -121,7 +128,7 @@ describe('planet surface', () => {
   it('knows which patch every facet belongs to', () => {
     const { facetCounts } = getPlanetData(donations)
     const facets = createFacets()
-    const { patchOfFacet } = createPlanetSurface(facets, getPatches(facetCounts, getFacetCenters(facets)))
+    const { patchOfFacet } = createPlanetSurface(facets, getPatches(facetCounts, getLandCenters(facets)))
     facetCounts.forEach((count, patch) => {
       expect(patchOfFacet.filter((owner) => owner === patch)).toHaveLength(count)
     })
@@ -141,10 +148,15 @@ describe('trees', () => {
   const plants = getPlants(surface, patches)
 
   it('only stand on the green ground of their own patch', () => {
-    plants.forEach(({ matrix, patch }) => {
-      const [x, y, z] = matrix.elements.slice(12, 15)
-      const closeness = centers.map((center) => center[0] * x + center[1] * y + center[2] * z)
-      expect(surface.patchOfFacet[closeness.indexOf(Math.max(...closeness))]).toBe(patch)
+    const { position } = createFacets().attributes
+    plants.forEach(({ matrix, patch, order }) => {
+      const root = new THREE.Vector3().setFromMatrixPosition(matrix)
+      const [a, b, c] = [0, 1, 2].map((i) =>
+        new THREE.Vector3().fromBufferAttribute(position, patches[patch].facets[order] * 3 + i),
+      )
+      // Seen from the middle of the planet, the root is on the inner side of all three edges.
+      const sides = [a.clone().cross(b), b.clone().cross(c), c.clone().cross(a)].map((edge) => edge.dot(root))
+      expect(Math.min(...sides)).toBeGreaterThan(-1e-6)
     })
   })
 

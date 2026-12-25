@@ -1,25 +1,31 @@
 import * as THREE from 'three'
 import { createRandom } from 'views/Home/scene/forestLayout'
 import { Direction, Patch } from './patches'
-import { FACET_DIVISIONS } from './scale'
+import { FACET_COUNT, FACET_DIVISIONS, LAND_FACET_COUNT } from './scale'
+import { getElevation, getMountains, isIce } from './terrain'
 
-/** How far the middle of a patch rises above the bare ground. The planet has a radius of 1. */
-const PATCH_LIFT = 0.035
-const RELIEF = 0.011
+/** Water lies below the land. Without mountains, the land stays within 1. */
+const SEA_LEVEL = 0.975
+const SHORE = 0.006
+/** How far the middle of a patch rises above the bare ground. */
+const PATCH_LIFT = 0.03
 
-/** Dry ground, from the dips to the hills. */
-const BARE_COLORS = ['#b07f58', '#c99b6d', '#dcb585', '#eccfa3'].map((color) => new THREE.Color(color))
-const GREEN_COLORS = ['#4da84f', '#58b557', '#66c160'].map((color) => new THREE.Color(color))
+const toColors = (colors: string[]) => colors.map((color) => new THREE.Color(color))
+/** Dry ground, from the beach to the hills. */
+const LAND_COLORS = toColors(['#f3dfb4', '#e3c08e', '#d3a672', '#c4915f', '#b47d52'])
+/** From the shallows to the deep. */
+const WATER_COLORS = toColors(['#6fd6dc', '#45b5d8', '#2f8fd0', '#2873bd'])
+const GREEN_COLORS = toColors(['#4da84f', '#58b557', '#66c160'])
+const ICE = new THREE.Color('#f2f8fb')
 const HIGHLIGHT = new THREE.Color('#a8f06a')
 
-/** The facets of the planet as a flat list of corners, three per facet. */
-export const createFacets = (): THREE.BufferGeometry => {
-  const geometry = new THREE.IcosahedronGeometry(1, FACET_DIVISIONS - 1)
-  geometry.deleteAttribute('uv')
-  return geometry
+const pickColor = (colors: THREE.Color[], tone: number): THREE.Color => {
+  const step = THREE.MathUtils.clamp(tone, 0, 0.999) * (colors.length - 1)
+  const lower = Math.floor(step)
+  return new THREE.Color().lerpColors(colors[lower], colors[lower + 1], step - lower)
 }
 
-export const getFacetCenters = (facets: THREE.BufferGeometry): Direction[] => {
+const getCenters = (facets: THREE.BufferGeometry): Direction[] => {
   const { position } = facets.attributes
   const corner = new THREE.Vector3()
   const center = new THREE.Vector3()
@@ -30,9 +36,32 @@ export const getFacetCenters = (facets: THREE.BufferGeometry): Direction[] => {
   })
 }
 
-/** Low hills and dips, so the bare ground is not a perfect ball. */
-const getRelief = ({ x, y, z }: THREE.Vector3): number =>
-  (RELIEF * (Math.sin(x * 9.1 + y * 3.7 + 1.3) + Math.sin(y * 10.3 + z * 4.2) + Math.sin(z * 9.7 - x * 5.1 + 0.6))) / 2
+/**
+ * The facets of the planet as a flat list of corners, three per facet. The
+ * highest `LAND_FACET_COUNT` come first and are land; the others are water.
+ */
+export const createFacets = (): THREE.BufferGeometry => {
+  const geometry = new THREE.IcosahedronGeometry(1, FACET_DIVISIONS - 1)
+  geometry.deleteAttribute('uv')
+  const { array } = geometry.attributes.position
+  const highestFirst = getCenters(geometry)
+    .map((center, facet) => ({ facet, elevation: getElevation(center) }))
+    .sort((a, b) => b.elevation - a.elevation)
+  const sorted = new Float32Array(array.length)
+  highestFirst.forEach(({ facet }, i) => sorted.set(array.slice(facet * 9, facet * 9 + 9), i * 9))
+  geometry.setAttribute('position', new THREE.BufferAttribute(sorted, 3))
+  geometry.computeVertexNormals()
+  geometry.clearGroups()
+  geometry.addGroup(0, LAND_FACET_COUNT * 3, 0)
+  geometry.addGroup(LAND_FACET_COUNT * 3, (FACET_COUNT - LAND_FACET_COUNT) * 3, 1)
+  return geometry
+}
+
+export const isLand = (facet: number): boolean => facet < LAND_FACET_COUNT
+
+/** The middle of every land facet, by facet. */
+export const getLandCenters = (facets: THREE.BufferGeometry): Direction[] =>
+  getCenters(facets).slice(0, LAND_FACET_COUNT)
 
 /** How far each patch has grown (0 to 1), and how strongly it is highlighted (0 to 1). */
 export interface PatchLook {
@@ -51,7 +80,7 @@ export const getFacetGrowth = (order: number, count: number, patchGrowth: number
 
 export interface PlanetSurface {
   geometry: THREE.BufferGeometry
-  /** Index of the patch each facet belongs to, or -1 on bare ground. */
+  /** Index of the patch each facet belongs to, or -1 on bare ground and water. */
   patchOfFacet: Int16Array
   /** Redraws the patches after their growth or highlight changed. */
   update: (looks: PatchLook[]) => void
@@ -82,6 +111,8 @@ export const createPlanetSurface = (geometry: THREE.BufferGeometry, patches: Pat
   })
 
   const random = createRandom(7)
+  const centers = getCenters(geometry)
+  const coast = getElevation(centers[LAND_FACET_COUNT - 1])
   const bareColors: THREE.Color[] = []
   const greenColors: THREE.Color[] = []
   const directions = Float32Array.from(position.array)
@@ -89,20 +120,35 @@ export const createPlanetSurface = (geometry: THREE.BufferGeometry, patches: Pat
   const colors = new Float32Array(position.count * 3)
   for (let i = 0; i < position.count; i++) {
     corner.fromBufferAttribute(position, i)
-    heights[i] = 1 + getRelief(corner)
-    corner.multiplyScalar(heights[i])
+    const direction = corner.toArray() as Direction
+    const touchesWater = places[i].some((facet) => !isLand(facet))
+    if (!places[i].some(isLand)) heights[i] = SEA_LEVEL
+    else if (touchesWater) heights[i] = SEA_LEVEL + SHORE
+    else {
+      const inland = THREE.MathUtils.clamp((getElevation(direction) - coast) / 0.4, 0, 1)
+      heights[i] = SEA_LEVEL + SHORE + 0.008 + inland * 0.012 + getMountains(direction) * 0.03 + random() * 0.002
+    }
+  }
+  // The random part must not tear corners in the same place apart.
+  const heightOfPlace = new Map<number[], number>()
+  places.forEach((facets, i) => {
+    if (!heightOfPlace.has(facets)) heightOfPlace.set(facets, heights[i])
+    heights[i] = heightOfPlace.get(facets)!
+    corner.fromBufferAttribute(position, i).multiplyScalar(heights[i])
     position.setXYZ(i, corner.x, corner.y, corner.z)
-  }
-  for (let facet = 0; facet < patchOfFacet.length; facet++) {
-    const height = (heights[facet * 3] + heights[facet * 3 + 1] + heights[facet * 3 + 2]) / 3
-    // Lighter on the hills, with a little variation so the facets stay visible.
-    const tone = THREE.MathUtils.clamp(0.5 + (height - 1) / (RELIEF * 2.4) + (random() - 0.5) * 0.16, 0, 0.999)
-    const step = tone * (BARE_COLORS.length - 1)
-    const lower = Math.floor(step)
-    bareColors.push(new THREE.Color().lerpColors(BARE_COLORS[lower], BARE_COLORS[lower + 1], step - lower))
+  })
+  centers.forEach((center, facet) => {
+    const above = getElevation(center) - coast
+    // A little variation, so the facets stay visible.
+    const jitter = (random() - 0.5) * 0.14
+    let bare = isLand(facet)
+      ? pickColor(LAND_COLORS, above / 0.55 + getMountains(center) * 0.35 + jitter)
+      : pickColor(WATER_COLORS, -above / 0.5 + jitter)
+    if (isIce(center)) bare = ICE.clone().multiplyScalar(1 - Math.abs(jitter))
+    bareColors.push(bare)
     greenColors.push(GREEN_COLORS[Math.floor(random() * GREEN_COLORS.length)])
-    for (let i = 0; i < 3; i++) bareColors[facet].toArray(colors, (facet * 3 + i) * 3)
-  }
+    for (let i = 0; i < 3; i++) bare.toArray(colors, (facet * 3 + i) * 3)
+  })
   const color = new THREE.BufferAttribute(colors, 3)
   geometry.setAttribute('color', color)
   geometry.computeBoundingSphere()

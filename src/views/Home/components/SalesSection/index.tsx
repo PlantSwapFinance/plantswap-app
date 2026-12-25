@@ -4,6 +4,7 @@ import { Flex, Text, Button, Link } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import CompositeImage, { CompositeImageProps } from '../CompositeImage'
 import PurpleWordHeading from '../PurpleWordHeading'
+import { JOURNEY_LINK_CLASS, JourneyScrim } from '../../scene/journeyStyles'
 
 interface SalesSectionButton {
   to: string
@@ -18,12 +19,14 @@ export interface SalesSectionProps {
   primaryButton: SalesSectionButton
   secondaryButton: SalesSectionButton
   images: CompositeImageProps
+  /** Keeps the space of the images but leaves it empty, for a background that shows its own. */
+  imagesHidden?: boolean
 }
 
 const SalesSection: React.FC<SalesSectionProps> = (props) => {
   const { t } = useTranslation()
 
-  const { headingText, bodyText, reverse, primaryButton, secondaryButton, images } = props
+  const { headingText, bodyText, reverse, primaryButton, secondaryButton, images, imagesHidden } = props
 
   const headingTranslatedText = t(headingText)
   const bodyTranslatedText = t(bodyText)
@@ -35,7 +38,8 @@ const SalesSection: React.FC<SalesSectionProps> = (props) => {
         alignItems={['flex-end', null, null, 'center']}
         justifyContent="center"
       >
-        <Flex
+        <JourneyScrim
+          as={Flex}
           flexDirection="column"
           flex="1"
           ml={[null, null, null, reverse && '64px']}
@@ -61,23 +65,23 @@ const SalesSection: React.FC<SalesSectionProps> = (props) => {
               </Button>
             )}
             {secondaryButton.external ? (
-              <Link external href={secondaryButton.to}>
+              <Link className={JOURNEY_LINK_CLASS} external href={secondaryButton.to}>
                 {t(secondaryButton.text)}
               </Link>
             ) : (
-              <Link as={RouterLink} to={secondaryButton.to}>
+              <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to={secondaryButton.to}>
                 {t(secondaryButton.text)}
               </Link>
             )}
           </Flex>
-        </Flex>
+        </JourneyScrim>
         <Flex
           height={['192px', null, null, '100%']}
           width={['192px', null, null, '100%']}
           flex={[null, null, null, '1']}
           mb={['24px', null, null, '0']}
         >
-          <CompositeImage {...images} />
+          <CompositeImage {...images} hidden={imagesHidden} />
         </Flex>
       </Flex>
     </Flex>

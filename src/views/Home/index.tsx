@@ -1,7 +1,9 @@
-import React from 'react'
+import React, { lazy, useMemo, useRef } from 'react'
 import styled from 'styled-components'
+import { Scene3DBoundary } from 'components/Scene3D'
 import PageSection from 'components/PageSection'
 import useTheme from 'hooks/useTheme'
+import { useTranslation } from 'contexts/Localization'
 import Container from 'components/Layout/Container'
 import Hero from './components/Hero'
 import { plantSectionData } from './components/SalesSection/data'
@@ -11,12 +13,57 @@ import UserBanner from './components/UserBanner'
 import { WedgeTopLeft, InnerWedgeWrapper, OuterWedgeWrapper } from './components/WedgeSvgs'
 import DevelopmentFund from './components/DevelopmentFund'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
+import useJourney from './scene/useJourney'
+import { JOURNEY_ON, JOURNEY_SIZED, JourneyScrim } from './scene/journeyStyles'
 
-const StyledHeroSection = styled(PageSection)`
+// three.js and the scene load once the page is idle, and only where the journey runs.
+const HomeJourney = lazy(() => import('./scene/HomeJourney'))
+
+const HomeRoot = styled.div`
+  position: relative;
+`
+
+/** As tall as the page, so the canvas inside it can stick to the viewport all the way down. */
+const JourneyTrack = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  /* The canvas wrapper sets its own pointer-events. */
+  * {
+    pointer-events: none !important;
+  }
+`
+
+/**
+ * Sticky and not fixed: the menu shell puts a transform on the page, and
+ * inside a transform `position: fixed` scrolls away with the content.
+ */
+const journeyBoxStyle: React.CSSProperties = { position: 'sticky', top: 0, height: '100vh' }
+
+const JourneySection = styled(PageSection)`
+  ${JOURNEY_SIZED} {
+    min-height: 100vh;
+    justify-content: center;
+  }
+
+  ${JOURNEY_ON} {
+    background: transparent;
+  }
+`
+
+const StyledHeroSection = styled(JourneySection)`
   padding-top: 16px;
 
   ${({ theme }) => theme.mediaQueries.md} {
     padding-top: 48px;
+  }
+`
+
+const FundWedge = styled(OuterWedgeWrapper)`
+  ${JOURNEY_ON} {
+    display: none;
   }
 `
 
@@ -39,55 +86,78 @@ const UserBannerWrapper = styled(Container)`
 const Home: React.FC = () => {
   const { theme } = useTheme()
   const { account } = useActiveWeb3React()
+  const { t } = useTranslation()
+  const journey = useJourney()
+
+  const heroRef = useRef<HTMLDivElement>(null)
+  const farmRef = useRef<HTMLDivElement>(null)
+  const fundRef = useRef<HTMLDivElement>(null)
+  const sections = useMemo(() => [heroRef, farmRef, fundRef], [])
+  const labels = useMemo(() => ({ trees: t('Trees'), burn: t('Burned'), treasury: t('Treasury') }), [t])
 
   const HomeSectionContainerStyles = { margin: '0', width: '100%', maxWidth: '968px' }
 
   return (
-    <>
-      <StyledHeroSection
-        innerProps={{ style: { margin: '0', width: '100%' } }}
-        background={
-          theme.isDark
-            ? 'linear-gradient(139.73deg, #2D221F 25%, #183224 100%)'
-            : 'linear-gradient(139.73deg, #FFFFFF 0%, #71BE63 100%)'
-        }
-        index={2}
-        hasCurvedDivider={false}
-      >
-        {account && (
-          <UserBannerWrapper>
-            <UserBanner />
-          </UserBannerWrapper>
-        )}
-        <Hero />
-      </StyledHeroSection>
-      <PageSection
-        innerProps={{ style: HomeSectionContainerStyles }}
-        background={theme.colors.background}
-        index={2}
-        hasCurvedDivider={false}
-      >
-        <SalesSection {...plantSectionData} />
-        <PlantDataRow />
-      </PageSection>
-      <PageSection
-        innerProps={{ style: { margin: '0', width: '100%' } }}
-        background={
-          theme.isDark
-            ? 'radial-gradient(103.12% 50% at 10% 50%, #183224 0%, #2D221F 100%)'
-            : 'linear-gradient(139.73deg, #FFFFFF 0%, #71BE63 100%)'
-        }
-        index={2}
-        hasCurvedDivider={false}
-      >
-        <OuterWedgeWrapper>
-          <InnerWedgeWrapper top fill={theme.isDark ? '#183224' : '#D3FDB2'}>
-            <WedgeTopLeft />
-          </InnerWedgeWrapper>
-        </OuterWedgeWrapper>
-        <DevelopmentFund />
-      </PageSection>
-    </>
+    <HomeRoot data-journey={journey.status}>
+      {journey.mounted && (
+        <JourneyTrack aria-hidden="true">
+          <Scene3DBoundary fallback={null} onFail={journey.onFail} style={journeyBoxStyle}>
+            <HomeJourney sections={sections} isDark={theme.isDark} labels={labels} onReady={journey.onReady} />
+          </Scene3DBoundary>
+        </JourneyTrack>
+      )}
+      <div ref={heroRef}>
+        <StyledHeroSection
+          innerProps={{ style: { margin: '0', width: '100%' } }}
+          background={
+            theme.isDark
+              ? 'linear-gradient(139.73deg, #2D221F 25%, #183224 100%)'
+              : 'linear-gradient(139.73deg, #FFFFFF 0%, #71BE63 100%)'
+          }
+          index={2}
+          hasCurvedDivider={false}
+        >
+          {account && (
+            <UserBannerWrapper>
+              <UserBanner />
+            </UserBannerWrapper>
+          )}
+          <Hero />
+        </StyledHeroSection>
+      </div>
+      <div ref={farmRef}>
+        <JourneySection
+          innerProps={{ style: HomeSectionContainerStyles }}
+          background={theme.colors.background}
+          index={2}
+          hasCurvedDivider={false}
+        >
+          <SalesSection {...plantSectionData} imagesHidden={journey.status === 'on'} />
+          <JourneyScrim>
+            <PlantDataRow />
+          </JourneyScrim>
+        </JourneySection>
+      </div>
+      <div ref={fundRef}>
+        <JourneySection
+          innerProps={{ style: { margin: '0', width: '100%' } }}
+          background={
+            theme.isDark
+              ? 'radial-gradient(103.12% 50% at 10% 50%, #183224 0%, #2D221F 100%)'
+              : 'linear-gradient(139.73deg, #FFFFFF 0%, #71BE63 100%)'
+          }
+          index={2}
+          hasCurvedDivider={false}
+        >
+          <FundWedge>
+            <InnerWedgeWrapper top fill={theme.isDark ? '#183224' : '#D3FDB2'}>
+              <WedgeTopLeft />
+            </InnerWedgeWrapper>
+          </FundWedge>
+          <DevelopmentFund />
+        </JourneySection>
+      </div>
+    </HomeRoot>
   )
 }
 

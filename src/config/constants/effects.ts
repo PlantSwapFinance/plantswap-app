@@ -9,6 +9,8 @@ export const EFFECTS_3D = {
   celebration: true,
   /** The two-faced coin of the "Transaction Submitted" swap modal. */
   swap: true,
+  /** The pool as a pond beside the swap form, where a trade lands as a coin. */
+  pond: true,
   /** The coin that burns away next to the burned PLANT numbers. */
   burn: true,
   /** The ring of leaves around the wallet button after connecting. */

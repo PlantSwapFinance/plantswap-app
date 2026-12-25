@@ -80,6 +80,8 @@ export interface CompositeImageProps {
 interface ComponentProps extends CompositeImageProps {
   animate?: boolean
   maxHeight?: string
+  /** Renders only the placeholder that gives the box its size. */
+  hidden?: boolean
 }
 
 export const getImageUrl = (base: string, imageSrc: string, resolution?: Resolution): string =>
@@ -91,7 +93,7 @@ export const getSrcSet = (base: string, imageSrc: string) => {
   ${getImageUrl(base, imageSrc, Resolution.LG)} 1024w,`
 }
 
-const CompositeImage: React.FC<ComponentProps> = ({ path, attributes, maxHeight = '512px' }) => {
+const CompositeImage: React.FC<ComponentProps> = ({ path, attributes, maxHeight = '512px', hidden = false }) => {
   return (
     <Wrapper maxHeight={maxHeight}>
       <DummyImg
@@ -99,7 +101,8 @@ const CompositeImage: React.FC<ComponentProps> = ({ path, attributes, maxHeight 
         maxHeight={maxHeight}
         srcSet={getSrcSet(path, attributes[0].src)}
       />
-      {path !== '/images/home/plant/' &&
+      {!hidden &&
+        path !== '/images/home/plant/' &&
         attributes.map((image) => (
           <ImageWrapper key={image.src}>
             <img
@@ -111,7 +114,8 @@ const CompositeImage: React.FC<ComponentProps> = ({ path, attributes, maxHeight 
             />
           </ImageWrapper>
         ))}
-      {path === '/images/home/plant/' &&
+      {!hidden &&
+        path === '/images/home/plant/' &&
         attributes.map((image) => (
           <ImageWrapper key={image.src}>
             <Plant />

@@ -1319,5 +1319,7 @@
   "You need a little BNB for network fees": "You need a little BNB for network fees",
   "Every approve, stake or swap on BNB Smart Chain costs a small fee paid in BNB, usually a few cents. Add some BNB to this wallet before you continue.": "Every approve, stake or swap on BNB Smart Chain costs a small fee paid in BNB, usually a few cents. Add some BNB to this wallet before you continue.",
   "Buy BNB": "Buy BNB",
-  "Bridge BNB from another chain": "Bridge BNB from another chain"
+  "Bridge BNB from another chain": "Bridge BNB from another chain",
+  "Trees": "Trees",
+  "Treasury": "Treasury"
 }

@@ -27,7 +27,7 @@ const blob = (size: [number, number, number], position: [number, number, number]
   shadeLeaves(paint(new THREE.IcosahedronGeometry(1, 1), '#ffffff', { scale: size, position, rotation: [0, turn, 0] }))
 
 /** The green tint of a tree also falls on its trunk. This turns brown once tinted, where a brown would turn black. */
-const TRUNK = new THREE.Color().setRGB(0.8, 0.11, 0.3)
+const TRUNK = new THREE.Color().setRGB(0.42, 0.13, 0.3)
 
 const trunk = (height: number) =>
   paint(new THREE.CylinderGeometry(0.045, 0.075, height, 5, 1, true), `#${TRUNK.getHexString()}`, {

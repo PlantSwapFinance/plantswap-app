@@ -12,11 +12,19 @@ export interface JourneyState {
   dwell: number
   /** Drives the river and everything it feeds. See coinFlow.ts. */
   flow: number
+  /** How much the hero looks at the whole land, and how much at a bare seed. Both 0 to 1. */
+  landView: { plot: number; seed: number }
   /** Seconds the scene has been running, for idle motion only. */
   time: number
 }
 
-export const createJourneyState = (): JourneyState => ({ progress: 0, dwell: 0, flow: 0, time: 0 })
+export const createJourneyState = (): JourneyState => ({
+  progress: 0,
+  dwell: 0,
+  flow: 0,
+  landView: { plot: 0, seed: 0 },
+  time: 0,
+})
 
 export const JourneyStateContext = createContext<JourneyState>(createJourneyState())
 

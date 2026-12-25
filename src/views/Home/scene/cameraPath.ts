@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { STOPS, smoothRamp } from './journeyMap'
+import type { JourneyState } from './journeyState'
 import { FORK } from './world'
 
 interface CameraKey {
@@ -39,6 +41,31 @@ export const TARGET_CURVE = toCurve(KEYS.map((key) => key.target))
 // `getPoint` and not `getPointAt`: control point i must be reached at progress i / 10, whatever the distances.
 export const getCameraPosition = (progress: number, target: THREE.Vector3) => POSITION_CURVE.getPoint(progress, target)
 export const getCameraTarget = (progress: number, target: THREE.Vector3) => TARGET_CURVE.getPoint(progress, target)
+
+interface HeroView {
+  position: THREE.Vector3
+  target: THREE.Vector3
+}
+
+/** Further back and higher than the path starts, to take in the whole land. */
+const PLOT_VIEW: HeroView = {
+  position: new THREE.Vector3(0.35, 2.7, 7.5),
+  target: new THREE.Vector3(0.05, 0.62, -0.25),
+}
+/** Closer than the path starts: a seed alone is small. */
+const SEED_VIEW: HeroView = { position: new THREE.Vector3(0.15, 1.05, 3.1), target: new THREE.Vector3(0, 0.36, 0) }
+
+/** Moves the hero's end of the path to what the land has to show. The rest of the path stays as it is. */
+export const applyLandView = (
+  { progress, landView }: Pick<JourneyState, 'progress' | 'landView'>,
+  position: THREE.Vector3,
+  target: THREE.Vector3,
+) => {
+  const hold = 1 - smoothRamp(progress, 0, STOPS.seedEnd)
+  if (hold === 0) return
+  position.lerp(PLOT_VIEW.position, landView.plot * hold).lerp(SEED_VIEW.position, landView.seed * hold)
+  target.lerp(PLOT_VIEW.target, landView.plot * hold).lerp(SEED_VIEW.target, landView.seed * hold)
+}
 
 export const BASE_FOV = 34
 /** The shape of window the control points were tuned for. Narrower ones see the same width, and more height. */

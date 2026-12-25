@@ -1432,5 +1432,14 @@
   "You take out": "You take out",
   "In the buckets": "In the buckets",
   "%before%, then %after%": "%before%, then %after%",
-  "A wider pond is a bigger pool. The open lilies show the share of it that stays yours.": "A wider pond is a bigger pool. The open lilies show the share of it that stays yours."
+  "A wider pond is a bigger pool. The open lilies show the share of it that stays yours.": "A wider pond is a bigger pool. The open lilies show the share of it that stays yours.",
+  "%share% of the pool": "%share% of the pool",
+  "Each pond is a pool you are in. Choose one to open its card.": "Each pond is a pool you are in. Choose one to open its card.",
+  "This pond is an example, not your liquidity. Connect your wallet to see your own.": "This pond is an example, not your liquidity. Connect your wallet to see your own.",
+  "You have no liquidity yet. This pond is an example of what it looks like.": "You have no liquidity yet. This pond is an example of what it looks like.",
+  "Your liquidity as ponds": "Your liquidity as ponds",
+  "Example": "Example",
+  "Example: a %share% share of a pool": "Example: a %share% share of a pool",
+  "The list has %count% more.": "The list has %count% more.",
+  "A wider pond is a bigger pool. More open lilies are a bigger share of it.": "A wider pond is a bigger pool. More open lilies are a bigger share of it."
 }

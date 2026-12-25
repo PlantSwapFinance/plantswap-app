@@ -5,6 +5,7 @@ import { useTranslation } from 'contexts/Localization'
 import { getFullDisplayBalance } from 'utils/formatBalance'
 import getLiquidityUrlPathParts from 'utils/getLiquidityUrlPathParts'
 import { FarmLpPosition } from '../hooks/useFarmLpPositions'
+import { getCardId } from '../ponds/pondsModel'
 
 const PositionCard = styled(Card)`
   padding: 16px;
@@ -30,7 +31,7 @@ const FarmLpPositionCard = ({ position, mb }: { position: FarmLpPosition; mb: st
   })
 
   return (
-    <PositionCard mb={mb}>
+    <PositionCard id={getCardId({ id: position.lpAddress, list: 'farm' })} tabIndex={-1} mb={mb}>
       <Flex justifyContent="space-between" alignItems="center" mb="8px">
         <Text bold>{farm.lpSymbol.split(' ')[0].toUpperCase()}</Text>
         {isLive ? (

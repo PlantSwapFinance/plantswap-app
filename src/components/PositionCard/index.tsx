@@ -130,7 +130,7 @@ export function MinimalPositionCard({ pair, showUnwrapped = false }: PositionCar
         <LightCard>
           <Text fontSize="14px" style={{ textAlign: 'center' }}>
             <span role="img" aria-label="plant-icon">
-             🌱
+              🌱
             </span>{' '}
             {t(
               "By adding liquidity you'll earn 0.17% of all trades on this pair proportional to your share of the pool. Fees are added to the pool, accrue in real time and can be claimed by withdrawing your liquidity.",
@@ -142,13 +142,17 @@ export function MinimalPositionCard({ pair, showUnwrapped = false }: PositionCar
   )
 }
 
-export default function FullPositionCard({ pair, ...props }: PositionCardProps) {
+interface FullPositionCardProps extends PositionCardProps {
+  /** Whether the card shows the amounts and the buttons. */
+  isOpen: boolean
+  onToggle: () => void
+}
+
+export default function FullPositionCard({ pair, isOpen, onToggle, ...props }: FullPositionCardProps) {
   const { account } = useActiveWeb3React()
 
   const currency0 = unwrappedToken(pair.token0)
   const currency1 = unwrappedToken(pair.token1)
-
-  const [showMore, setShowMore] = useState(false)
 
   const userPoolBalance = useTokenBalance(account ?? undefined, pair.liquidityToken)
   const totalPoolTokens = useTotalSupply(pair.liquidityToken)
@@ -172,7 +176,7 @@ export default function FullPositionCard({ pair, ...props }: PositionCardProps) 
 
   return (
     <Card style={{ borderRadius: '12px' }} {...props}>
-      <Flex justifyContent="space-between" role="button" onClick={() => setShowMore(!showMore)} p="16px">
+      <Flex justifyContent="space-between" role="button" onClick={onToggle} p="16px">
         <Flex flexDirection="column">
           <Flex alignItems="center" mb="4px">
             <DoubleCurrencyLogo currency0={currency0} currency1={currency1} size={20} />
@@ -184,10 +188,10 @@ export default function FullPositionCard({ pair, ...props }: PositionCardProps) 
             {userPoolBalance?.toSignificant(4)}
           </Text>
         </Flex>
-        {showMore ? <ChevronUpIcon /> : <ChevronDownIcon />}
+        {isOpen ? <ChevronUpIcon /> : <ChevronDownIcon />}
       </Flex>
 
-      {showMore && (
+      {isOpen && (
         <AutoColumn gap="8px" style={{ padding: '16px' }}>
           <FixedHeightRow>
             <RowFixed>

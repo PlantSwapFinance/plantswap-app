@@ -1330,5 +1330,7 @@
   "A donation is final: it cannot be cancelled or refunded once it is sent.": "A donation is final: it cannot be cancelled or refunded once it is sent.",
   "Confirm Donation": "Confirm Donation",
   "Donating %amount% %symbol%": "Donating %amount% %symbol%",
-  "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.": "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses."
+  "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.": "Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.",
+  "Trees": "Trees",
+  "Treasury": "Treasury"
 }

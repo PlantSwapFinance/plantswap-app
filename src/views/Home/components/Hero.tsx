@@ -8,6 +8,7 @@ import useTheme from 'hooks/useTheme'
 import { SlideSvgDark, SlideSvgLight } from './SlideSvg'
 import { getSrcSet } from './CompositeImage'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
+import { JOURNEY_ON, JourneyScrim } from '../scene/journeyStyles'
 
 const flyingAnim = () => keyframes`
   from {
@@ -29,6 +30,10 @@ const BgWrapper = styled.div`
   height: 100%;
   bottom: 0px;
   left: 0px;
+
+  ${JOURNEY_ON} {
+    display: none;
+  }
 `
 
 const InnerWrapper = styled.div`
@@ -43,6 +48,11 @@ const BunnyWrapper = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+
+  /* The scene shows the same plant in the same place. The box stays, so the text does not move. */
+  ${JOURNEY_ON} {
+    visibility: hidden;
   }
 `
 
@@ -65,7 +75,7 @@ const Hero = () => {
         alignItems={['flex-end', null, null, 'center']}
         justifyContent="center"
       >
-        <Flex flex="1" flexDirection="column">
+        <JourneyScrim as={Flex} flex="1" flexDirection="column">
           <Heading as="h1" scale="xxl" color="secondary" mb="24px">
             {t('DeFi that helps the planet')}
           </Heading>
@@ -80,7 +90,7 @@ const Hero = () => {
               {t('Trade Now')}
             </Button>
           </Flex>
-        </Flex>
+        </JourneyScrim>
         <Flex
           height={['192px', null, null, '100%']}
           width={['192px', null, null, '100%']}

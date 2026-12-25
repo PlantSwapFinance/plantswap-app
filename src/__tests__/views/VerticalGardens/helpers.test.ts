@@ -17,7 +17,9 @@ const garden = (overrides: Partial<VerticalGarden> = {}): VerticalGarden =>
     lastRewardUpdateSeconds: 3000,
     lastRewardUpdateTotalStakedToken: new BigNumber(1000),
     lastRewardUpdateRewardTokenGained: new BigNumber(0.01),
-    lastRewardUpdatePlantGained: new BigNumber(0.02),
+    // Allocated now, with a stake that halved since the last update.
+    plantPerBlock: new BigNumber(0.00001),
+    totalStaked: new BigNumber(500),
     stakingTokenPrice: 16,
     ...overrides,
   }) as VerticalGarden
@@ -35,10 +37,10 @@ describe('getVerticalGardenAprs', () => {
     expect(rewardTokenApr.toNumber()).toBeCloseTo(10.512)
   })
 
-  it('converts the PLANT gained to the price of the staked CAKE', () => {
+  it('computes the PLANT APR from the current allocation, stake and CAKE price', () => {
     const { plantTokenApr } = getVerticalGardenAprs(garden(), plantPrice, cakePrice, blocksPerYear)
 
-    // 0.02 / 1000 * 70,080,000 / 1000 = 1.4016 PLANT per CAKE per year, at 0.5 / 2 CAKE per PLANT
+    // 0.00001 * 70,080,000 / 500 = 1.4016 PLANT per CAKE per year, at 0.5 / 2 CAKE per PLANT
     expect(plantTokenApr.toNumber()).toBeCloseTo(35.04)
   })
 
@@ -65,7 +67,31 @@ describe('getVerticalGardenAprs', () => {
     expect(plantTokenApr.toNumber()).toBeGreaterThan(0)
   })
 
-  it('returns zero until the garden has been updated twice or has a stake', () => {
+  it('ignores the PLANT gained at the last update', () => {
+    const { plantTokenApr } = getVerticalGardenAprs(
+      garden({
+        lastRewardUpdatePlantGained: new BigNumber(1000),
+        lastRewardUpdateBlockPrevious: new BigNumber(2000),
+      }),
+      plantPrice,
+      cakePrice,
+      blocksPerYear,
+    )
+
+    expect(plantTokenApr.toNumber()).toBeCloseTo(35.04)
+  })
+
+  it('returns a zero PLANT APR without an allocation, a stake or a price', () => {
+    const aprs = [
+      getVerticalGardenAprs(garden({ plantPerBlock: undefined }), plantPrice, cakePrice, blocksPerYear),
+      getVerticalGardenAprs(garden({ totalStaked: new BigNumber(0) }), plantPrice, cakePrice, blocksPerYear),
+      getVerticalGardenAprs(garden(), new BigNumber(0), new BigNumber(0), blocksPerYear),
+    ]
+
+    aprs.forEach(({ plantTokenApr }) => expect(plantTokenApr.toNumber()).toBe(0))
+  })
+
+  it('returns a zero reward APR until the garden has been updated twice with a stake', () => {
     const noBlocks = getVerticalGardenAprs(
       garden({ lastRewardUpdateBlockPrevious: new BigNumber(2000) }),
       plantPrice,
@@ -79,9 +105,6 @@ describe('getVerticalGardenAprs', () => {
       blocksPerYear,
     )
 
-    ;[noBlocks, noStake].forEach(({ rewardTokenApr, plantTokenApr }) => {
-      expect(rewardTokenApr.toNumber()).toBe(0)
-      expect(plantTokenApr.toNumber()).toBe(0)
-    })
+    ;[noBlocks, noStake].forEach(({ rewardTokenApr }) => expect(rewardTokenApr.toNumber()).toBe(0))
   })
 })

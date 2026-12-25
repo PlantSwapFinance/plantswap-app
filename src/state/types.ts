@@ -49,6 +49,8 @@ export interface VerticalGarden extends VerticalGardenConfig {
   lastRewardUpdatePlantGained?: BigNumber
   /** Seconds between the last two reward updates. Unset until read, and for finished gardens. */
   lastRewardUpdateSeconds?: number
+  /** PLANT the MasterGardener allocates to the garden per block now. Unset until read, and for finished gardens. */
+  plantPerBlock?: BigNumber
   startBlock?: number
   endBlock?: number
   apr?: number

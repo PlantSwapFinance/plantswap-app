@@ -33,7 +33,6 @@ const useAuth = () => {
       }
       if (connector) {
         trackEvent('wallet_connect_attempt', { connector: connectorID })
-        setPendingWalletConnect(connectorID)
         activate(connector, async (error: Error) => {
           if (error instanceof UnsupportedChainIdError) {
             const hasSetup = await setupNetwork()
@@ -78,7 +77,7 @@ const useAuth = () => {
           }
         })
       } else {
-        trackEvent('wallet_connect_error', { connector: connectorID, reason: 'unsupported_wallet' })
+        trackError('unsupported_wallet')
         toastError(t('Wallet not supported'), t('This wallet option is not available. Please choose another wallet.'))
       }
     },

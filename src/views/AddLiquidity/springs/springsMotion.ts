@@ -1,5 +1,6 @@
+import { createFlow } from 'components/Pond/flow'
 import type { Reaction } from 'components/Pond/pondModel'
-import { PondMotion, PondTarget, createPondClock } from 'components/Pond/pondMotion'
+import { MAX_FRAME_SECONDS, PondMotion, PondTarget, approach, createPondClock } from 'components/Pond/pondMotion'
 
 /**
  * Everything that moves around the two springs, as plain numbers. The coin, the waves and the splash
@@ -52,20 +53,10 @@ export interface SpringsMotion {
   phase: TestPhase
 }
 
-/** Water runs for this long after something changed, then the picture rests. */
-const FLOW_SECONDS = 2.5
-const FLOW_EASE_SECONDS = 1
 /** The pond gets this long to drain or fill before a coin drops into it. */
 const LEAD_SECONDS = 0.8
 const PHASE_SECONDS = { before: 3.4, after: 3.8 }
-const MAX_FRAME_SECONDS = 1 / 20
-const STILL = 0.002
 const NO_REACTION: Reaction = { wave: 0, drops: 0, splash: 0, level: 1 }
-
-const approach = (current: number, wanted: number, speed: number, delta: number): number => {
-  const next = wanted + (current - wanted) * Math.exp(-speed * delta)
-  return Math.abs(next - wanted) < STILL ? wanted : next
-}
 
 const getSun = (ratio: number): number => {
   if (ratio === 1) return 0
@@ -119,7 +110,7 @@ export const createSpringsClock = (initial: SpringsTarget): SpringsClock => {
   }
   let testKey: string | null = null
   let phaseTime = 0
-  let calmTime = 0
+  const flow = createFlow()
 
   const setPhase = (phase: TestPhase) => {
     motion.phase = phase
@@ -157,12 +148,12 @@ export const createSpringsClock = (initial: SpringsTarget): SpringsClock => {
     after.push(motion.split, motion.sun)
     const changed = after.some((value, i) => value !== before[i])
 
-    calmTime = changed ? 0 : calmTime + delta
-    const isOpen = motion.openings.some((opening) => opening > 0)
-    const isFlowing = isOpen && calmTime < FLOW_SECONDS + FLOW_EASE_SECONDS
-    if (isFlowing) {
-      motion.flow += delta * Math.min((FLOW_SECONDS + FLOW_EASE_SECONDS - calmTime) / FLOW_EASE_SECONDS, 1)
-    }
+    const isFlowing = flow.step(
+      motion.openings.some((opening) => opening > 0),
+      changed,
+      delta,
+    )
+    motion.flow = flow.time
 
     const pondMoves = pond.step(getPondTarget(target, motion.phase, phaseTime), frameSeconds)
     return changed || isFlowing || pondMoves || motion.phase !== null

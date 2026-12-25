@@ -1,6 +1,7 @@
 import type { Currency, Token } from '@pancakeswap/sdk'
 import { CurrencyAmount, Pair, Route, Trade, TradeType } from '@pancakeswap/sdk'
-import { REACTIONS, Reaction, clamp01, getPoolSize, logPosition } from 'components/Pond/pondModel'
+import { getSharePosition } from 'components/Pond/lilies'
+import { REACTIONS, Reaction, clamp01 } from 'components/Pond/pondModel'
 import { computeTradePriceBreakdown } from 'utils/prices'
 
 /** A deposit, turned into two springs that feed a pond. No three.js here. */
@@ -42,25 +43,12 @@ export const getTypedAmount = (opening: number, { min, max }: GateScale, decimal
 export const getMovedAmount = (next: number, current: number, scale: GateScale, decimals: number): string =>
   next < CRACK - GATE_STEP / 2 && next < current ? '' : getTypedAmount(next, scale, decimals)
 
-export const LILY_COUNT = 8
-/** The first lily starts to open at a 0.01% share of the pool, the last one is open at 100%. */
-const SHARE_POWERS = [-4, 0] as const
-
-/** How many lilies are open for a share of the pool, 0 to 1. Each one stands for about three times the share before. */
-export const getOpenLilies = (share: number): number => LILY_COUNT * logPosition(share, ...SHARE_POWERS)
-
-/** How far one lily is open. They open one after the other. */
-export const getLilyOpening = (openLilies: number, index: number): number => clamp01(openLilies - index)
-
-/** Even a small pool needs room for its lilies, so these ponds differ less than those of the swap page. */
-export const getDepositPondRadius = (poolUsd: number | undefined): number => 1.4 + 0.6 * getPoolSize(poolUsd)
-
 /** Water in a pool before the deposit. The rest of the pond is room for the deposit to show. */
 const POOL_LEVEL = 0.62
 
 /** Water in the pond, 0 to 1. A new pool has none, and fills with what its first provider adds. */
 export const getLevel = (isNew: boolean, share: number, openings: [number, number]): number => {
-  if (!isNew) return POOL_LEVEL + (1 - POOL_LEVEL) * logPosition(share, ...SHARE_POWERS)
+  if (!isNew) return POOL_LEVEL + (1 - POOL_LEVEL) * getSharePosition(share)
   const [first, second] = openings
   return first || second ? 0.3 + 0.35 * (first + second) : 0
 }

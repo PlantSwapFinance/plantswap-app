@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-23",
-  "block": 141091420,
+  "date": "2026-12-25",
+  "block": 141437484,
   "blockTimeSeconds": 0.45,
   "plantPerBlock": 0.02,
   "totalAllocPoint": 2050,
@@ -80,6 +80,32 @@
       "ended": "2021-05-31"
     }
   ],
+  "plantBnbPool": {
+    "plant": 133741,
+    "bnb": 2.3725
+  },
+  "fund": {
+    "plant": 227400,
+    "treeWalletBnb": 1.23,
+    "treeWalletUsdc": 285.37
+  },
+  "sale": {
+    "open": true,
+    "priceUsd": 0.0084,
+    "stock": 15247
+  },
+  "gas": {
+    "gasPriceGwei": 0.05,
+    "gasUsed": {
+      "approve": 46674,
+      "swapFromBnb": 147610,
+      "swapToBnb": 146737,
+      "addLiquidity": 211143,
+      "stakePlant": 156074,
+      "stakeLp": 157847,
+      "unstakePlant": 132449
+    }
+  },
   "proposals": [
     {
       "id": "0x05248efcfc107aba0d21e072e7edb9e516d1ac36b23839dc8342a5292269131c",

@@ -1,78 +1,33 @@
 import React, { lazy, useCallback, useRef, useState } from 'react'
-import styled from 'styled-components'
-import type { Currency, CurrencyAmount, Percent } from '@pancakeswap/sdk'
+import type { Currency, Percent } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
 import use3DCapability from 'hooks/use3DCapability'
-import useIdle from 'hooks/useIdle'
 import useTheme from 'hooks/useTheme'
+import useCoinLogos from 'components/Logo/useCoinLogos'
+import {
+  Beside,
+  Facts,
+  Panel,
+  Stage,
+  formatAmount,
+  formatShare,
+  formatUsd,
+  sceneBoxStyle,
+  symbolOf,
+  useIdle,
+} from 'components/Pond/panel'
+import { REACTIONS, Severity, getCoinRadius, getPondRadius, getReserveShare } from 'components/Pond/pondModel'
+import useRoomBeside from 'components/Pond/useRoomBeside'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { unwrappedToken } from 'utils/wrappedCurrency'
 import FormattedPriceImpact from '../components/FormattedPriceImpact'
-import useCoinLogos from '../components/useCoinLogos'
-import { AnyTrade, REACTIONS, Severity, getCoinRadius, getPondRadius, getReserveShare } from './pondModel'
+import { AnyTrade } from './pondModel'
 import usePond, { PondView } from './usePond'
-import useRoomBeside from './useRoomBeside'
 
 // three.js and the scene stay out of the first load of /swap.
 const PondScene = lazy(() => import('./PondScene'))
-
-const Beside = styled.div`
-  position: relative;
-  width: 100%;
-  max-width: 436px;
-`
-
-/** Out of the flow, so the form is exactly where it is without a pond. */
-const Panel = styled.section`
-  position: absolute;
-  top: 0;
-  left: calc(100% + 24px);
-  overflow: hidden;
-  border-radius: 24px;
-  background: ${({ theme }) => theme.card.background};
-  box-shadow: ${({ theme }) => theme.card.boxShadow};
-`
-
-const Stage = styled.div`
-  position: relative;
-  aspect-ratio: 5 / 4;
-  background: ${({ theme }) =>
-    theme.isDark
-      ? 'linear-gradient(180deg, #2d221f 0%, #183224 100%)'
-      : 'linear-gradient(180deg, #dff3ff 0%, #d9f2cf 100%)'};
-`
-
-const sceneBoxStyle: React.CSSProperties = { position: 'absolute', inset: 0 }
-
-const Facts = styled.dl`
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 12px 0;
-
-  dd {
-    margin: 0;
-    text-align: right;
-  }
-`
-
-const symbolOf = (amount: CurrencyAmount<Currency>): string => unwrappedToken(amount.currency.wrapped).symbol ?? ''
-
-const formatAmount = (amount: CurrencyAmount<Currency>): string =>
-  Number(amount.toExact()).toLocaleString(undefined, { notation: 'compact', maximumSignificantDigits: 4 })
-
-const formatUsd = (amount: number): string =>
-  amount.toLocaleString(undefined, {
-    style: 'currency',
-    currency: 'USD',
-    notation: 'compact',
-    maximumSignificantDigits: 3,
-  })
-
-const formatShare = (share: number): string =>
-  share < 0.0001 ? '<0.01%' : share.toLocaleString(undefined, { style: 'percent', maximumFractionDigits: 2 })
 
 /** One sentence per state, so a screen reader hears it once and not at every keystroke. */
 const useStatusText = ({ status }: PondView, severity: Severity, hasAmount: boolean): string => {

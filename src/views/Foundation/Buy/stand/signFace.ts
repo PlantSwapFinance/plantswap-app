@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { loadLogo } from 'views/Swap/components/coinFace'
+import { loadLogo } from 'components/Scene3D/coinFace'
 
 const FACE_SIZE = 512
 const BOARD = '#fff4dc'

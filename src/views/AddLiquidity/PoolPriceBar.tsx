@@ -5,8 +5,8 @@ import { Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { AutoColumn } from '../../components/Layout/Column'
 import { AutoRow } from '../../components/Layout/Row'
-import { ONE_BIPS } from '../../config/constants'
 import { Field } from '../../state/mint/actions'
+import { formatPoolShare } from './poolShare'
 
 function PoolPriceBar({
   currencies,
@@ -42,12 +42,7 @@ function PoolPriceBar({
           </Text>
         </AutoColumn>
         <AutoColumn justify="center">
-          <Text>
-            {noLiquidity && price
-              ? '100'
-              : (poolTokenPercentage?.lessThan(ONE_BIPS) ? '<0.01' : poolTokenPercentage?.toFixed(2)) ?? '0'}
-            %
-          </Text>
+          <Text>{formatPoolShare({ noLiquidity, price, poolTokenPercentage })}</Text>
           <Text fontSize="14px" pt={1}>
             {t('Share of Pool')}
           </Text>

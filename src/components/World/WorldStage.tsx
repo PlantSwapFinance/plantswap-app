@@ -162,9 +162,9 @@ const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 }
 
 /**
- * Behind a flag: one 3D valley above the router, whose canvas stays
- * alive while pages come and go. With the flag off this renders its children
- * and nothing else.
+ * One 3D valley above the router, whose canvas stays alive while pages come
+ * and go. On a device that turned it off with `?world=0`, this renders its
+ * children and nothing else.
  */
 const WorldStage: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   isWorldFlagOn() ? <ActiveStage>{children}</ActiveStage> : <>{children}</>

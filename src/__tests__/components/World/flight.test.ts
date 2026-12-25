@@ -121,12 +121,12 @@ describe('readWorldFlag', () => {
     }
   }
 
-  it('is off by default, remembers ?world=1 and forgets it on ?world=0', () => {
+  it('is on by default, remembers ?world=0 and forgets it on ?world=1', () => {
     const storage = createStorage()
-    expect(readWorldFlag('', storage)).toBe(false)
-    expect(readWorldFlag('?world=1', storage)).toBe(true)
-    expect(readWorldFlag('?view=card', storage)).toBe(true)
+    expect(readWorldFlag('', storage)).toBe(true)
     expect(readWorldFlag('?world=0', storage)).toBe(false)
-    expect(readWorldFlag('', storage)).toBe(false)
+    expect(readWorldFlag('?view=card', storage)).toBe(false)
+    expect(readWorldFlag('?world=1', storage)).toBe(true)
+    expect(readWorldFlag('', storage)).toBe(true)
   })
 })

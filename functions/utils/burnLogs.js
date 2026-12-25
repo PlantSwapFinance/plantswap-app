@@ -8,7 +8,7 @@ const DEAD_ADDRESS = '0x000000000000000000000000000000000000dead'
 const CHAIN_ID = 56
 // keccak256('Transfer(address,address,uint256)')
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
-const RPC_URL = process.env.BSC_RPC_URL || 'https://bsc-dataseed.binance.org'
+const RPC_URL = process.env.BSC_RPC_URL || 'https://bsc-dataseed.bnbchain.org'
 
 const padAddress = (address) => `0x${address.slice(2).padStart(64, '0')}`
 // An indexed address is the last 20 bytes of its 32-byte topic.

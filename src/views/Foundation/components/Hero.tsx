@@ -59,7 +59,7 @@ const PlanetFallback = styled.div`
 const imagePath = '/images/foundation/planet/'
 const imageSrc = 'planet'
 
-const Hero = () => {
+const Hero: React.FC<{ inValley?: boolean }> = ({ inValley = false }) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const { theme } = useTheme()
@@ -73,9 +73,11 @@ const Hero = () => {
 
   return (
     <>
-      <BgWrapper>
-        <InnerWrapper>{theme.isDark ? <SlideSvgDark width="100%" /> : <SlideSvgLight width="100%" />}</InnerWrapper>
-      </BgWrapper>
+      {!inValley && (
+        <BgWrapper>
+          <InnerWrapper>{theme.isDark ? <SlideSvgDark width="100%" /> : <SlideSvgLight width="100%" />}</InnerWrapper>
+        </BgWrapper>
+      )}
       <Flex
         position="relative"
         // The planet comes with text and links of its own: on phones it goes below the title, not above.

@@ -9,6 +9,7 @@ import ShareSign from '../ShareSign'
 import { LANES, LaneId, getChestFill, getFireStrength } from '../coinFlow'
 import { PAINTED, STEM, mergeParts, paint } from '../geometry'
 import { useJourneyState } from '../journeyState'
+import { useModels } from '../models'
 import type { JourneyPalette } from '../palette'
 import { CHEST, FIRE_PIT, TREES_LANE_END } from '../world'
 
@@ -103,7 +104,7 @@ const createLid = (): THREE.BufferGeometry =>
     .scale(1, 0.8, 1)
     .translate(0, 0, 0.5)
 
-const createChest = (): THREE.BufferGeometry => {
+export const createChest = (): THREE.BufferGeometry => {
   const { wood, band, inside } = CHEST_COLORS
   const side = (size: [number, number, number], position: [number, number, number], color: string) =>
     paint(new THREE.BoxGeometry(...size), color, { position })
@@ -120,7 +121,7 @@ const createChest = (): THREE.BufferGeometry => {
   ])
 }
 
-const createGold = (): THREE.BufferGeometry => {
+export const createGold = (): THREE.BufferGeometry => {
   const { gold, goldDark } = CHEST_COLORS
   const coins = Array.from({ length: 16 }, (_, i) => {
     const angle = i * 2.4
@@ -176,26 +177,31 @@ interface FundSplitStopProps {
 }
 
 /** The Development Fund: the river forks into trees, fire and treasury, 45/45/10. */
-const FundSplitStop: React.FC<FundSplitStopProps> = ({ palette, labels }) => (
-  <>
-    <BlobShadows blobs={BLOBS} />
-    <Forest />
-    <FirePit additiveEmbers={palette.additiveEmbers} />
-    <Chest />
-    {LANES.map(({ id, share }) => (
-      <ShareSign
-        key={id}
-        share={`${Math.round(share * 100)}%`}
-        label={labels[id]}
-        color={SIGNS[id].color}
-        position={SIGNS[id].position}
-        rotation={[SIGN_TILT, 0, 0]}
-      />
-    ))}
-    <Suspense fallback={null}>
-      <CoinStream trees={FOREST_SPOTS} />
-    </Suspense>
-  </>
-)
+const FundSplitStop: React.FC<FundSplitStopProps> = ({ palette, labels }) => {
+  const models = useModels()
+  return (
+    <>
+      <BlobShadows blobs={BLOBS} />
+      <Forest />
+      <FirePit additiveEmbers={palette.additiveEmbers} />
+      <Chest />
+      {LANES.map(({ id, share }) => (
+        <ShareSign
+          key={id}
+          share={`${Math.round(share * 100)}%`}
+          label={labels[id]}
+          color={SIGNS[id].color}
+          position={SIGNS[id].position}
+          rotation={[SIGN_TILT, 0, 0]}
+        />
+      ))}
+      {models && (
+        <Suspense fallback={null}>
+          <CoinStream trees={FOREST_SPOTS} />
+        </Suspense>
+      )}
+    </>
+  )
+}
 
 export default FundSplitStop

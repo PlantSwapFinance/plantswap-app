@@ -21,6 +21,7 @@ import SuspenseWithChunkError from './components/SuspenseWithChunkError'
 import { ToastListener } from './contexts/ToastsContext'
 import PageLoader from './components/Loader/PageLoader'
 import EasterEgg from './components/EasterEgg'
+import { WorldStage } from './components/World'
 import WrongNetworkBanner from './components/WrongNetworkBanner'
 import SiteFooter from './components/SiteFooter'
 import PageGuide from './components/PageGuide'
@@ -159,6 +160,7 @@ const App: React.FC = () => {
       <GlobalStyle />
       {account && account === MASTERGARDENERDEVADDRESS ? (
         <MenuDev>
+          <WorldStage>
           <WrongNetworkBanner />
           <RouteErrorBoundary>
             <SuspenseWithChunkError fallback={<PageLoader />}>
@@ -235,9 +237,11 @@ const App: React.FC = () => {
           </RouteErrorBoundary>
           <PageGuide />
           <SiteFooter />
+          </WorldStage>
         </MenuDev>
       ) : (
         <Menu>
+          <WorldStage>
           <WrongNetworkBanner />
           <RouteErrorBoundary>
             <SuspenseWithChunkError fallback={<PageLoader />}>
@@ -308,6 +312,7 @@ const App: React.FC = () => {
           </RouteErrorBoundary>
           <PageGuide />
           <SiteFooter />
+          </WorldStage>
         </Menu>
       )}
       <EasterEgg iterations={2} />

@@ -26,7 +26,7 @@ const createFarmGeometry = () => {
 }
 
 /** A raised bed with a round bush. */
-const createGardenGeometry = () =>
+export const createGardenGeometry = () =>
   mergeParts([
     paint(new THREE.CylinderGeometry(0.34, 0.29, 0.2, 8), WOOD, { position: [0, 0.1, 0] }),
     paint(new THREE.CylinderGeometry(0.29, 0.29, 0.04, 8), SOIL, { position: [0, 0.2, 0] }),
@@ -37,7 +37,7 @@ const createGardenGeometry = () =>
   ])
 
 /** Two planters, one above the other, as on the Vertical Gardens page. */
-const createTowerGeometry = () => {
+export const createTowerGeometry = () => {
   const tuft = (x: number, y: number, z: number, size: number, color: string) =>
     paint(new THREE.IcosahedronGeometry(size, 0), color, { position: [x, y, z] })
   return mergeParts([

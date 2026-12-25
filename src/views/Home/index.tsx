@@ -1,6 +1,7 @@
 import React, { lazy, useMemo, useRef } from 'react'
 import styled from 'styled-components'
 import { Scene3DBoundary } from 'components/Scene3D'
+import { usePublishHome, useWorldOpening } from 'components/World'
 import PageSection from 'components/PageSection'
 import useTheme from 'hooks/useTheme'
 import { useTranslation } from 'contexts/Localization'
@@ -99,16 +100,19 @@ const Home: React.FC = () => {
   const land = useLand()
   const hotspots = useRef(new Map<string, HTMLElement>())
 
+  const rootRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLDivElement>(null)
   const farmRef = useRef<HTMLDivElement>(null)
   const fundRef = useRef<HTMLDivElement>(null)
   const sections = useMemo(() => [heroRef, farmRef, fundRef], [])
   const labels = useMemo(() => ({ trees: t('Trees'), burn: t('Burned'), treasury: t('Treasury') }), [t])
+  useWorldOpening(rootRef)
+  usePublishHome({ sections, labels, land: land.scene, hotspots })
 
   const HomeSectionContainerStyles = { margin: '0', width: '100%', maxWidth: '968px' }
 
   return (
-    <HomeRoot data-journey={journey.status}>
+    <HomeRoot ref={rootRef} data-journey={journey.status}>
       {journey.mounted && (
         <JourneyTrack aria-hidden="true">
           <Scene3DBoundary fallback={null} onFail={journey.onFail} style={journeyBoxStyle}>

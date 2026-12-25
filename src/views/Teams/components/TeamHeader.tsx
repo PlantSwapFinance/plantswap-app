@@ -1,32 +1,22 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Heading, Text } from '@plantswap/uikit'
-import { useProfile } from 'state/profile/hooks'
 import { useTranslation } from 'contexts/Localization'
-import HeaderWrapper from 'views/Profile/components/HeaderWrapper'
-import NoProfileCard from './NoProfileCard'
 
 const TeamHeader = () => {
   const { t } = useTranslation()
-  const { isInitialized, profile } = useProfile()
-  const showProfileCallout = isInitialized && !profile
 
   return (
-    <>
-      {showProfileCallout && <NoProfileCard />}
-      <HeaderWrapper>
-        <Hero>
-          <div>
-            <Heading as="h1" scale="xxl" color="secondary">
-              {t('Teams & Profiles')}
-            </Heading>
-            <Text bold>{t('Have a look at the different Gardeners Teams')}</Text>
-            <Text bold>{t('Each team stands for an environmental cause.')}</Text>
-          </div>
-          <img src="/images/teams.svg" alt="Plantswap Teams" width={400} height={210} loading="lazy" decoding="async" />
-        </Hero>
-      </HeaderWrapper>
-    </>
+    <Hero>
+      <div>
+        <Heading as="h1" scale="xxl" color="secondary">
+          {t('Teams & Profiles')}
+        </Heading>
+        <Text bold>{t('Have a look at the different Gardeners Teams')}</Text>
+        <Text bold>{t('Each team stands for an environmental cause.')}</Text>
+      </div>
+      <img src="/images/teams.svg" alt="Plantswap Teams" width={400} height={210} loading="lazy" decoding="async" />
+    </Hero>
   )
 }
 

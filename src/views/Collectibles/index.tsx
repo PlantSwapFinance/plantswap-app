@@ -2,7 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { Heading, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
-import Page from 'components/Layout/Page'
+import TitledPage from 'components/TitledPage'
 import NftList from './components/NftList'
 
 const StyledHero = styled.div`
@@ -15,15 +15,17 @@ const Collectibles = () => {
   const { t } = useTranslation()
 
   return (
-    <Page>
-      <StyledHero>
+    <TitledPage
+      frame={StyledHero}
+      title={
         <Heading as="h1" scale="xxl" color="secondary">
           {t('Collectibles')}
         </Heading>
-      </StyledHero>
+      }
+    >
       <NftList />
       <EndPage />
-    </Page>
+    </TitledPage>
   )
 }
 

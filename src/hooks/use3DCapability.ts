@@ -92,6 +92,12 @@ const readInputs = (enabled: boolean): Capability3DInputs => {
 }
 
 /**
+ * The 3D capability right now, for code that runs outside of a render. Unlike
+ * the hook, it costs nothing until it is called: the first call probes WebGL2.
+ */
+export const get3DCapability = (): Capability3D => resolve3DCapability(readInputs(useUserStore.getState().effects3D))
+
+/**
  * Returns the 3D capability for this device, honouring the user's "3D effects"
  * setting. Updates when the setting changes or the viewport crosses the `md`
  * breakpoint.

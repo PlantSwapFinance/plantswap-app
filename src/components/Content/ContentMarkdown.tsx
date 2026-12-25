@@ -49,6 +49,20 @@ const Wrapper = styled.div`
     font-family: monospace;
     overflow-wrap: anywhere;
   }
+
+  pre {
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    background: ${({ theme }) => theme.colors.input};
+    overflow-x: auto;
+  }
+
+  pre code {
+    padding: 0;
+    background: none;
+    overflow-wrap: normal;
+  }
 `
 
 const TableScroll = styled.div`
@@ -84,6 +98,7 @@ const components: Components = {
         {children}
       </a>
     ),
+  pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
   table: ({ children }) => (
     <TableScroll tabIndex={0}>
       <table>{children}</table>

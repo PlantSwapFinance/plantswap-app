@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#46624a">
+<title>Impermanent loss, compared with holding both tokens</title>
+<rect width="800" height="440" fill="#f3faf0"/>
+<text x="24.0" y="36.0" fill="#1f3d20" font-size="18" font-weight="600">Impermanent loss, compared with holding both tokens</text>
+<path d="M72 376H760" stroke="#dbe7d8"/><text x="60.0" y="381.0" text-anchor="end">0%</text>
+<path d="M72 274.6666666666667H760" stroke="#dbe7d8"/><text x="60.0" y="279.7" text-anchor="end">10%</text>
+<path d="M72 173.33333333333334H760" stroke="#dbe7d8"/><text x="60.0" y="178.3" text-anchor="end">20%</text>
+<path d="M72 72H760" stroke="#dbe7d8"/><text x="60.0" y="77.0" text-anchor="end">30%</text>
+<text x="119.7" y="400.0" text-anchor="middle">¼×</text>
+<text x="267.8" y="400.0" text-anchor="middle">½×</text>
+<text x="416.0" y="400.0" text-anchor="middle">no change</text>
+<text x="564.2" y="400.0" text-anchor="middle">2×</text>
+<text x="712.3" y="400.0" text-anchor="middle">4×</text>
+<text x="416.0" y="424.0" text-anchor="middle">Price of one token against the other, compared with the day of the deposit</text>
+<path d="M72.0 118.0L77.7 124.7L83.5 131.4L89.2 138.1L94.9 144.8L100.7 151.5L106.4 158.1L112.1 164.7L117.9 171.3L123.6 177.8L129.3 184.2L135.1 190.7L140.8 197.0L146.5 203.4L152.3 209.6L158.0 215.8L163.7 222.0L169.5 228.1L175.2 234.1L180.9 240.0L186.7 245.8L192.4 251.6L198.1 257.3L203.9 262.9L209.6 268.4L215.3 273.8L221.1 279.1L226.8 284.3L232.5 289.3L238.3 294.3L244.0 299.2L249.7 303.9L255.5 308.5L261.2 313.0L266.9 317.4L272.7 321.6L278.4 325.7L284.1 329.6L289.9 333.4L295.6 337.1L301.3 340.6L307.1 344.0L312.8 347.2L318.5 350.2L324.3 353.1L330.0 355.8L335.7 358.4L341.5 360.8L347.2 363.0L352.9 365.1L358.7 367.0L364.4 368.7L370.1 370.2L375.9 371.6L381.6 372.7L387.3 373.7L393.1 374.5L398.8 375.2L404.5 375.6L410.3 375.9L416.0 376.0L421.7 375.9L427.5 375.6L433.2 375.2L438.9 374.5L444.7 373.7L450.4 372.7L456.1 371.6L461.9 370.2L467.6 368.7L473.3 367.0L479.1 365.1L484.8 363.0L490.5 360.8L496.3 358.4L502.0 355.8L507.7 353.1L513.5 350.2L519.2 347.2L524.9 344.0L530.7 340.6L536.4 337.1L542.1 333.4L547.9 329.6L553.6 325.7L559.3 321.6L565.1 317.4L570.8 313.0L576.5 308.5L582.3 303.9L588.0 299.2L593.7 294.3L599.5 289.3L605.2 284.3L610.9 279.1L616.7 273.8L622.4 268.4L628.1 262.9L633.9 257.3L639.6 251.6L645.3 245.8L651.1 240.0L656.8 234.1L662.5 228.1L668.3 222.0L674.0 215.8L679.7 209.6L685.5 203.4L691.2 197.0L696.9 190.7L702.7 184.2L708.4 177.8L714.1 171.3L719.9 164.7L725.6 158.1L731.3 151.5L737.1 144.8L742.8 138.1L748.5 131.4L754.3 124.7L760.0 118.0" fill="none" stroke="#2e7d32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="119.7" cy="173.3" r="5" fill="#2e7d32" stroke="#f3faf0" stroke-width="2"/><text x="131.7" y="161.3" text-anchor="start" fill="#1f3d20" font-weight="600">20.0%</text>
+<circle cx="267.8" cy="318.0" r="5" fill="#2e7d32" stroke="#f3faf0" stroke-width="2"/><text x="279.8" y="306.0" text-anchor="start" fill="#1f3d20" font-weight="600">5.7%</text>
+<circle cx="564.2" cy="318.0" r="5" fill="#2e7d32" stroke="#f3faf0" stroke-width="2"/><text x="552.2" y="306.0" text-anchor="end" fill="#1f3d20" font-weight="600">5.7%</text>
+<circle cx="712.3" cy="173.3" r="5" fill="#2e7d32" stroke="#f3faf0" stroke-width="2"/><text x="700.3" y="161.3" text-anchor="end" fill="#1f3d20" font-weight="600">20.0%</text>
+</svg>

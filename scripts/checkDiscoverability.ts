@@ -4,7 +4,7 @@
  *
  * Checked: every indexable route has a page with one H1, a unique title, a
  * description, a self canonical, index robots, valid JSON-LD and enough text;
- * internal links and anchors resolve; the sitemap, llms.txt and robots.txt agree
+ * images in the text exist and have alt text; internal links and anchors resolve; the sitemap, llms.txt and robots.txt agree
  * with the routes; and every app route answers 200 through public/_redirects.
  */
 
@@ -103,6 +103,12 @@ pages.forEach(({ path: routePath, html, main }) => {
     } catch (error) {
       errors.push(`${routePath}: invalid JSON-LD (${(error as Error).message})`)
     }
+  })
+
+  matches(main, /<img([^>]*)>/g).forEach((attributes) => {
+    const source = attributes.match(/src="([^"]+)"/)?.[1] ?? ''
+    check(/alt="[^"]{20,}"/.test(attributes), `${routePath}: image ${source} has no useful alt text`)
+    if (source.startsWith('/')) read(source.slice(1))
   })
 
   const words = textOf(main).split(/\s+/).filter(Boolean).length

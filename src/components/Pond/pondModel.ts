@@ -33,11 +33,13 @@ export const POND_RADIUS = { min: 0.85, max: 1.95 }
 /** Pools go from a few hundred dollars to tens of millions, so the pond grows with the power of ten. */
 const POOL_USD_POWERS = [2.5, 7.5] as const
 
-/** Radius of the pond for the dollar value of a pool. A pool nobody can value gets a middling pond. */
-export const getPondRadius = (poolUsd: number | undefined): number => {
-  const size = poolUsd === undefined ? 0.5 : logPosition(poolUsd, ...POOL_USD_POWERS)
-  return POND_RADIUS.min + (POND_RADIUS.max - POND_RADIUS.min) * size
-}
+/** Where the dollar value of a pool lies between small and large, 0 to 1. A pool nobody can value is in the middle. */
+export const getPoolSize = (poolUsd: number | undefined): number =>
+  poolUsd === undefined ? 0.5 : logPosition(poolUsd, ...POOL_USD_POWERS)
+
+/** Radius of the pond for the dollar value of a pool. */
+export const getPondRadius = (poolUsd: number | undefined): number =>
+  POND_RADIUS.min + (POND_RADIUS.max - POND_RADIUS.min) * getPoolSize(poolUsd)
 
 export const COIN_RADIUS = { min: 0.17, max: 0.58 }
 /** From a millionth of the reserve to a third of it. */

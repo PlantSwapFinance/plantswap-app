@@ -1,0 +1,109 @@
+import * as THREE from 'three'
+import React, { useEffect, useMemo, useRef } from 'react'
+import styled from 'styled-components'
+import { useFrame } from '@react-three/fiber'
+import Scene3D from 'components/Scene3D/Scene3D'
+import Backdrop from './Backdrop'
+import JourneyCamera from './JourneyCamera'
+import JourneyDebug from './JourneyDebug'
+import { STOPS } from './journeyMap'
+import { JourneyStateContext, createJourneyState, useJourneyState } from './journeyState'
+import { getPalette } from './palette'
+import FarmStop from './stops/FarmStop'
+import FundSplitStop, { LaneLabels } from './stops/FundSplitStop'
+import SeedStop from './stops/SeedStop'
+import useScrollProgress, { SectionRefs } from './useScrollProgress'
+
+const DebugPanel = styled.pre`
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffffff;
+  font: 12px/1.5 monospace;
+`
+
+const isDebug = (): boolean => new URLSearchParams(window.location.search).get('journeyDebug') === '1'
+
+/** Shows its children only for a part of the journey, so distant stops cost nothing. */
+const Visit: React.FC<{ from: number; to: number; children: React.ReactNode }> = ({ from, to, children }) => {
+  const journey = useJourneyState()
+  const group = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (group.current) group.current.visible = journey.progress >= from && journey.progress <= to
+  })
+  return <group ref={group}>{children}</group>
+}
+
+/** Frames to draw before the page lets the scene show through. The first ones compile shaders. */
+const WARMUP_FRAMES = 3
+
+const ReadySignal: React.FC<{ onReady: () => void }> = ({ onReady }) => {
+  const frames = useRef(0)
+  useFrame(() => {
+    frames.current += 1
+    if (frames.current === WARMUP_FRAMES) onReady()
+  })
+  return null
+}
+
+const INITIAL_CAMERA = { position: [0.2, 1, 5.4] as [number, number, number], near: 0.1, far: 120 }
+
+export interface HomeJourneyProps {
+  /** The hero, the farm and the Development Fund sections. */
+  sections: SectionRefs
+  isDark: boolean
+  labels: LaneLabels
+  onReady: () => void
+}
+
+/**
+ * The home page as one place: from a seed, through the farm, to the forest
+ * the Development Fund plants. Decorative: the page's own text says it all.
+ * Loaded lazily, inside a <Scene3DBoundary>.
+ */
+const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, onReady }) => {
+  const scrollProgress = useScrollProgress(sections)
+  const journey = useMemo(createJourneyState, [])
+  const palette = getPalette(isDark)
+  const debug = useMemo(isDebug, [])
+  const debugPanel = useRef<HTMLPreElement>(null)
+
+  // Handy when tuning the path in the console.
+  useEffect(() => {
+    if (!debug) return undefined
+    const target = window as Window & { journey?: unknown }
+    target.journey = journey
+    return () => {
+      delete target.journey
+    }
+  }, [debug, journey])
+
+  return (
+    <>
+      <Scene3D decorative camera={INITIAL_CAMERA}>
+        <JourneyStateContext.Provider value={journey}>
+          <JourneyCamera scrollProgress={scrollProgress} />
+          <Backdrop palette={palette} />
+          <Visit from={0} to={STOPS.farmEnd + 0.04}>
+            <SeedStop palette={palette} />
+          </Visit>
+          <Visit from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
+            <FarmStop palette={palette} />
+          </Visit>
+          <Visit from={STOPS.farmEnd - 0.05} to={1}>
+            <FundSplitStop palette={palette} labels={labels} />
+          </Visit>
+          <ReadySignal onReady={onReady} />
+          {debug && <JourneyDebug output={debugPanel} />}
+        </JourneyStateContext.Provider>
+      </Scene3D>
+      {debug && <DebugPanel ref={debugPanel} />}
+    </>
+  )
+}
+
+export default HomeJourney

@@ -1,0 +1,54 @@
+import * as THREE from 'three'
+import { FORK } from './world'
+
+interface CameraKey {
+  /** What the camera is doing, for whoever tunes the path. */
+  note: string
+  position: [number, number, number]
+  target: [number, number, number]
+}
+
+/**
+ * Control points, one per tenth of the journey. Open the page with
+ * `?journeyDebug=1` to see both curves and the live progress while tuning.
+ */
+const KEYS: CameraKey[] = [
+  { note: '0.0 hero: close on the sprout', position: [0.2, 1.0, 5.4], target: [0, 0.98, 0] },
+  { note: '0.1', position: [0.25, 1.1, 5.5], target: [0, 0.98, 0] },
+  { note: '0.2', position: [0.4, 1.35, 5.9], target: [0.05, 0.95, 0] },
+  { note: '0.3 leaving the hero', position: [1.4, 2.5, 8], target: [1, 0.9, -0.6] },
+  { note: '0.4 arriving at the farm', position: [11.6, 4.7, 11], target: [14.6, 1, -2.2] },
+  { note: '0.5 the farm', position: [13.6, 4.4, 11.4], target: [16.2, 1.1, -2.4] },
+  { note: '0.6 leaving the farm', position: [16.4, 4.8, 11.4], target: [18.4, 1.3, -2.8] },
+  { note: '0.7 the fork comes into view', position: [30, 11, 15.6], target: [33, 0.2, -3.2] },
+  { note: '0.8', position: [33, 11.2, 16], target: [FORK.x, 0, -3.1] },
+  { note: '0.9', position: [33.8, 11, 15.8], target: [FORK.x, 0, -2.9] },
+  { note: '1.0 the forest', position: [34, 10.8, 15.6], target: [FORK.x, 0, -2.8] },
+]
+
+const toCurve = (points: [number, number, number][]) =>
+  new THREE.CatmullRomCurve3(
+    points.map((point) => new THREE.Vector3(...point)),
+    false,
+    'centripetal',
+  )
+
+export const POSITION_CURVE = toCurve(KEYS.map((key) => key.position))
+export const TARGET_CURVE = toCurve(KEYS.map((key) => key.target))
+
+// `getPoint` and not `getPointAt`: control point i must be reached at progress i / 10, whatever the distances.
+export const getCameraPosition = (progress: number, target: THREE.Vector3) => POSITION_CURVE.getPoint(progress, target)
+export const getCameraTarget = (progress: number, target: THREE.Vector3) => TARGET_CURVE.getPoint(progress, target)
+
+export const BASE_FOV = 34
+/** The shape of window the control points were tuned for. Narrower ones see the same width, and more height. */
+const BASE_ASPECT = 1.6
+
+export const getFov = (aspect: number): number => {
+  const half = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * Math.max(1, BASE_ASPECT / aspect)
+  return THREE.MathUtils.radToDeg(Math.atan(half) * 2)
+}
+
+/** The page's text is on the left, so what the camera looks at is moved to the middle of the free half. */
+const MAX_SIDE_SHIFT = 440
+export const getSideShift = (width: number): number => Math.min(width * 0.235, MAX_SIDE_SHIFT)

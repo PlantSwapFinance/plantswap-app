@@ -25,6 +25,9 @@ const SKY_FRAGMENT = /* glsl */ `
 
 const CENTER_X = 18
 
+/** Where the fog starts and where it hides everything. */
+export const FOG = { near: 15, far: 46 }
+
 /** Sky, fog, ground and light: what every stop has in common. */
 const Backdrop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
   const uniforms = useMemo(
@@ -37,7 +40,7 @@ const Backdrop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
 
   return (
     <>
-      <fog attach="fog" args={[palette.horizon, 15, 46]} />
+      <fog attach="fog" args={[palette.horizon, FOG.near, FOG.far]} />
       <mesh frustumCulled={false} renderOrder={-1}>
         <icosahedronGeometry args={[1, 3]} />
         <shaderMaterial

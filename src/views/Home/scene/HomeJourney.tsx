@@ -6,7 +6,7 @@ import Scene3D from 'components/Scene3D/Scene3D'
 import type { Hotspots } from '../land/hotspots'
 import type { LandScene } from '../land/landModel'
 import Backdrop from './Backdrop'
-import JourneyCamera from './JourneyCamera'
+import JourneyCamera, { JourneyWorld } from './JourneyCamera'
 import JourneyDebug from './JourneyDebug'
 import { STOPS } from './journeyMap'
 import { JourneyStateContext, createJourneyState, useJourneyState } from './journeyState'
@@ -14,6 +14,8 @@ import { getPalette } from './palette'
 import FarmStop from './stops/FarmStop'
 import FundSplitStop, { LaneLabels } from './stops/FundSplitStop'
 import SeedStop from './stops/SeedStop'
+import { FARM, FORK } from './world'
+import { ModelsContext } from './models'
 import useScrollProgress, { SectionRefs } from './useScrollProgress'
 
 const DebugPanel = styled.pre`
@@ -30,15 +32,34 @@ const DebugPanel = styled.pre`
 
 const isDebug = (): boolean => new URLSearchParams(window.location.search).get('journeyDebug') === '1'
 
+/** Further than the fog lets anyone see from any point of the journey. */
+const SIGHT = 50
+
 /** Shows its children only for a part of the journey, so distant stops cost nothing. */
-const Visit: React.FC<{ from: number; to: number; children: React.ReactNode }> = ({ from, to, children }) => {
+const Visit: React.FC<{ from: number; to: number; x: number; children: React.ReactNode }> = ({
+  from,
+  to,
+  x,
+  children,
+}) => {
   const journey = useJourneyState()
   const group = useRef<THREE.Group>(null)
-  useFrame(() => {
-    if (group.current) group.current.visible = journey.progress >= from && journey.progress <= to
+  useFrame(({ camera }) => {
+    if (!group.current) return
+    // The camera only gets this far in the valley above the router, where other places hide this one.
+    const near = Math.abs(camera.position.x - x) < SIGHT && camera.position.z > -SIGHT
+    group.current.visible = near && journey.progress >= from && journey.progress <= to
   })
   return <group ref={group}>{children}</group>
 }
+
+/** The journey's own ground ends behind its horizon. This one carries on under the other places. */
+const WorldGround: React.FC<{ color: string }> = ({ color }) => (
+  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[20, -0.02, -80]}>
+    <planeGeometry args={[420, 420]} />
+    <meshLambertMaterial color={color} />
+  </mesh>
+)
 
 /** Frames to draw before the page lets the scene show through. The first ones compile shaders. */
 const WARMUP_FRAMES = 3
@@ -63,6 +84,13 @@ export interface HomeJourneyProps {
   land: LandScene
   hotspots: Hotspots
   onReady: () => void
+  /** Set when the scene is the valley above the router: a flight plan then leads the camera. */
+  world?: JourneyWorld
+  paused?: boolean
+  /** `false` until something shows the barn or the coins, so they are not downloaded for nothing. */
+  models?: boolean
+  /** The other places of the valley. */
+  children?: React.ReactNode
 }
 
 /**
@@ -70,7 +98,18 @@ export interface HomeJourneyProps {
  * the Development Fund plants. Decorative: the page's own text says it all.
  * Loaded lazily, inside a <Scene3DBoundary>.
  */
-const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, land, hotspots, onReady }) => {
+const HomeJourney: React.FC<HomeJourneyProps> = ({
+  sections,
+  isDark,
+  labels,
+  land,
+  hotspots,
+  onReady,
+  world,
+  paused,
+  models = true,
+  children,
+}) => {
   const scrollProgress = useScrollProgress(sections)
   const journey = useMemo(createJourneyState, [])
   const palette = getPalette(isDark)
@@ -89,19 +128,23 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, lan
 
   return (
     <>
-      <Scene3D decorative camera={INITIAL_CAMERA}>
+      <Scene3D decorative paused={paused} camera={INITIAL_CAMERA}>
         <JourneyStateContext.Provider value={journey}>
-          <JourneyCamera scrollProgress={scrollProgress} />
+          <JourneyCamera scrollProgress={scrollProgress} world={world} />
           <Backdrop palette={palette} />
-          <Visit from={0} to={STOPS.farmEnd + 0.04}>
+          <Visit x={0} from={0} to={STOPS.farmEnd + 0.04}>
             <SeedStop palette={palette} land={land} hotspots={hotspots} />
           </Visit>
-          <Visit from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
-            <FarmStop palette={palette} />
-          </Visit>
-          <Visit from={STOPS.farmEnd - 0.05} to={1}>
-            <FundSplitStop palette={palette} labels={labels} />
-          </Visit>
+          <ModelsContext.Provider value={models}>
+            <Visit x={FARM.x} from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
+              <FarmStop palette={palette} />
+            </Visit>
+            <Visit x={FORK.x} from={STOPS.farmEnd - 0.05} to={1}>
+              <FundSplitStop palette={palette} labels={labels} />
+            </Visit>
+          </ModelsContext.Provider>
+          {children && <WorldGround color={palette.ground} />}
+          {children}
           <ReadySignal onReady={onReady} />
           {debug && <JourneyDebug output={debugPanel} />}
         </JourneyStateContext.Provider>

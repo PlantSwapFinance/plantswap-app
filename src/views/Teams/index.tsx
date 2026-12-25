@@ -2,10 +2,9 @@ import React from 'react'
 import { AutoRenewIcon, Flex, Heading, EndPage } from '@plantswap/uikit'
 import orderBy from 'lodash/orderBy'
 import { useTeams } from 'state/teams/hooks'
-import Page from 'components/Layout/Page'
 import { useTranslation } from 'contexts/Localization'
 import TeamListCard from './components/TeamListCard'
-import TeamHeader from './components/TeamHeader'
+import TeamsPage from './components/TeamsPage'
 
 const Teams = () => {
   const { t } = useTranslation()
@@ -14,8 +13,7 @@ const Teams = () => {
   const topTeams = orderBy(teamList, ['points', 'id', 'name'], ['desc', 'asc', 'asc'])
 
   return (
-    <Page>
-      <TeamHeader />
+    <TeamsPage>
       <Flex alignItems="center" justifyContent="space-between" mb="32px">
         <Heading scale="xl">{t('Teams')}</Heading>
         {isLoading && <AutoRenewIcon spin />}
@@ -24,7 +22,7 @@ const Teams = () => {
         <TeamListCard key={team.id} rank={index + 1} team={team} />
       ))}
       <EndPage />
-    </Page>
+    </TeamsPage>
   )
 }
 

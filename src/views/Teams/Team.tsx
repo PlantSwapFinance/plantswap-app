@@ -1,5 +1,4 @@
 import React from 'react'
-import Page from 'components/Layout/Page'
 import styled from 'styled-components'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ChevronLeftIcon, Flex, Text, Image } from '@plantswap/uikit'
@@ -8,7 +7,7 @@ import teams from 'config/constants/teams'
 import { useTranslation } from 'contexts/Localization'
 import { useTeam } from 'state/teams/hooks'
 import TeamCard from './components/TeamCard'
-import TeamHeader from './components/TeamHeader'
+import TeamsPage from './components/TeamsPage'
 
 const StyledImage = styled(Image)`
   margin-left: auto;
@@ -32,8 +31,7 @@ const Team = () => {
   }
 
   return (
-    <Page>
-      <TeamHeader />
+    <TeamsPage>
       <Flex mb="24px">
         <Link to="/teams">
           <Flex alignItems="center">
@@ -44,7 +42,7 @@ const Team = () => {
       </Flex>
       <TeamCard team={team} />
       <StyledImage src="/images/endPage.svg" alt="PlantSwap Finance" width={680} height={155} />
-    </Page>
+    </TeamsPage>
   )
 }
 

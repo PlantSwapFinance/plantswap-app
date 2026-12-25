@@ -7,6 +7,7 @@ import { createRandom } from '../forestLayout'
 import { LEAF_DARK, LEAF_LIGHT, PAINTED, createCropGeometry, mergeParts, paint } from '../geometry'
 import { STOPS, smoothRamp } from '../journeyMap'
 import { useJourneyState } from '../journeyState'
+import { useModels } from '../models'
 import type { JourneyPalette } from '../palette'
 import useCoinModel from '../useCoinModel'
 import { BARN, FARM } from '../world'
@@ -115,6 +116,7 @@ const BLOBS = [
 
 /** "Farm $PLANT with us": the barn, and rows of plants that give coins. */
 const FarmStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
+  const models = useModels()
   const props = useMemo(createProps, [])
   const rows = useMemo(() => {
     const random = createRandom(3)
@@ -170,12 +172,16 @@ const FarmStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
       </mesh>
       <BlobShadows blobs={BLOBS} />
       {/* Models arrive after the hero: nothing else waits for them. */}
-      <Suspense fallback={null}>
-        <MergedBarn position={[BARN.x, 0, BARN.z]} rotation={[0, Math.PI / 2 - 0.3, 0]} scale={BARN_SCALE} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CoinPops />
-      </Suspense>
+      {models && (
+        <Suspense fallback={null}>
+          <MergedBarn position={[BARN.x, 0, BARN.z]} rotation={[0, Math.PI / 2 - 0.3, 0]} scale={BARN_SCALE} />
+        </Suspense>
+      )}
+      {models && (
+        <Suspense fallback={null}>
+          <CoinPops />
+        </Suspense>
+      )}
     </>
   )
 }

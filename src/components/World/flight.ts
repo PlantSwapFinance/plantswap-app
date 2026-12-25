@@ -1,32 +1,14 @@
 import type { Place } from './places'
+import type { Vector, WorldPose } from './views'
 
-/**
- * Where the camera is in the valley, and how it gets from one page's place to
- * another. Nothing here touches the DOM or three.js.
- */
+/** How the camera gets from one page's place to another. Nothing here touches the DOM or three.js. */
 
 /** A flight has to last under a second. */
 export const FLIGHT_MS = 850
 
-/** Where the fields stand on the path of the home journey: the middle of its farm stop. */
-export const FARMS_PROGRESS = 0.5
-
-export interface WorldPose {
-  /** Progress along the path of the home journey, 0 to 1. */
-  progress: number
-  /** How much of the Farms page's own framing applies, 0 to 1. */
-  farms: number
-}
-
-export interface FlightStep {
-  pose: WorldPose
-  /**
-   * Whether the camera may trail behind the pose, as it does behind the
-   * scrollbar. Not in a flight, which has its own easing, nor on the first
-   * frame at a place, which has to be there already.
-   */
-  trail: boolean
-}
+/** Long flights rise over what lies between, up to this height. */
+const MAX_RISE = 9
+const RISE_PER_UNIT = 0.09
 
 export interface FlightPlan {
   /** Heads for a place from wherever the camera is. Without `fly`, the camera is simply there. */
@@ -34,60 +16,79 @@ export interface FlightPlan {
   /** Lands now. */
   skip: () => void
   isFlying: () => boolean
+  getPlace: () => Place
   /**
-   * The pose at a time in milliseconds, given where the scrollbar and the
-   * camera are. A flight's clock starts at the first call after `goTo` and
-   * follows the wall clock from there: slow frames make a flight less smooth,
-   * never longer.
+   * Whether the camera may trail behind the scrollbar. Not in a flight, which
+   * has its own easing, nor on the first frame at a place, which has to be
+   * there already.
    */
-  step: (now: number, scrollProgress: number, cameraProgress: number) => FlightStep
+  mayTrail: () => boolean
+  /**
+   * The pose at a time in milliseconds, given the pose the place asks for. A
+   * flight's clock starts at the first call after `goTo` and follows the wall
+   * clock from there: slow frames make a flight less smooth, never longer.
+   */
+  step: (now: number, goal: WorldPose) => WorldPose
 }
 
 const easeInOut = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2)
 
 const mix = (from: number, to: number, share: number): number => from + (to - from) * share
 
-/** The pose a place asks for. Home follows the scrollbar. */
-export const getPlacePose = (place: Place, scrollProgress: number): WorldPose =>
-  place === 'farms' ? { progress: FARMS_PROGRESS, farms: 1 } : { progress: scrollProgress, farms: 0 }
+const mixVector = (from: Vector, to: Vector, share: number): Vector => [
+  mix(from[0], to[0], share),
+  mix(from[1], to[1], share),
+  mix(from[2], to[2], share),
+]
+
+/** Between two poses, on an arc that is higher the further apart they are. */
+export const mixPose = (from: WorldPose, to: WorldPose, share: number): WorldPose => {
+  const distance = Math.hypot(to.position[0] - from.position[0], to.position[2] - from.position[2])
+  const rise = Math.min(distance * RISE_PER_UNIT, MAX_RISE) * Math.sin(Math.PI * share)
+  const [x, y, z] = mixVector(from.position, to.position, share)
+  return {
+    position: [x, y + rise, z],
+    target: mixVector(from.target, to.target, share),
+    progress: mix(from.progress, to.progress, share),
+    framed: mix(from.framed, to.framed, share),
+  }
+}
 
 export const createFlightPlan = (): FlightPlan => {
-  let destination: Place = 'home'
+  let place: Place = 'home'
   let flying = false
   let departure: { pose: WorldPose; at: number } | null = null
   let last: WorldPose | null = null
-  /** A frame has been drawn at the destination. */
+  /** A frame has been drawn at the place. */
   let settled = false
 
   return {
-    goTo: (place, fly) => {
-      destination = place
-      settled = false
-      // A new flight in mid-air leaves from there. Before the first frame there is nowhere to leave from.
+    goTo: (next, fly) => {
+      // Before the first frame there is nowhere to leave from.
       flying = fly && last !== null
+      place = next
+      settled = false
       departure = null
     },
     skip: () => {
       flying = false
     },
     isFlying: () => flying,
-    step: (now, scrollProgress, cameraProgress) => {
-      const goal = getPlacePose(destination, scrollProgress)
+    getPlace: () => place,
+    mayTrail: () => settled && !flying,
+    step: (now, goal) => {
       if (flying && last) {
-        departure ??= { pose: { progress: cameraProgress, farms: last.farms }, at: now }
+        departure ??= { pose: last, at: now }
         const share = (now - departure.at) / FLIGHT_MS
         if (share < 1) {
-          const eased = easeInOut(share)
-          const { pose } = departure
-          last = { progress: mix(pose.progress, goal.progress, eased), farms: mix(pose.farms, goal.farms, eased) }
-          return { pose: last, trail: false }
+          last = mixPose(departure.pose, goal, easeInOut(share))
+          return last
         }
         flying = false
       }
-      const trail = settled && destination === 'home'
       settled = true
       last = goal
-      return { pose: goal, trail }
+      return goal
     },
   }
 }

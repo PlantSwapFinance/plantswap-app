@@ -1,11 +1,17 @@
-import { FARMS_PROGRESS, FLIGHT_MS, createFlightPlan } from 'components/World/flight'
-import { getPlace } from 'components/World/places'
+import { FLIGHT_MS, createFlightPlan, mixPose } from 'components/World/flight'
 import { readWorldFlag } from 'components/World/flag'
+import { Place, getPlace } from 'components/World/places'
+import { SETS, WorldPose, getPlacePose, getSet } from 'components/World/views'
+import { CONTENT_ROUTES } from 'config/content/registry'
 
-const settledAt = (place: 'home' | 'farms', scroll = 0) => {
+const HOME: WorldPose = { position: [0, 1, 5], target: [0, 1, 0], progress: 0, framed: 0 }
+const FARMS = getPlacePose('farms', 1.6)
+
+/** A plan that has drawn a frame at a place. */
+const settledAt = (place: Place, pose: WorldPose) => {
   const plan = createFlightPlan()
   plan.goTo(place, false)
-  plan.step(0, scroll, scroll)
+  plan.step(0, pose)
   return plan
 }
 
@@ -14,63 +20,40 @@ describe('flight plan', () => {
     expect(FLIGHT_MS).toBeLessThan(1000)
   })
 
-  it('leaves from the camera and lands on the fields', () => {
-    const plan = settledAt('home', 0.2)
+  it('leaves from where the camera is and lands on the place', () => {
+    const plan = settledAt('home', HOME)
     plan.goTo('farms', true)
-    // The camera still trails behind the scrollbar: the flight starts where it is.
-    expect(plan.step(5000, 0.2, 0.15)).toEqual({ pose: { progress: 0.15, farms: 0 }, trail: false })
-    const middle = plan.step(5000 + FLIGHT_MS / 2, 0.2, 0.15).pose
-    expect(middle.farms).toBeCloseTo(0.5)
+    expect(plan.step(5000, FARMS)).toEqual(HOME)
     expect(plan.isFlying()).toBe(true)
-    expect(plan.step(5000 + FLIGHT_MS, 0.2, 0.4)).toEqual({
-      pose: { progress: FARMS_PROGRESS, farms: 1 },
-      trail: false,
-    })
+    expect(plan.step(5000 + FLIGHT_MS / 2, FARMS).framed).toBeCloseTo(0.5)
+    expect(plan.step(5000 + FLIGHT_MS, FARMS)).toEqual(FARMS)
     expect(plan.isFlying()).toBe(false)
   })
 
-  it('never moves backwards on the way', () => {
-    const plan = settledAt('home')
-    plan.goTo('farms', true)
-    let previous = -1
-    for (let now = 0; now <= FLIGHT_MS; now += 10) {
-      const { progress } = plan.step(now, 0, 0).pose
-      expect(progress).toBeGreaterThanOrEqual(previous)
-      previous = progress
-    }
-  })
-
   it('lands on time when a frame takes too long', () => {
-    const plan = settledAt('home')
+    const plan = settledAt('home', HOME)
     plan.goTo('farms', true)
-    plan.step(0, 0, 0)
-    expect(plan.step(3000, 0, 0).pose.farms).toBe(1)
+    plan.step(0, FARMS)
+    expect(plan.step(3000, FARMS)).toEqual(FARMS)
   })
 
   it('lands at once when skipped, even before its first frame', () => {
-    const plan = settledAt('farms')
+    const plan = settledAt('farms', FARMS)
     plan.goTo('home', true)
     plan.skip()
-    expect(plan.step(10, 0.7, 0.5)).toEqual({ pose: { progress: 0.7, farms: 0 }, trail: false })
-    expect(plan.step(20, 0.8, 0.7).trail).toBe(true)
-  })
-
-  it('flies back to wherever the page has been scrolled to by then', () => {
-    const plan = settledAt('farms')
-    plan.goTo('home', true)
-    plan.step(0, 0, 0.5)
-    expect(plan.step(FLIGHT_MS, 0.9, 0.3).pose).toEqual({ progress: 0.9, farms: 0 })
+    // The first frame is there already, and only then does the camera trail behind the scrollbar.
+    expect(plan.mayTrail()).toBe(false)
+    expect(plan.step(10, HOME)).toEqual(HOME)
+    expect(plan.mayTrail()).toBe(true)
   })
 
   it('turns round in mid-air without a jump', () => {
-    const plan = settledAt('home')
+    const plan = settledAt('home', HOME)
     plan.goTo('farms', true)
-    plan.step(0, 0, 0)
-    const middle = plan.step(400, 0, 0).pose
+    plan.step(0, FARMS)
+    const middle = plan.step(400, FARMS)
     plan.goTo('home', true)
-    const turned = plan.step(410, 0, middle.progress).pose
-    expect(turned.progress).toBeCloseTo(middle.progress)
-    expect(turned.farms).toBeCloseTo(middle.farms)
+    expect(plan.step(410, HOME)).toEqual(middle)
   })
 
   it('does not fly before anything has been drawn', () => {
@@ -78,15 +61,53 @@ describe('flight plan', () => {
     plan.goTo('farms', true)
     expect(plan.isFlying()).toBe(false)
   })
+
+  it('rises over what lies between, and not at either end', () => {
+    const far = getPlacePose('council', 1.6)
+    expect(mixPose(HOME, far, 0)).toEqual(HOME)
+    expect(mixPose(HOME, far, 0.5).position[1]).toBeGreaterThan(Math.max(HOME.position[1], far.position[1]) + 5)
+    expect(mixPose(HOME, far, 1).position[1]).toBeCloseTo(far.position[1])
+  })
 })
 
 describe('getPlace', () => {
-  it('knows the pages with a place in the valley', () => {
-    expect(getPlace('/')).toBe('home')
-    expect(getPlace('/farms')).toBe('farms')
-    expect(getPlace('/farms/history')).toBe('farms')
+  it('ignores case and a slash at the end, as the router does', () => {
+    expect(getPlace('/verticalgardens')).toBe('verticalGardens')
+    expect(getPlace('/verticalGardens/history/')).toBe('verticalGardens')
+  })
+
+  it('prefers the longer route', () => {
+    expect(getPlace('/developmentfund')).toBe('fund')
+    expect(getPlace('/developmentFund/split')).toBe('treasury')
+    expect(getPlace('/collectiblesFarms')).toBe('collectiblesFarms')
+  })
+
+  it('has none for pages without a header to show it', () => {
     expect(getPlace('/farmsteads')).toBeNull()
-    expect(getPlace('/swap')).toBeNull()
+    expect(getPlace('/foundation/donate')).toBeNull()
+    expect(getPlace('/market/sellNft')).toBeNull()
+  })
+
+  it('covers every content page', () => {
+    CONTENT_ROUTES.forEach(({ path }) => expect(getPlace(path)).not.toBeNull())
+  })
+})
+
+describe('sets', () => {
+  it('are found by the places that look at them', () => {
+    expect(getSet('gardens')).toBe('gardens')
+    expect(getSet('trade')).toBe('pond')
+    expect(getSet('teams')).toBe('camp')
+    expect(getSet('fund')).toBe('grove')
+    expect(getSet('farms')).toBeNull()
+    expect(getSet('home')).toBeNull()
+  })
+
+  it('stand too far apart to be seen from one another', () => {
+    const spots = Object.values(SETS)
+    spots.forEach((a, i) =>
+      spots.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(39)),
+    )
   })
 })
 

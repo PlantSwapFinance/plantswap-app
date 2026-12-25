@@ -33,10 +33,13 @@ const Track = styled.div`
   }
 `
 
-/** Sticky as in the home page: the menu shell's transform rules out `position: fixed`. */
-const HOME_BOX: React.CSSProperties = { position: 'sticky', top: 0, height: '100vh' }
-/** Elsewhere the valley scrolls away with the opening, which stops its render loop. */
+/** For the home page and others the valley fills: it stays while they scroll. Sticky, as the menu shell's transform rules out `position: fixed`. */
+const STICKY_BOX: React.CSSProperties = { position: 'sticky', top: 0, height: '100vh' }
+/** In a header the valley scrolls away with the opening, which stops its render loop. */
 const PAGE_BOX: React.CSSProperties = { position: 'relative', height: '100vh' }
+
+/** How long a page may take to show its opening. Without one by then (a 404, say) it gets no valley. */
+const OPENING_WAIT_MS = 1500
 
 const SKIP_EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'] as const
 
@@ -68,12 +71,30 @@ const useOpeningBox = (stage: React.RefObject<HTMLElement | null>) => {
   return box
 }
 
+/** False once a page has gone without an opening for too long. */
+const useOpeningExpected = (pathname: string): boolean => {
+  const opening = useWorldStore((state) => state.opening)
+  const [givenUp, setGivenUp] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (opening) {
+      setGivenUp(null)
+      return undefined
+    }
+    const timer = window.setTimeout(() => setGivenUp(pathname), OPENING_WAIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [opening, pathname])
+
+  return opening !== null || givenUp !== pathname
+}
+
 const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation()
   const { theme } = useTheme()
   const place = getPlace(pathname)
   const stage = useRef<HTMLDivElement>(null)
   const box = useOpeningBox(stage)
+  const shown = useOpeningExpected(pathname) && place !== null
 
   const available = useJourneyAvailable()
   const failed = useWorldStore((state) => state.failed)
@@ -82,6 +103,7 @@ const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const mounted = available && !failed && idle
 
   const plan = useMemo(createFlightPlan, [])
+  const fillsScreen = !box || box.height > window.innerHeight * 0.85
   const previousPlace = useRef(place)
 
   useLayoutEffect(() => {
@@ -119,15 +141,16 @@ const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           style={{
             top: box?.top ?? 0,
             height: box?.height ?? '100vh',
-            visibility: place ? 'visible' : 'hidden',
+            visibility: shown ? 'visible' : 'hidden',
           }}
         >
-          <Scene3DBoundary fallback={null} onFail={onFail} style={place === 'farms' ? PAGE_BOX : HOME_BOX}>
+          <Scene3DBoundary fallback={null} onFail={onFail} style={fillsScreen ? STICKY_BOX : PAGE_BOX}>
             <WorldScene
               isDark={theme.isDark}
               plan={plan}
-              openingHeight={place === 'farms' && box ? box.height : null}
-              paused={place === null}
+              openingHeight={place !== 'home' && box ? box.height : null}
+              place={place}
+              paused={!shown}
               onReady={onReady}
             />
           </Scene3DBoundary>
@@ -139,7 +162,7 @@ const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 }
 
 /**
- * Prototype, behind a flag: one 3D valley above the router, whose canvas stays
+ * Behind a flag: one 3D valley above the router, whose canvas stays
  * alive while pages come and go. With the flag off this renders its children
  * and nothing else.
  */

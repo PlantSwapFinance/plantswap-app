@@ -3,7 +3,9 @@ import { useTranslation } from 'contexts/Localization'
 import { DEMO_SCENE } from 'views/Home/land/landModel'
 import HomeJourney from 'views/Home/scene/HomeJourney'
 import type { FlightPlan } from './flight'
+import type { Place } from './places'
 import { useWorldStore } from './store'
+import Valley from './valley/Valley'
 
 const NO_SECTIONS: [] = []
 
@@ -13,11 +15,12 @@ interface WorldSceneProps {
   /** Height of the part of the canvas the page shows, in pixels. `null` for all of it. */
   openingHeight: number | null
   paused: boolean
+  place: Place | null
   onReady: () => void
 }
 
 /** The valley is the home journey's world: its farm stop is where the Farms page lives. */
-const WorldScene: React.FC<WorldSceneProps> = ({ isDark, plan, openingHeight, paused, onReady }) => {
+const WorldScene: React.FC<WorldSceneProps> = ({ isDark, plan, openingHeight, paused, place, onReady }) => {
   const { t } = useTranslation()
   const home = useWorldStore((state) => state.home)
   const noHotspots = useRef(new Map<string, HTMLElement>())
@@ -35,7 +38,9 @@ const WorldScene: React.FC<WorldSceneProps> = ({ isDark, plan, openingHeight, pa
       onReady={onReady}
       world={world}
       paused={paused}
-    />
+    >
+      <Valley place={place} />
+    </HomeJourney>
   )
 }
 

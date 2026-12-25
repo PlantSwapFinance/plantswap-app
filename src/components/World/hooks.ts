@@ -1,9 +1,18 @@
 import { RefObject, useLayoutEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { isWorldFlagOn } from './flag'
+import { getPlace } from './places'
 import { HomeContent, useWorldStore } from './store'
 
-/** True once the valley is on screen, so the page lets it show through. */
-export const useWorldOn = (): boolean => useWorldStore((state) => state.available && state.ready && !state.failed)
+/** Whether this visitor gets the valley at all. Pages lay themselves out by this, so nothing moves when it appears. */
+export const useWorldAvailable = (): boolean => useWorldStore((state) => state.available)
+
+/** True once the valley is behind this page, so the page lets it show through. */
+export const useInValley = (): boolean => {
+  const { pathname } = useLocation()
+  const on = useWorldStore((state) => state.available && state.ready && !state.failed)
+  return on && getPlace(pathname) !== null
+}
 
 /** Lets the valley show through one element of the page. The element decides how much of it is seen. */
 export const useWorldOpening = (element: RefObject<HTMLElement | null>) => {

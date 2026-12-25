@@ -9,6 +9,7 @@ import { getBalanceAmount } from 'utils/formatBalance'
 import { BIG_ZERO } from 'utils/bigNumber'
 import { usePricePlantBusd } from 'state/farms/hooks'
 import Balance from 'components/Balance'
+import { originOf, useEffects3D } from 'components/Effects3D'
 import useHarvestPool from 'hooks/useHarvestPool'
 import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
 
@@ -20,6 +21,7 @@ interface GardenCardActionsProps {
 const HarvestAction: React.FC<GardenCardActionsProps> = ({ earnings, pid }) => {
   const { account } = useActiveWeb3React()
   const { toastSuccess, toastError } = useToast()
+  const { play } = useEffects3D()
   const { t } = useTranslation()
   const [pendingTx, setPendingTx] = useState(false)
   const { onReward } = useHarvestPool(pid)
@@ -39,7 +41,8 @@ const HarvestAction: React.FC<GardenCardActionsProps> = ({ earnings, pid }) => {
       </Flex>
       <Button
         disabled={rawEarningsBalance.eq(0) || pendingTx}
-        onClick={async () => {
+        onClick={async (event) => {
+          const button = event.currentTarget
           setPendingTx(true)
           try {
             await onReward()
@@ -47,6 +50,7 @@ const HarvestAction: React.FC<GardenCardActionsProps> = ({ earnings, pid }) => {
               `${t('Harvested')}!`,
               t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'PLANT' }),
             )
+            play('harvest', { origin: originOf(button), amount: rawEarningsBalance.toNumber() })
           } catch (e) {
             toastError(
               t('Error'),

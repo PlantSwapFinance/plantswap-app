@@ -3,6 +3,7 @@ import { Flex, LogoutIcon, useModal, UserMenu as UIKitUserMenu, UserMenuDivider,
 import useAuth from 'hooks/useAuth'
 import { useProfile } from 'state/profile/hooks'
 import ConnectWalletButton from 'components/ConnectWalletButton'
+import { WALLET_BUTTON_PROPS } from 'components/Effects3D'
 import { FetchStatus, useGetBnbBalance } from 'hooks/useTokenBalance'
 import { useTranslation } from 'contexts/Localization'
 import WalletModal, { WalletView, LOW_BNB_BALANCE } from './WalletModal'
@@ -23,11 +24,11 @@ const UserMenu = () => {
   const hasLowBnbBalance = fetchStatus === FetchStatus.SUCCESS && balance.lte(LOW_BNB_BALANCE)
 
   if (!account) {
-    return <ConnectWalletButton scale="sm" />
+    return <ConnectWalletButton scale="sm" {...WALLET_BUTTON_PROPS} />
   }
 
   return (
-    <UIKitUserMenu account={account} avatarSrc={avatarSrc}>
+    <UIKitUserMenu account={account} avatarSrc={avatarSrc} {...WALLET_BUTTON_PROPS}>
       <WalletUserMenuItem hasLowBnbBalance={hasLowBnbBalance} onPresentWalletModal={onPresentWalletModal} />
       <UserMenuItem as="button" onClick={onPresentTransactionModal}>
         {t('Transactions')}

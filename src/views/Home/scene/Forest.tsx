@@ -6,26 +6,46 @@ import { COIN_COUNT, getTreeAge, getTreeCoins } from './coinFlow'
 import { TreeSpot, createRandom, getForestSpots } from './forestLayout'
 import { PAINTED, createTreeGeometry } from './geometry'
 import { useJourneyState } from './journeyState'
-import { FORK } from './world'
+import { FARM_EDGE_X, FORK, TREES_LANE_END } from './world'
 
 /** The coin that plants each tree. Always the full set, so a drop in quality never fells a tree. */
 const TREE_COINS = getTreeCoins(COIN_COUNT.full)
 
 /**
- * Left of the trees lane and far behind the river. Never on the right, where
+ * Left of the trees lane and far behind the river, off the farm. Never on the right, where
  * coins on their way to a tree would cross the other two lanes.
  */
 const isFree = (x: number, z: number): boolean => {
-  const besideLane = x < FORK.x - 4.6 && z > FORK.z - 0.8
+  // The farm is still in sight when the first trees come up.
+  const besideLane = x > FARM_EDGE_X && x < FORK.x - 4.6 && z > FORK.z - 0.8
   const behindRiver = x < FORK.x - 1 && z < FORK.z - 6.4
   return besideLane || behindRiver
 }
 
-/** One spot per coin of the trees lane, in the order the coins come. */
-export const FOREST_SPOTS: TreeSpot[] = getForestSpots(
-  TREE_COINS.length,
+/** One tree in this many stands right where the lane ends, clear of the page's text. */
+const GROVE_EVERY = 17
+
+const GROVE_SPOTS = getForestSpots(
+  Math.ceil(TREE_COINS.length / GROVE_EVERY),
+  {
+    minX: TREES_LANE_END.x - 1.3,
+    maxX: TREES_LANE_END.x + 1.1,
+    minZ: TREES_LANE_END.z + 0.5,
+    maxZ: TREES_LANE_END.z + 2.6,
+    isFree: () => true,
+  },
+  0.8,
+)
+
+const WOOD_SPOTS = getForestSpots(
+  TREE_COINS.length - GROVE_SPOTS.length,
   { minX: FORK.x - 18, maxX: FORK.x, minZ: -17.5, maxZ: 3.4, isFree },
   1.15,
+)
+
+/** One spot per coin of the trees lane, in the order the coins come. */
+export const FOREST_SPOTS: TreeSpot[] = TREE_COINS.map((_, i) =>
+  i % GROVE_EVERY === 0 ? GROVE_SPOTS[i / GROVE_EVERY] : WOOD_SPOTS[i - Math.floor(i / GROVE_EVERY) - 1],
 )
 
 /** How long a tree takes to spring up, in units of flow. */

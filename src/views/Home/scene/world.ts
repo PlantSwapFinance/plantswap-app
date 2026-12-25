@@ -2,6 +2,8 @@
 
 export const FARM = { x: 16, z: 0 }
 export const BARN = { x: 18.4, z: -6.2 }
+/** The farm's buildings and hay end here, to the right. */
+export const FARM_EDGE_X = 23.4
 
 /** The fork of the river, and where each lane ends. */
 export const FORK = { x: 34, z: -6.4 }

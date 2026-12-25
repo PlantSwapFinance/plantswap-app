@@ -13,6 +13,8 @@ import {
   stepDwell,
 } from 'views/Home/scene/coinFlow'
 import { getForestSpots } from 'views/Home/scene/forestLayout'
+import { FOREST_SPOTS } from 'views/Home/scene/Forest'
+import { BARN, CHEST, FARM_EDGE_X, FIRE_PIT } from 'views/Home/scene/world'
 
 const VIEWPORT = 900
 const stack = (offset: number, heights: [number, number, number]): JourneySections => [
@@ -124,5 +126,20 @@ describe('getForestSpots', () => {
 
   it('always places every tree, closer together when there is little room', () => {
     expect(getForestSpots(200, area, 3)).toHaveLength(200)
+  })
+})
+
+describe('the planted forest', () => {
+  it('has one tree per coin of the trees lane', () => {
+    expect(FOREST_SPOTS).toHaveLength(COIN_COUNT.full * 0.45)
+    expect(new Set(FOREST_SPOTS.map(({ x, z }) => `${x}:${z}`)).size).toBe(FOREST_SPOTS.length)
+  })
+
+  it('stays off the farm buildings, the fire and the chest', () => {
+    FOREST_SPOTS.forEach(({ x, z }) => {
+      expect(x < FARM_EDGE_X && z > BARN.z - 4).toBe(false)
+      expect(Math.hypot(x - FIRE_PIT.x, z - FIRE_PIT.z)).toBeGreaterThan(1.4)
+      expect(Math.hypot(x - CHEST.x, z - CHEST.z)).toBeGreaterThan(1.4)
+    })
   })
 })

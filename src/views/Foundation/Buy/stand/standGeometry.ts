@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { STEM, createLeafParts, mergeParts, paint } from 'views/Home/scene/geometry'
+import { createLeafParts, mergeParts, paint } from 'views/Home/scene/geometry'
 import {
   BEAM_REACH,
   CHAIN_LENGTH,
@@ -11,6 +11,7 @@ import {
   PAN_RADIUS,
   PIVOT,
   SACK_HEIGHT,
+  SIGN,
   jitter,
 } from './standLayout'
 
@@ -35,7 +36,7 @@ export const createIsland = (grass: string): THREE.BufferGeometry => {
   return mergeParts(parts)
 }
 
-/** The counter, its posts, the awning and the sign with the leaf. */
+/** The counter, its posts, the awning and the rim of the sign. */
 export const createStand = (): THREE.BufferGeometry => {
   const parts: THREE.BufferGeometry[] = []
   const backZ = -0.75
@@ -89,20 +90,12 @@ export const createStand = (): THREE.BufferGeometry => {
     )
   }
 
-  // Sign: a slice of wood with the leaves of the logo.
-  const sign: [number, number, number] = [0, 4.12, front.z + 0.08]
+  // Sign: the wooden rim. Its face, with the logo, is a mesh of its own.
   parts.push(
-    paint(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), WOOD_DARK, {
-      position: sign,
+    paint(new THREE.CylinderGeometry(SIGN.radius, SIGN.radius, SIGN.depth, 40), WOOD_DARK, {
+      position: SIGN.position,
       rotation: [Math.PI / 2, 0, 0],
     }),
-    paint(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 20), '#fff4dc', {
-      position: sign,
-      rotation: [Math.PI / 2, 0, 0],
-    }),
-    paint(box(0.035, 0.36, 0.03), STEM, { position: [0, sign[1] - 0.1, sign[2] + 0.07] }),
-    ...createLeafParts(0.34, 0.2, 3, { position: [0, sign[1] - 0.04, sign[2] + 0.07], rotation: [0, 0, 0.75] }),
-    ...createLeafParts(0.34, 0.2, 3, { position: [0, sign[1] - 0.04, sign[2] + 0.07], rotation: [0, 0, -0.75] }),
   )
   return mergeParts(parts)
 }

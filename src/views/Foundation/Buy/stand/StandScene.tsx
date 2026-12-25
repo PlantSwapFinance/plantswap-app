@@ -29,6 +29,7 @@ import {
   PIVOT,
   Point,
   SACK_SCALES,
+  SIGN,
   getCoinPath,
   getCratePlace,
   getJarScale,
@@ -38,6 +39,7 @@ import {
   jitter,
 } from './standLayout'
 import { COIN_COUNT, CRATE_CAPACITY, PAN_CAPACITY, SACK_KINDS, Sack, orderCoins, shareCoins } from './standModel'
+import { createSignFace } from './signFace'
 import { StandTarget, createStandClock, getCoinPose, getCoinSeconds, getSackLift } from './standMotion'
 
 const CAMERA = { position: [0, 3.6, 13.1] as Point, fov: 28, near: 0.1, far: 40 }
@@ -174,6 +176,17 @@ const Stand: React.FC<StandProps> = ({
       ref.current = null
     }
   }, [wake, start])
+
+  const [signFace, setSignFace] = useState<THREE.CanvasTexture | null>(null)
+  useEffect(() => {
+    let mounted = true
+    const texture = createSignFace(() => mounted && start())
+    setSignFace(texture)
+    return () => {
+      mounted = false
+      texture.dispose()
+    }
+  }, [start])
 
   // What the scene shows changed: draw it, also when the render loop is resting.
   useEffect(() => start(), [start, target, crates, isDark, reducedMotion, jars])
@@ -315,6 +328,12 @@ const Stand: React.FC<StandProps> = ({
       <mesh geometry={standGeometry} castShadow={castShadow} receiveShadow={castShadow}>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
+      {signFace && (
+        <mesh position={[SIGN.position[0], SIGN.position[1], SIGN.position[2] + SIGN.depth / 2 + 0.005]}>
+          <circleGeometry args={[SIGN.radius - 0.06, 40]} />
+          <meshLambertMaterial map={signFace} />
+        </mesh>
+      )}
       <mesh geometry={footGeometry} castShadow={castShadow}>
         <meshStandardMaterial vertexColors roughness={0.45} metalness={0.15} />
       </mesh>

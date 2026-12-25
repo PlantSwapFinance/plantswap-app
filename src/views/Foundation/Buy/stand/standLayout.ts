@@ -10,6 +10,8 @@ export const COUNTER_Y = 1.2
 export const COUNTER_WIDTH = 5.3
 /** The front edge of the counter. */
 export const COUNTER_FRONT = 0.85
+/** The round sign on the front of the awning. */
+export const SIGN = { position: [0, 4.12, COUNTER_FRONT + 0.38] as Point, radius: 0.52, depth: 0.08 }
 
 /** The beam turns around this point. */
 export const PIVOT: Point = [0, 3.08, 0.05]

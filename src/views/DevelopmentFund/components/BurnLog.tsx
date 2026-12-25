@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { formatUnits } from 'ethers'
 import { LinkExternal, Skeleton, Text } from '@plantswap/uikit'
 import { BurnDissolve } from 'components/Effects3D'
 import InternalLink from 'components/Links'
 import { BURN_ISOLATED_WALLET, BURN_WALLET } from 'config/constants/fundWallets'
 import { useTranslation } from 'contexts/Localization'
+import useBurnEvents from 'hooks/useBurnEvents'
 import { getBscScanLink } from 'utils'
 import truncateWalletAddress from 'utils/truncateWalletAddress'
-import { BurnEventRow, readBurnEvents } from 'utils/calls/burnEvents'
 import SortableHeader, { Sort } from './SortableHeader'
 import FundTable from './FundTable'
 import { formatTransactionDate, shortTransaction } from './transactionDisplay'
@@ -27,24 +27,8 @@ const getBurnWalletLabel = (address?: string) => {
 /** Every PLANT burn recorded in the database, newest first by default. */
 const BurnLog: React.FC = () => {
   const { t } = useTranslation()
-  const [events, setEvents] = useState<BurnEventRow[] | null>(null)
-  const [failed, setFailed] = useState(false)
+  const { events, failed } = useBurnEvents()
   const [sort, setSort] = useState<Sort<SortKey>>({ key: 'date', direction: 'desc' })
-
-  useEffect(() => {
-    let active = true
-    readBurnEvents()
-      .then((rows) => {
-        if (active) setEvents(rows)
-      })
-      .catch((error) => {
-        console.error(error)
-        if (active) setFailed(true)
-      })
-    return () => {
-      active = false
-    }
-  }, [])
 
   if (failed) return <Text color="failure">{t('The burn log could not be loaded.')}</Text>
   if (!events) return <Skeleton height="120px" />

@@ -1,13 +1,20 @@
-import React from 'react'
+import { useMemo } from 'react'
 import { Helmet } from 'react-helmet-async'
 import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
 import Page from 'components/Layout/Page'
 import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, Button, EndPage } from '@plantswap/uikit'
+import donations from 'config/constants/donations'
 import { useTranslation } from 'contexts/Localization'
+import use3DCapability from 'hooks/use3DCapability'
+import useBurnEvents from 'hooks/useBurnEvents'
+import usePrefersReducedMotion from 'hooks/usePrefersReducedMotion'
+import formatPartialDate from 'utils/formatPartialDate'
 import { SITE_URL } from 'config/constants/meta'
 import { ROADMAP_INTRO, ROADMAP_LAST_MODIFIED, ROADMAP_NEXT, ROADMAP_SHIPPED } from 'config/constants/roadmap'
+import TreeRings from './TreeRings'
+import { getTreePlans, getTreeRecords } from './roadmapTree'
 
 const MilestoneList = styled.ul`
   list-style: none;
@@ -32,8 +39,61 @@ const MilestoneList = styled.ul`
   }
 `
 
+const RoadmapTree = () => {
+  const { t } = useTranslation()
+  const { events, failed } = useBurnEvents()
+  const records = useMemo(
+    () => getTreeRecords({ milestones: ROADMAP_SHIPPED, donations, burns: events }, t),
+    [events, t],
+  )
+  const plans = useMemo(() => getTreePlans(ROADMAP_NEXT, t), [t])
+
+  let missingNote: string | undefined
+  if (failed) missingNote = t('The burn log could not be loaded, so burns are missing from this tree.')
+  else if (!events) missingNote = t('Loading the burn log. Burns are still missing from this tree.')
+
+  return (
+    <TreeRings records={records} plans={plans} currentYear={new Date().getUTCFullYear()} missingNote={missingNote} />
+  )
+}
+
+const RoadmapLists = () => {
+  const { t } = useTranslation()
+
+  return (
+    <>
+      <Heading as="h2" size="lg" mb="16px">
+        {t('Shipped')}
+      </Heading>
+      <MilestoneList>
+        {ROADMAP_SHIPPED.map(({ date, text }) => (
+          <li key={text}>
+            <Text>
+              {t(text)} ({formatPartialDate(date)})
+            </Text>
+          </li>
+        ))}
+      </MilestoneList>
+
+      <Heading as="h2" size="lg" mb="16px">
+        {t('Up next')}
+      </Heading>
+      <MilestoneList>
+        {ROADMAP_NEXT.map((item) => (
+          <li key={item}>
+            <Text>{t(item)}</Text>
+          </li>
+        ))}
+      </MilestoneList>
+    </>
+  )
+}
+
 const Roadmap = () => {
   const { t } = useTranslation()
+  const capability = use3DCapability()
+  const reducedMotion = usePrefersReducedMotion()
+  const showTree = capability !== 'off' && !reducedMotion
 
   return (
     <>
@@ -59,28 +119,9 @@ const Roadmap = () => {
           </Flex>
         </Flex>
       </PageHeader>
+      {showTree && <RoadmapTree />}
       <Page>
-        <Heading as="h2" size="lg" mb="16px">
-          {t('Shipped')}
-        </Heading>
-        <MilestoneList>
-          {ROADMAP_SHIPPED.map((item) => (
-            <li key={item}>
-              <Text>{t(item)}</Text>
-            </li>
-          ))}
-        </MilestoneList>
-
-        <Heading as="h2" size="lg" mb="16px">
-          {t('Up next')}
-        </Heading>
-        <MilestoneList>
-          {ROADMAP_NEXT.map((item) => (
-            <li key={item}>
-              <Text>{t(item)}</Text>
-            </li>
-          ))}
-        </MilestoneList>
+        {!showTree && <RoadmapLists />}
 
         <Flex flexWrap="wrap" style={{ gap: '8px' }} mb="40px">
           <Button as={RouterLink} to="/foundation">

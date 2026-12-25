@@ -55,6 +55,7 @@ import { CONTENT_GROUPS, CONTENT_ROUTES, getContentRoute } from '../src/config/c
 import { getContentSchemas } from '../src/config/content/schema'
 import type { ContentImage, ContentRoute, PageContent } from '../src/config/content/types'
 import { ROADMAP_INTRO, ROADMAP_NEXT, ROADMAP_SHIPPED } from '../src/config/constants/roadmap'
+import formatPartialDate from '../src/utils/formatPartialDate'
 import {
   DOCUMENTATION_INTRO,
   DOCUMENTATION_SECTIONS,
@@ -273,7 +274,11 @@ const renderBody = (routePath: string, title: string, description: string) => {
   if (routePath === '/roadmap') {
     body =
       paragraph(ROADMAP_INTRO) +
-      section('shipped', 'Shipped', list(ROADMAP_SHIPPED.map(escapeHtml))) +
+      section(
+        'shipped',
+        'Shipped',
+        list(ROADMAP_SHIPPED.map(({ date, text }) => escapeHtml(`${text} (${formatPartialDate(date, 'en-US')})`))),
+      ) +
       section('next', 'Up next', list(ROADMAP_NEXT.map(escapeHtml)))
   }
   if (routePath === '/documentation') {

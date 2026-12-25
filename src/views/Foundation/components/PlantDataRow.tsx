@@ -71,7 +71,7 @@ const PlantDataRow = () => {
         )}
       </StyledColumn>
       <StyledColumn>
-        <Text color="textSubtle">{t('total Foundation proposed')}</Text>
+        <Text color="textSubtle">{t('Total Foundation proposed')}</Text>
         {totalProposals ? (
           <Balance decimals={0} lineHeight="1.1" fontSize="24px" bold value={totalProposals} />
         ) : (

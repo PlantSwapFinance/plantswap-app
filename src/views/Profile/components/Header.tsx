@@ -3,7 +3,6 @@ import { Button, Flex, Heading, useModal, GiftIcon } from '@plantswap/uikit'
 import { useProfile } from 'state/profile/hooks'
 import { useTranslation } from 'contexts/Localization'
 import ClaimNftAndPlantModal, { useCanClaim } from './ClaimGiftModal'
-import HeaderWrapper from './HeaderWrapper'
 import EditProfileModal from './EditProfileModal'
 
 const ProfileHeader = () => {
@@ -14,28 +13,22 @@ const ProfileHeader = () => {
   const { hasProfile } = useProfile()
 
   return (
-    <HeaderWrapper>
-      <Flex
-        flexDirection={['column', null, 'row']}
-        alignItems={['start', null, 'center']}
-        justifyContent="space-between"
-      >
-        <div>
-          <Heading as="h1" scale="xxl" mb="8px" color="secondary">
-            {t('Your Profile')}
-          </Heading>
-          <Heading as="h2" scale="lg" mb="16px">
-            {t('Check your stats and collect achievements')}
-          </Heading>
-          {hasProfile && <Button onClick={onEditProfileModal}>{t('Edit Profile')}</Button>}
-        </div>
-        {canClaim && (
-          <Button variant="tertiary" onClick={onPresentClaimGiftModal} startIcon={<GiftIcon />}>
-            {t('You’ve got a points reward to claim!')}
-          </Button>
-        )}
-      </Flex>
-    </HeaderWrapper>
+    <Flex flexDirection={['column', null, 'row']} alignItems={['start', null, 'center']} justifyContent="space-between">
+      <div>
+        <Heading as="h1" scale="xxl" mb="8px" color="secondary">
+          {t('Your Profile')}
+        </Heading>
+        <Heading as="h2" scale="lg" mb="16px">
+          {t('Check your stats and collect achievements')}
+        </Heading>
+        {hasProfile && <Button onClick={onEditProfileModal}>{t('Edit Profile')}</Button>}
+      </div>
+      {canClaim && (
+        <Button variant="tertiary" onClick={onPresentClaimGiftModal} startIcon={<GiftIcon />}>
+          {t('You’ve got a points reward to claim!')}
+        </Button>
+      )}
+    </Flex>
   )
 }
 

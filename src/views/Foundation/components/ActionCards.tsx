@@ -33,7 +33,7 @@ const ActionCards: React.FC = () => {
     },
     {
       title: t('Donate'),
-      body: t('Send tokens to community-approved ecological foundations. Every donation is published on-chain.'),
+      body: t('Send BNB or a token to the Development Fund, which pays for tree planting, PLANT burns and expenses.'),
       cta: t('Donate'),
       to: '/foundation/donate',
     },

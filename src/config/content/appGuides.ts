@@ -13,6 +13,8 @@ import {
   snapshot,
 } from './facts'
 import contracts from '../constants/contracts'
+import { FUND_SPLIT_ANSWER } from '../constants/fundContent'
+import { DEVELOPMENT_FUND_WALLET } from '../constants/fundWallets'
 import type { PageContent } from './types'
 
 /** Text shown under an app page, so the page explains itself to people and to crawlers that run no JavaScript. */
@@ -194,7 +196,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
       {
         id: 'foundation-funding',
         heading: 'Where the money comes from',
-        body: '- Deposit fees from [gardens](/gardens) and [vertical gardens](/verticalgardens)\n- A share of the PLANT created for farming rewards\n- The [fixed price sale](/foundation/buy) of PLANT collected by the Foundation\n\nThe split, the wallets and every donation transaction are on the [Development Fund page](/developmentfund).',
+        body: '- Deposit fees from [gardens](/gardens) and [vertical gardens](/verticalgardens)\n- A share of the PLANT created for farming rewards\n- The [fixed price sale](/foundation/buy) of PLANT collected by the Foundation\n- [Direct donations](/foundation/donate) of BNB or tokens\n\nThe split, the wallets and every donation transaction are on the [Development Fund page](/developmentfund).',
       },
       {
         id: 'foundation-voice',
@@ -202,7 +204,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
         body: 'Suggest an ecological non-profit from this page, or vote on [governance proposals](/vote) with the PLANT in your wallet. For a partnership, [contact the team](/contact-us).',
       },
     ],
-    related: ['/developmentfund', '/foundation/buy', '/tree'],
+    related: ['/developmentfund', '/foundation/donate', '/foundation/buy', '/tree'],
   },
   {
     path: '/foundation/buy',
@@ -233,6 +235,32 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
       },
     ],
     related: ['/plant-token', '/documentation/how-to-swap-tokens', '/developmentfund'],
+  },
+  {
+    path: '/foundation/donate',
+    heading: 'About donating to the Development Fund',
+    intro:
+      'This page sends BNB or a BEP-20 token from your wallet straight to the PlantSwap Development Fund wallet on BNB Smart Chain. It is a plain transfer: nothing is swapped, and you receive nothing in return.',
+    sections: [
+      {
+        id: 'donation-recipient',
+        heading: 'Who receives your donation',
+        body: `The recipient is the Development Fund wallet, [${DEVELOPMENT_FUND_WALLET}](${bscScan(DEVELOPMENT_FUND_WALLET)}), not a non-profit. ${FUND_SPLIT_ANSWER} BNB is the exception: it stays in the wallet to pay the gas of its transfers.`,
+      },
+      {
+        id: 'donation-steps',
+        heading: 'How to donate',
+        body: '1. Connect a wallet on [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).\n2. Choose BNB or a token, and the amount.\n3. Check the amount and the recipient address, then confirm in your wallet.\n\nYou need a little BNB to pay the gas.',
+      },
+    ],
+    faq: [
+      {
+        question: 'Can I get a donation back?',
+        answer:
+          'No. A transfer on BNB Smart Chain is final. Check the token, the amount and the address before you confirm.',
+      },
+    ],
+    related: ['/developmentfund', '/foundation', '/foundation/buy'],
   },
   {
     path: '/vote',

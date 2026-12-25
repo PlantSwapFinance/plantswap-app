@@ -1,349 +1,102 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import styled from 'styled-components'
-import { CurrencyAmount } from '@pancakeswap/sdk'
-import { Button, Text, Box, useModal } from '@plantswap/uikit'
-import { useIsTransactionUnsupported } from 'hooks/Trades'
-import UnsupportedCurrencyFooter from 'components/UnsupportedCurrencyFooter'
-import ProgressSteps from 'components/ProgressSteps'
+import { useCallback, useState } from 'react'
+import type { Currency } from '@pancakeswap/sdk'
+import { Box, Button, useModal } from '@plantswap/uikit'
+import { AppBody, AppHeader } from 'components/App'
+import ConnectWalletButton from 'components/ConnectWalletButton'
+import CurrencyInputPanel from 'components/CurrencyInputPanel'
 import { useTranslation } from 'contexts/Localization'
-import useConfirmPriceImpactWithoutFee from 'hooks/useConfirmPriceImpactWithoutFee'
-import { SwapExecutionState, useExecuteSwap } from 'hooks/useExecuteSwap'
-import { GreyCard } from '../../../components/Card'
-import Column, { AutoColumn } from '../../../components/Layout/Column'
-import ConfirmSwapModal from './components/ConfirmSwapModal'
-import CurrencyInputPanel from '../../../components/CurrencyInputPanel'
-import { AutoRow, RowBetween } from '../../../components/Layout/Row'
-import AdvancedSwapDetailsDropdown from './components/AdvancedSwapDetailsDropdown'
-import { SwapCallbackError, Wrapper } from './components/styleds'
-import TradePrice from './components/TradePrice'
-import { AppHeader, AppBody } from '../../../components/App'
-import ConnectWalletButton from '../../../components/ConnectWalletButton'
-import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
-import { ApprovalState, useApproveCallbackFromTrade } from '../../../hooks/useApproveCallback'
-import { useSwapCallback } from '../../../hooks/useSwapCallback'
-import useWrapCallback, { WrapType } from '../../../hooks/useWrapCallback'
-import { Field } from '../../../state/swap/actions'
+import { useCurrency } from 'hooks/Tokens'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
+import { tryParseAmount } from 'state/swap/hooks'
+import { useCurrencyBalance } from 'state/wallet/hooks'
+import { getPlantAddress } from 'utils/addressHelpers'
+import { maxAmountSpend } from 'utils/maxAmountSpend'
 import Donation from '../../Donation'
-import {
-  useDerivedSwapInfo,
-  useSwapActionHandlers,
-  useSwapState,
-} from '../../../state/swap/hooks'
-import { useExpertModeManager, useUserSlippageTolerance, useUserSingleHopOnly } from '../../../state/user/hooks'
-import { maxAmountSpend } from '../../../utils/maxAmountSpend'
-import { computeTradePriceBreakdown, warningSeverity } from '../../../utils/prices'
-import CircleLoader from '../../../components/Loader/CircleLoader'
-
-const Label = styled(Text)`
-  font-size: 12px;
-  font-weight: bold;
-  color: ${({ theme }) => theme.colors.secondary};
-`
+import ConfirmDonationModal from './ConfirmDonationModal'
+import DonationRecipient from './DonationRecipient'
+import useDonate from './useDonate'
 
 export default function FoundationDonate() {
-
   const { t } = useTranslation()
-
   const { account } = useActiveWeb3React()
 
-  // for expert mode
-  const [isExpertMode] = useExpertModeManager()
+  const plant = useCurrency(getPlantAddress())
+  const [selectedCurrency, setSelectedCurrency] = useState<Currency>()
+  const currency = selectedCurrency ?? plant ?? undefined
 
-  // get custom setting values for user
-  const [allowedSlippage] = useUserSlippageTolerance()
+  const [typedValue, setTypedValue] = useState('')
+  const amount = tryParseAmount(typedValue, currency)
+  const balance = useCurrencyBalance(account, currency)
+  const maxAmount = maxAmountSpend(balance)
 
-  // swap state
-  const { independentField, typedValue, recipient } = useSwapState()
-  const { v2Trade, currencyBalances, parsedAmount, currencies, inputError: swapInputError } = useDerivedSwapInfo()
-
-  const {
-    wrapType,
-    execute: onWrap,
-    inputError: wrapInputError,
-  } = useWrapCallback(currencies[Field.INPUT], currencies[Field.OUTPUT], typedValue)
-  const showWrap: boolean = wrapType !== WrapType.NOT_APPLICABLE
-  const trade = showWrap ? undefined : v2Trade
-
-  const parsedAmounts = showWrap
-    ? {
-        [Field.INPUT]: parsedAmount,
-        [Field.OUTPUT]: parsedAmount,
-      }
-    : {
-        [Field.INPUT]: independentField === Field.INPUT ? parsedAmount : trade?.inputAmount,
-        [Field.OUTPUT]: independentField === Field.OUTPUT ? parsedAmount : trade?.outputAmount,
-      }
-
-  const { onCurrencySelection, onUserInput } = useSwapActionHandlers()
-  const isValid = !swapInputError
-  const dependentField: Field = independentField === Field.INPUT ? Field.OUTPUT : Field.INPUT
-
-  const handleTypeInput = useCallback(
-    (value: string) => {
-      onUserInput(Field.INPUT, value)
-    },
-    [onUserInput],
-  )
-
-  // modal and loading
-  const [{ tradeToConfirm, swapErrorMessage, attemptingTxn, txHash }, setSwapState] = useState<SwapExecutionState>({
-    tradeToConfirm: undefined,
-    attemptingTxn: false,
-    swapErrorMessage: undefined,
-    txHash: undefined,
-  })
-
-  const formattedAmounts = {
-    [independentField]: typedValue,
-    [dependentField]: showWrap
-      ? parsedAmounts[independentField]?.toExact() ?? ''
-      : parsedAmounts[dependentField]?.toSignificant(6) ?? '',
-  }
-
-  const route = trade?.route
-  const userHasSpecifiedInputOutput = Boolean(
-    currencies[Field.INPUT] && currencies[Field.OUTPUT] && parsedAmounts[independentField]?.greaterThan(0n),
-  )
-  const noRoute = !route
-
-  // check whether the user has approved the router on the input token
-  const [approval, approveCallback] = useApproveCallbackFromTrade(trade, allowedSlippage)
-
-  // check if user has gone through approval process, used to show two step buttons, reset on token change
-  const [approvalSubmitted, setApprovalSubmitted] = useState<boolean>(false)
-
-  // mark when a user has submitted an approval, reset onTokenSelection for input field
-  useEffect(() => {
-    if (approval === ApprovalState.PENDING) {
-      setApprovalSubmitted(true)
-    }
-  }, [approval, approvalSubmitted])
-
-  const maxAmountInput: CurrencyAmount | undefined = maxAmountSpend(currencyBalances[Field.INPUT])
-  const atMaxAmountInput = Boolean(maxAmountInput && parsedAmounts[Field.INPUT]?.equalTo(maxAmountInput))
-
-  // the callback to execute the swap
-  const { callback: swapCallback, error: swapCallbackError } = useSwapCallback(trade, allowedSlippage, recipient)
-
-  const { priceImpactWithoutFee } = computeTradePriceBreakdown(trade)
-
-  const [singleHopOnly] = useUserSingleHopOnly()
-  const [priceImpactModal, confirmPriceImpactWithoutFee] = useConfirmPriceImpactWithoutFee()
-
-  const handleSwap = useExecuteSwap({
-    swapCallback,
-    tradeToConfirm,
-    priceImpactWithoutFee,
-    confirmPriceImpactWithoutFee,
-    setSwapState,
-  })
-
-  // errors
-  const [showInverted, setShowInverted] = useState<boolean>(false)
-
-  // warnings on slippage
-  const priceImpactSeverity = warningSeverity(priceImpactWithoutFee)
-
-  // show approve flow when: no error on inputs, not approved or pending, or approved in current session
-  // never show if price impact is above threshold in non expert mode
-  const showApproveFlow =
-    !swapInputError &&
-    (approval === ApprovalState.NOT_APPROVED ||
-      approval === ApprovalState.PENDING ||
-      (approvalSubmitted && approval === ApprovalState.APPROVED)) &&
-    !(priceImpactSeverity > 3 && !isExpertMode)
-
-  const handleConfirmDismiss = useCallback(() => {
-    setSwapState({ tradeToConfirm, attemptingTxn, swapErrorMessage, txHash })
-    // if there was a tx hash, we want to clear the input
-    if (txHash) {
-      onUserInput(Field.INPUT, '')
-    }
-  }, [attemptingTxn, onUserInput, swapErrorMessage, tradeToConfirm, txHash])
-
-  const handleAcceptChanges = useCallback(() => {
-    setSwapState({ tradeToConfirm: trade, swapErrorMessage, txHash, attemptingTxn })
-  }, [attemptingTxn, swapErrorMessage, trade, txHash])
-
-  const handleInputSelect = useCallback(
-    (inputCurrency) => {
-      setApprovalSubmitted(false) // reset 2 step UI for approvals
-      onCurrencySelection(Field.INPUT, inputCurrency)
-    },
-    [onCurrencySelection],
-  )
-
-  const handleMaxInput = useCallback(() => {
-    if (maxAmountInput) {
-      onUserInput(Field.INPUT, maxAmountInput.toExact())
-    }
-  }, [maxAmountInput, onUserInput])
-
-  const swapIsUnsupported = useIsTransactionUnsupported(currencies?.INPUT, currencies?.OUTPUT)
+  const clearAmount = useCallback(() => setTypedValue(''), [])
+  const { donate, reset, attemptingTxn, txHash, errorMessage } = useDonate(amount, clearAmount)
 
   const [onPresentConfirmModal] = useModal(
-    <ConfirmSwapModal
-      trade={trade}
-      originalTrade={tradeToConfirm}
-      onAcceptChanges={handleAcceptChanges}
+    <ConfirmDonationModal
+      amount={amount}
       attemptingTxn={attemptingTxn}
       txHash={txHash}
-      recipient={recipient}
-      allowedSlippage={allowedSlippage}
-      onConfirm={handleSwap}
-      swapErrorMessage={swapErrorMessage}
-      customOnDismiss={handleConfirmDismiss}
+      errorMessage={errorMessage}
+      onConfirm={donate}
     />,
     true,
     true,
-    'confirmSwapModal',
+    'confirmDonationModal',
   )
+
+  const handleDonate = () => {
+    reset()
+    onPresentConfirmModal()
+  }
+
+  const getInputError = () => {
+    if (!currency) return t('Select a token')
+    if (!amount) return t('Enter an amount')
+    // The balance is unknown until it loads: do not let a transfer through before that.
+    if (!balance || amount.greaterThan(balance)) {
+      return t('Insufficient %symbol% balance', { symbol: currency.symbol ?? '' })
+    }
+    return undefined
+  }
+  const inputError = getInputError()
 
   return (
     <Donation>
       <AppBody>
-        <AppHeader title={t('Donate to the Plantswap Development Foundation')} subtitle={t('Select the token and the amount you want to donate')} />
-        <Wrapper id="swap-page">
-          <AutoColumn gap="md">
-            <CurrencyInputPanel
-              label={independentField === Field.OUTPUT && !showWrap && trade ? t('Amount (estimated)') : t('Amount')}
-              value={formattedAmounts[Field.INPUT]}
-              showMaxButton={!atMaxAmountInput}
-              currency={currencies[Field.INPUT]}
-              onUserInput={handleTypeInput}
-              onMax={handleMaxInput}
-              onCurrencySelect={handleInputSelect}
-              otherCurrency={currencies[Field.OUTPUT]}
-              id="swap-currency-input"
-            />
-
-            {showWrap ? null : (
-              <AutoColumn gap="8px" style={{ padding: '0 16px' }}>
-                {Boolean(trade) && (
-                  <RowBetween align="center">
-                    <Label>{t('Price')}</Label>
-                    <TradePrice
-                      price={trade?.executionPrice}
-                      showInverted={showInverted}
-                      setShowInverted={setShowInverted}
-                    />
-                  </RowBetween>
-                )}
-              </AutoColumn>
-            )}
-          </AutoColumn>
-          <Box mt="1rem">
-            {swapIsUnsupported ? (
-              <Button width="100%" disabled mb="4px">
-                {t('Unsupported Asset')}
-              </Button>
-            ) : !account ? (
-              <ConnectWalletButton width="100%" />
-            ) : showWrap ? (
-              <Button width="100%" disabled={Boolean(wrapInputError)} onClick={onWrap}>
-                {wrapInputError ??
-                  (wrapType === WrapType.WRAP ? 'Wrap' : wrapType === WrapType.UNWRAP ? 'Unwrap' : null)}
-              </Button>
-            ) : noRoute && userHasSpecifiedInputOutput ? (
-              <GreyCard style={{ textAlign: 'center' }}>
-                <Text color="textSubtle" mb="4px">
-                  {t('Insufficient liquidity for this donation.')}
-                </Text>
-                {singleHopOnly && (
-                  <Text color="textSubtle" mb="4px">
-                    {t('Try enabling multi-hop trades.')}
-                  </Text>
-                )}
-              </GreyCard>
-            ) : showApproveFlow ? (
-              <RowBetween>
-                <Button
-                  variant={approval === ApprovalState.APPROVED ? 'success' : 'primary'}
-                  onClick={approveCallback}
-                  disabled={approval !== ApprovalState.NOT_APPROVED || approvalSubmitted}
-                  width="48%"
-                >
-                  {approval === ApprovalState.PENDING ? (
-                    <AutoRow gap="6px" justify="center">
-                      {t('Enabling')} <CircleLoader stroke="white" />
-                    </AutoRow>
-                  ) : approvalSubmitted && approval === ApprovalState.APPROVED ? (
-                    t('Enabled')
-                  ) : (
-                    t('Enable %asset%', { asset: currencies[Field.INPUT]?.symbol ?? '' })
-                  )}
-                </Button>
-                <Button
-                  variant={isValid && priceImpactSeverity > 2 ? 'danger' : 'primary'}
-                  onClick={() => {
-                    if (isExpertMode) {
-                      handleSwap()
-                    } else {
-                      setSwapState({
-                        tradeToConfirm: trade,
-                        attemptingTxn: false,
-                        swapErrorMessage: undefined,
-                        txHash: undefined,
-                      })
-                      onPresentConfirmModal()
-                    }
-                  }}
-                  width="48%"
-                  id="swap-button"
-                  disabled={
-                    !isValid || approval !== ApprovalState.APPROVED || (priceImpactSeverity > 3 && !isExpertMode)
-                  }
-                >
-                  {priceImpactSeverity > 3 && !isExpertMode
-                    ? t('Price Impact High')
-                    : priceImpactSeverity > 2
-                    ? t('Swap Anyway')
-                    : t('Swap')}
-                </Button>
-              </RowBetween>
-            ) : (
-              <Button
-                variant={isValid && priceImpactSeverity > 2 && !swapCallbackError ? 'danger' : 'primary'}
-                onClick={() => {
-                  if (isExpertMode) {
-                    handleSwap()
-                  } else {
-                    setSwapState({
-                      tradeToConfirm: trade,
-                      attemptingTxn: false,
-                      swapErrorMessage: undefined,
-                      txHash: undefined,
-                    })
-                    onPresentConfirmModal()
-                  }
-                }}
-                id="swap-button"
-                width="100%"
-                disabled={!isValid || (priceImpactSeverity > 3 && !isExpertMode) || !!swapCallbackError}
-              >
-                {swapInputError ||
-                  (priceImpactSeverity > 3 && !isExpertMode
-                    ? `Price Impact Too High`
-                    : priceImpactSeverity > 2
-                    ? t('Swap Anyway')
-                    : t('Swap'))}
-              </Button>
-            )}
-            {showApproveFlow && (
-              <Column style={{ marginTop: '1rem' }}>
-                <ProgressSteps steps={[approval === ApprovalState.APPROVED]} />
-              </Column>
-            )}
-            {isExpertMode && swapErrorMessage ? <SwapCallbackError error={swapErrorMessage} /> : null}
+        <AppHeader
+          headingAs="h1"
+          title={t('Donate to the Development Fund')}
+          subtitle={t('Send BNB or a token from your wallet to the PlantSwap Development Fund')}
+        />
+        <Box p="16px" id="donate-page">
+          <CurrencyInputPanel
+            label={t('Amount')}
+            value={typedValue}
+            showMaxButton={Boolean(maxAmount?.greaterThan(0) && !amount?.equalTo(maxAmount))}
+            currency={currency}
+            onUserInput={setTypedValue}
+            onMax={() => maxAmount && setTypedValue(maxAmount.toExact())}
+            onCurrencySelect={setSelectedCurrency}
+            id="donate-currency-input"
+          />
+          <Box my="24px" px="8px">
+            <DonationRecipient isNative={Boolean(currency?.isNative)} />
           </Box>
-        </Wrapper>
+          {account ? (
+            <Button
+              width="100%"
+              onClick={handleDonate}
+              disabled={Boolean(inputError) || attemptingTxn}
+              id="donate-button"
+            >
+              {inputError ?? t('Donate')}
+            </Button>
+          ) : (
+            <ConnectWalletButton width="100%" />
+          )}
+        </Box>
       </AppBody>
-      {!swapIsUnsupported ? (
-        <AdvancedSwapDetailsDropdown trade={trade} />
-      ) : (
-        <UnsupportedCurrencyFooter currencies={[currencies.INPUT, currencies.OUTPUT]} />
-      )}
-      {priceImpactModal}
     </Donation>
   )
 }

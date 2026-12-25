@@ -1366,5 +1366,16 @@
   "%share% of the %symbol%": "%share% of the %symbol%",
   "Price impact, whole route": "Price impact, whole route",
   "Price impact": "Price impact",
-  "A wider pond is a bigger pool. The coin is your trade.": "A wider pond is a bigger pool. The coin is your trade."
+  "A wider pond is a bigger pool. The coin is your trade.": "A wider pond is a bigger pool. The coin is your trade.",
+  "Planet of donations": "Planet of donations",
+  "%amount% to %recipient%, %date%": "%amount% to %recipient%, %date%",
+  "Drag to spin. Select a green patch to see its donation.": "Drag to spin. Select a green patch to see its donation.",
+  "Donation %number% of %total%": "Donation %number% of %total%",
+  "View the transaction on %chain%": "View the transaction on %chain%",
+  "%count% donations, %total% in total": "%count% donations, %total% in total",
+  "The rest of the land is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.": "The rest of the land is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.",
+  "Propose a non-profit": "Propose a non-profit",
+  "Each green facet of ground is %facet% donated (rounded, at least one per donation). The trees are decoration, not a count of trees planted.": "Each green facet of ground is %facet% donated (rounded, at least one per donation). The trees are decoration, not a count of trees planted.",
+  "All the land in green would be %land%. This is not a map: patches are placed in order of date, not where a project is.": "All the land in green would be %land%. This is not a map: patches are placed in order of date, not where a project is.",
+  "Total Foundation proposed": "Total Foundation proposed"
 }

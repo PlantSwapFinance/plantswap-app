@@ -15,6 +15,7 @@ import FarmStop from './stops/FarmStop'
 import FundSplitStop, { LaneLabels } from './stops/FundSplitStop'
 import SeedStop from './stops/SeedStop'
 import { FARM, FORK } from './world'
+import { ModelsContext } from './models'
 import useScrollProgress, { SectionRefs } from './useScrollProgress'
 
 const DebugPanel = styled.pre`
@@ -86,6 +87,8 @@ export interface HomeJourneyProps {
   /** Set when the scene is the valley above the router: a flight plan then leads the camera. */
   world?: JourneyWorld
   paused?: boolean
+  /** `false` until something shows the barn or the coins, so they are not downloaded for nothing. */
+  models?: boolean
   /** The other places of the valley. */
   children?: React.ReactNode
 }
@@ -104,6 +107,7 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({
   onReady,
   world,
   paused,
+  models = true,
   children,
 }) => {
   const scrollProgress = useScrollProgress(sections)
@@ -131,12 +135,14 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({
           <Visit x={0} from={0} to={STOPS.farmEnd + 0.04}>
             <SeedStop palette={palette} land={land} hotspots={hotspots} />
           </Visit>
-          <Visit x={FARM.x} from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
-            <FarmStop palette={palette} />
-          </Visit>
-          <Visit x={FORK.x} from={STOPS.farmEnd - 0.05} to={1}>
-            <FundSplitStop palette={palette} labels={labels} />
-          </Visit>
+          <ModelsContext.Provider value={models}>
+            <Visit x={FARM.x} from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
+              <FarmStop palette={palette} />
+            </Visit>
+            <Visit x={FORK.x} from={STOPS.farmEnd - 0.05} to={1}>
+              <FundSplitStop palette={palette} labels={labels} />
+            </Visit>
+          </ModelsContext.Provider>
           {children && <WorldGround color={palette.ground} />}
           {children}
           <ReadySignal onReady={onReady} />

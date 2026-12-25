@@ -14,7 +14,7 @@ export type JourneyStatus = 'off' | 'pending' | 'on' | 'failed'
 /** Decides whether the home page gets its 3D journey, and when to load it. */
 const useJourney = () => {
   const available = useJourneyAvailable()
-  // In the one world prototype the canvas lives above the router, and this page only shows it.
+  // In the valley the canvas lives above the router, and this page only shows it.
   const inWorld = isWorldFlagOn()
   const worldReady = useWorldStore((state) => state.ready)
   const worldFailed = useWorldStore((state) => state.failed)

@@ -1,0 +1,149 @@
+import React, { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import styled from 'styled-components'
+import { Scene3DBoundary } from 'components/Scene3D'
+import useIdleAfterLoad from 'hooks/useIdleAfterLoad'
+import useTheme from 'hooks/useTheme'
+import useJourneyAvailable from 'views/Home/scene/useJourneyAvailable'
+import { isWorldFlagOn } from './flag'
+import { createFlightPlan } from './flight'
+import { getPlace } from './places'
+import { useWorldStore } from './store'
+
+// three.js and the valley load once the first page with a place in it is idle.
+const WorldScene = lazy(() => import('./WorldScene'))
+
+const Stage = styled.div`
+  position: relative;
+  /* Keeps the canvas, at z-index -1, behind the page and in front of the body. */
+  isolation: isolate;
+`
+
+/** Cuts the canvas to the page's opening. "clip" and not "hidden", which would break the sticky canvas. */
+const Track = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+
+  * {
+    pointer-events: none !important;
+  }
+`
+
+/** Sticky as in the home page: the menu shell's transform rules out `position: fixed`. */
+const HOME_BOX: React.CSSProperties = { position: 'sticky', top: 0, height: '100vh' }
+/** Elsewhere the valley scrolls away with the opening, which stops its render loop. */
+const PAGE_BOX: React.CSSProperties = { position: 'relative', height: '100vh' }
+
+const SKIP_EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'] as const
+
+/** Follows the opening's place in the stage. Without an opening, the first screen. */
+const useOpeningBox = (stage: React.RefObject<HTMLElement | null>) => {
+  const opening = useWorldStore((state) => state.opening)
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const frame = stage.current
+    if (!opening || !frame) {
+      setBox(null)
+      return undefined
+    }
+    const measure = () => {
+      const rect = opening.getBoundingClientRect()
+      const top = Math.round(rect.top - frame.getBoundingClientRect().top)
+      const height = Math.round(rect.height)
+      setBox((current) => (current?.top === top && current.height === height ? current : { top, height }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(opening)
+    // A banner above the opening moves it without resizing it.
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [opening, stage])
+
+  return box
+}
+
+const ActiveStage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation()
+  const { theme } = useTheme()
+  const place = getPlace(pathname)
+  const stage = useRef<HTMLDivElement>(null)
+  const box = useOpeningBox(stage)
+
+  const available = useJourneyAvailable()
+  const failed = useWorldStore((state) => state.failed)
+  const [visited, setVisited] = useState(place !== null)
+  const idle = useIdleAfterLoad(available && visited)
+  const mounted = available && !failed && idle
+
+  const plan = useMemo(createFlightPlan, [])
+  const previousPlace = useRef(place)
+
+  useLayoutEffect(() => {
+    useWorldStore.setState({ available })
+    // The canvas is unmounted while unavailable, so it has to report again next time.
+    if (!available) useWorldStore.setState({ ready: false })
+    return () => useWorldStore.setState({ available: false, ready: false })
+  }, [available])
+
+  // A layout effect, so no frame is drawn for the new page from the old place.
+  useLayoutEffect(() => {
+    if (place) {
+      setVisited(true)
+      const cameFrom = previousPlace.current
+      plan.goTo(place, cameFrom !== null && cameFrom !== place)
+    }
+    previousPlace.current = place
+  }, [place, plan])
+
+  // The flight never takes input: it only gives way to it.
+  useEffect(() => {
+    const options = { capture: true, passive: true }
+    SKIP_EVENTS.forEach((type) => window.addEventListener(type, plan.skip, options))
+    return () => SKIP_EVENTS.forEach((type) => window.removeEventListener(type, plan.skip, options))
+  }, [plan])
+
+  const onReady = useCallback(() => useWorldStore.setState({ ready: true }), [])
+  const onFail = useCallback(() => useWorldStore.setState({ failed: true }), [])
+
+  return (
+    <Stage ref={stage}>
+      {mounted && (
+        <Track
+          aria-hidden="true"
+          style={{
+            top: box?.top ?? 0,
+            height: box?.height ?? '100vh',
+            visibility: place ? 'visible' : 'hidden',
+          }}
+        >
+          <Scene3DBoundary fallback={null} onFail={onFail} style={place === 'farms' ? PAGE_BOX : HOME_BOX}>
+            <WorldScene
+              isDark={theme.isDark}
+              plan={plan}
+              openingHeight={place === 'farms' && box ? box.height : null}
+              paused={place === null}
+              onReady={onReady}
+            />
+          </Scene3DBoundary>
+        </Track>
+      )}
+      {children}
+    </Stage>
+  )
+}
+
+/**
+ * Prototype, behind a flag: one 3D valley above the router, whose canvas stays
+ * alive while pages come and go. With the flag off this renders its children
+ * and nothing else.
+ */
+const WorldStage: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+  isWorldFlagOn() ? <ActiveStage>{children}</ActiveStage> : <>{children}</>
+
+export default WorldStage

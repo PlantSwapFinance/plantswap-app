@@ -6,7 +6,7 @@ import Scene3D from 'components/Scene3D/Scene3D'
 import type { Hotspots } from '../land/hotspots'
 import type { LandScene } from '../land/landModel'
 import Backdrop from './Backdrop'
-import JourneyCamera from './JourneyCamera'
+import JourneyCamera, { JourneyWorld } from './JourneyCamera'
 import JourneyDebug from './JourneyDebug'
 import { STOPS } from './journeyMap'
 import { JourneyStateContext, createJourneyState, useJourneyState } from './journeyState'
@@ -63,6 +63,9 @@ export interface HomeJourneyProps {
   land: LandScene
   hotspots: Hotspots
   onReady: () => void
+  /** Set when the scene is the valley above the router: a flight plan then leads the camera. */
+  world?: JourneyWorld
+  paused?: boolean
 }
 
 /**
@@ -70,7 +73,16 @@ export interface HomeJourneyProps {
  * the Development Fund plants. Decorative: the page's own text says it all.
  * Loaded lazily, inside a <Scene3DBoundary>.
  */
-const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, land, hotspots, onReady }) => {
+const HomeJourney: React.FC<HomeJourneyProps> = ({
+  sections,
+  isDark,
+  labels,
+  land,
+  hotspots,
+  onReady,
+  world,
+  paused,
+}) => {
   const scrollProgress = useScrollProgress(sections)
   const journey = useMemo(createJourneyState, [])
   const palette = getPalette(isDark)
@@ -89,9 +101,9 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({ sections, isDark, labels, lan
 
   return (
     <>
-      <Scene3D decorative camera={INITIAL_CAMERA}>
+      <Scene3D decorative paused={paused} camera={INITIAL_CAMERA}>
         <JourneyStateContext.Provider value={journey}>
-          <JourneyCamera scrollProgress={scrollProgress} />
+          <JourneyCamera scrollProgress={scrollProgress} world={world} />
           <Backdrop palette={palette} />
           <Visit from={0} to={STOPS.farmEnd + 0.04}>
             <SeedStop palette={palette} land={land} hotspots={hotspots} />

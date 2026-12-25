@@ -17,6 +17,7 @@ import { getFarmApr } from 'utils/apr'
 import { orderBy } from 'lodash'
 import isArchivedPid from 'utils/farmHelpers'
 import { latinise } from 'utils/latinise'
+import { useWorldOn, useWorldOpening } from 'components/World'
 import PageHeader from 'components/PageHeader'
 import LowBnbBalanceNotice from 'components/LowBnbBalanceNotice'
 import SearchInput from 'components/SearchInput'
@@ -142,6 +143,10 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
   const [sortOption, setSortOption] = useState('hot')
   const chosenFarmsLength = useRef(0)
   const { tokenMode } = farmsProps
+
+  const headerRef = useRef<HTMLDivElement>(null)
+  useWorldOpening(headerRef)
+  const worldOn = useWorldOn()
 
   const isArchived = pathname.includes('archived')
   const isInactive = pathname.includes('history')
@@ -449,25 +454,36 @@ const Farms: React.FC<FarmsProps> = (farmsProps) => {
 
   return (
     <>
-      <PageHeader>
-        <Flex justifyContent="space-between" flexDirection={['column', null, null, 'row']}>
-          <Flex flex="1" flexDirection="column" mr={['8px', 0]}>
-            <Heading as="h1" scale="xxl" color="secondary" mb="24px">
-              {t('Farms')}
-            </Heading>
-            <Heading scale="lg" color="text">
-              {t("Stake PLANT LP's token to earn new tokens.")}
-              <br />
-              {t('You can unstake at any time.')}
-              <br />
-              {t('Rewards are calculated per block.')}
-            </Heading>
+      <div ref={headerRef}>
+        <PageHeader background={worldOn ? 'transparent' : undefined}>
+          <Flex justifyContent="space-between" flexDirection={['column', null, null, 'row']}>
+            <Flex flex="1" flexDirection="column" mr={['8px', 0]}>
+              <Heading as="h1" scale="xxl" color="secondary" mb="24px">
+                {t('Farms')}
+              </Heading>
+
+              <Heading scale="lg" color="text">
+                {t("Stake PLANT LP's token to earn new tokens.")}
+                <br />
+                {t('You can unstake at any time.')}
+                <br />
+                {t('Rewards are calculated per block.')}
+              </Heading>
+            </Flex>
+            <Flex
+              flex="1"
+              height="fit-content"
+              justifyContent="center"
+              alignItems="center"
+              mt={['24px', null, '0']}
+              // The fields themselves are there instead. The space stays, so nothing moves.
+              style={worldOn ? { visibility: 'hidden' } : undefined}
+            >
+              <img src="/images/farms.svg" alt="Farms" width={600} height={315} loading="lazy" decoding="async" />
+            </Flex>
           </Flex>
-          <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
-            <img src="/images/farms.svg" alt="Farms" width={600} height={315} loading="lazy" decoding="async" />
-          </Flex>
-        </Flex>
-      </PageHeader>
+        </PageHeader>
+      </div>
       <Page>
         <ControlContainer>
           <ViewControls>

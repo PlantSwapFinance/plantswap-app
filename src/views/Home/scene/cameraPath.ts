@@ -67,9 +67,30 @@ export const applyLandView = (
   target.lerp(PLOT_VIEW.target, landView.plot * hold).lerp(SEED_VIEW.target, landView.seed * hold)
 }
 
-export const BASE_FOV = 34
+/** The fields as the header of the Farms page shows them: a wide and low strip, with the page's text on the left. */
+const FARMS_VIEW: HeroView = {
+  position: new THREE.Vector3(14.4, 4.4, 21),
+  target: new THREE.Vector3(17.2, 2.9, -2.4),
+}
+
 /** The shape of window the control points were tuned for. Narrower ones see the same width, and more height. */
 const BASE_ASPECT = 1.6
+
+/** In narrow windows the text takes more lines: looking up this much more keeps the crops under it. */
+const NARROW_LIFT = 3
+
+/** Blends the page's framing in, from 0 to 1. */
+export const applyFarmsView = (share: number, aspect: number, position: THREE.Vector3, target: THREE.Vector3) => {
+  const lift = Math.max(0, BASE_ASPECT / aspect - 1) * NARROW_LIFT
+  position.lerp(FARMS_VIEW.position, share)
+  target.lerp(FARMS_VIEW.target, share)
+  target.setY(target.y + lift * share)
+}
+
+/** Pixels the view moves up by, to put its middle in the middle of the part of the canvas that shows. */
+export const getFarmsRise = (height: number, openingHeight: number): number => Math.max(0, (height - openingHeight) / 2)
+
+export const BASE_FOV = 34
 
 export const getFov = (aspect: number): number => {
   const half = Math.tan(THREE.MathUtils.degToRad(BASE_FOV / 2)) * Math.max(1, BASE_ASPECT / aspect)

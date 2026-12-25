@@ -4,11 +4,12 @@ import { Direction, Patch } from './patches'
 import { FACET_DIVISIONS } from './scale'
 
 /** How far the middle of a patch rises above the bare ground. The planet has a radius of 1. */
-const PATCH_LIFT = 0.045
-const RELIEF = 0.016
+const PATCH_LIFT = 0.035
+const RELIEF = 0.011
 
-const BARE_COLORS = ['#b98a5e', '#c79a6b', '#d6ae80', '#e2c096'].map((color) => new THREE.Color(color))
-const GREEN_COLORS = ['#399349', '#40a552', '#47b85b', '#5cc66a'].map((color) => new THREE.Color(color))
+/** Dry ground, from the dips to the hills. */
+const BARE_COLORS = ['#b07f58', '#c99b6d', '#dcb585', '#eccfa3'].map((color) => new THREE.Color(color))
+const GREEN_COLORS = ['#4da84f', '#58b557', '#66c160'].map((color) => new THREE.Color(color))
 const HIGHLIGHT = new THREE.Color('#a8f06a')
 
 /** The facets of the planet as a flat list of corners, three per facet. */
@@ -94,9 +95,11 @@ export const createPlanetSurface = (geometry: THREE.BufferGeometry, patches: Pat
   }
   for (let facet = 0; facet < patchOfFacet.length; facet++) {
     const height = (heights[facet * 3] + heights[facet * 3 + 1] + heights[facet * 3 + 2]) / 3
-    // Lighter on the hills, with some variation from facet to facet.
-    const tone = THREE.MathUtils.clamp(0.5 + (height - 1) / (RELIEF * 3) + (random() - 0.5) * 0.35, 0, 0.999)
-    bareColors.push(BARE_COLORS[Math.floor(tone * BARE_COLORS.length)])
+    // Lighter on the hills, with a little variation so the facets stay visible.
+    const tone = THREE.MathUtils.clamp(0.5 + (height - 1) / (RELIEF * 2.4) + (random() - 0.5) * 0.16, 0, 0.999)
+    const step = tone * (BARE_COLORS.length - 1)
+    const lower = Math.floor(step)
+    bareColors.push(new THREE.Color().lerpColors(BARE_COLORS[lower], BARE_COLORS[lower + 1], step - lower))
     greenColors.push(GREEN_COLORS[Math.floor(random() * GREEN_COLORS.length)])
     for (let i = 0; i < 3; i++) bareColors[facet].toArray(colors, (facet * 3 + i) * 3)
   }
@@ -121,7 +124,7 @@ export const createPlanetSurface = (geometry: THREE.BufferGeometry, patches: Pat
       patch.facets.forEach((facet) => {
         mixed
           .copy(greenColors[facet])
-          .lerp(HIGHLIGHT, looks[i].highlight * 0.45)
+          .lerp(HIGHLIGHT, looks[i].highlight * 0.35)
           .lerp(bareColors[facet], 1 - growthOfFacet[facet])
         for (let vertex = facet * 3; vertex < facet * 3 + 3; vertex++) {
           mixed.toArray(colors, vertex * 3)
@@ -141,58 +144,4 @@ export const createPlanetSurface = (geometry: THREE.BufferGeometry, patches: Pat
   }
 
   return { geometry, patchOfFacet, update }
-}
-
-/**
- * Three blades of grass from one root, growing along +y. Every blade has two
- * sides that both take the light like the ground below, so no blade turns dark.
- */
-export const createTuftGeometry = (): THREE.BufferGeometry => {
-  const positions: number[] = []
-  for (let blade = 0; blade < 3; blade++) {
-    const angle = (blade / 3) * Math.PI * 2
-    const [x, z] = [Math.cos(angle), Math.sin(angle)]
-    const left = [-z * 0.22, 0, x * 0.22]
-    const right = [z * 0.22, 0, -x * 0.22]
-    const tip = [x * 0.55, 1, z * 0.55]
-    positions.push(...left, ...right, ...tip, ...right, ...left, ...tip)
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  const up = positions.map((_, i) => (i % 3 === 1 ? 1 : 0))
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3))
-  return geometry
-}
-
-export interface Tuft {
-  patch: number
-  /** Place of its facet in the patch, for when it grows. */
-  order: number
-  matrix: THREE.Matrix4
-}
-
-const UP = new THREE.Vector3(0, 1, 0)
-
-/** Grass on every green facet of a fully grown surface. Decoration: a blade stands for nothing. */
-export const getTufts = (surface: PlanetSurface, patches: Patch[], perFacet: number): Tuft[] => {
-  const random = createRandom(23)
-  const { position } = surface.geometry.attributes
-  const corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
-  return patches.flatMap((patch, i) =>
-    patch.facets.flatMap((facet, order) => {
-      corners.forEach((corner, c) => corner.fromBufferAttribute(position, facet * 3 + c))
-      return Array.from({ length: perFacet }, () => {
-        const weights = [0.15 + random(), 0.15 + random(), 0.15 + random()]
-        const sum = weights[0] + weights[1] + weights[2]
-        const root = new THREE.Vector3()
-        corners.forEach((corner, c) => root.addScaledVector(corner, weights[c] / sum))
-        const rotation = new THREE.Quaternion()
-          .setFromUnitVectors(UP, root.clone().normalize())
-          .multiply(new THREE.Quaternion().setFromAxisAngle(UP, random() * Math.PI * 2))
-        const size = 0.045 + random() * 0.03
-        const matrix = new THREE.Matrix4().compose(root, rotation, new THREE.Vector3(size * 0.6, size, size * 0.6))
-        return { patch: i, order, matrix }
-      })
-    }),
-  )
 }

@@ -7,6 +7,7 @@ import {
   getFacetCenters,
   getFacetGrowth,
 } from 'views/Foundation/planet/planetGeometry'
+import { getPlants } from 'views/Foundation/planet/plants'
 import { MAX_PITCH, getTurnTo } from 'views/Foundation/planet/rotation'
 import { FACET_COUNT, getFacetCount, getPlanetScale } from 'views/Foundation/planet/scale'
 
@@ -130,6 +131,32 @@ describe('planet surface', () => {
     expect(getFacetGrowth(0, 10, 0)).toBe(0)
     expect(getFacetGrowth(0, 10, 0.5)).toBeGreaterThan(getFacetGrowth(9, 10, 0.5))
     expect(getFacetGrowth(9, 10, 1)).toBe(1)
+  })
+})
+
+describe('trees', () => {
+  const { facetCounts } = getPlanetData(donations)
+  const patches = getPatches(facetCounts, centers)
+  const surface = createPlanetSurface(createFacets(), patches)
+  const plants = getPlants(surface, patches)
+
+  it('only stand on the green ground of their own patch', () => {
+    plants.forEach(({ matrix, patch }) => {
+      const [x, y, z] = matrix.elements.slice(12, 15)
+      const closeness = centers.map((center) => center[0] * x + center[1] * y + center[2] * z)
+      expect(surface.patchOfFacet[closeness.indexOf(Math.max(...closeness))]).toBe(patch)
+    })
+  })
+
+  it('leave no donation without one', () => {
+    expect(new Set(plants.map(({ patch }) => patch)).size).toBe(donations.length)
+  })
+
+  it('cannot be read as a count: their number per facet varies', () => {
+    const perFacet = patches.flatMap((patch, i) =>
+      patch.facets.map((_, order) => plants.filter((plant) => plant.patch === i && plant.order === order).length),
+    )
+    expect(new Set(perFacet).size).toBeGreaterThan(2)
   })
 })
 

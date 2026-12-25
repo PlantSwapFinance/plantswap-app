@@ -1375,6 +1375,6 @@
   "%count% donations, %total% in total": "%count% donations, %total% in total",
   "The rest is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.": "The rest is still bare. It turns green when the Development Fund donates again: add to the fund, or propose a non-profit.",
   "Propose a non-profit": "Propose a non-profit",
-  "Each green facet is %facet% donated (rounded, at least one per donation), not a number of trees.": "Each green facet is %facet% donated (rounded, at least one per donation), not a number of trees.",
+  "Each green facet of ground is %facet% donated (rounded, at least one per donation). The trees are decoration, not a count of trees planted.": "Each green facet of ground is %facet% donated (rounded, at least one per donation). The trees are decoration, not a count of trees planted.",
   "A fully green planet would be %planet%. Patches are placed in order of date, not where a project is.": "A fully green planet would be %planet%. Patches are placed in order of date, not where a project is."
 }

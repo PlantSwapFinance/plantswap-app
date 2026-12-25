@@ -308,9 +308,12 @@ const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavail
         <Box mt="12px" pt="12px" style={{ borderTop: '1px solid rgba(128, 128, 128, 0.3)' }}>
           <Text fontSize="12px" color="textSubtle">
             <Swatch $color="#47b85b" aria-hidden="true" />
-            {t('Each green facet is %facet% donated (rounded, at least one per donation), not a number of trees.', {
-              facet: formatUsd(scale.facetUsd),
-            })}
+            {t(
+              'Each green facet of ground is %facet% donated (rounded, at least one per donation). The trees are decoration, not a count of trees planted.',
+              {
+                facet: formatUsd(scale.facetUsd),
+              },
+            )}
           </Text>
           <Text fontSize="12px" color="textSubtle">
             <Swatch $color="#c79a6b" aria-hidden="true" />

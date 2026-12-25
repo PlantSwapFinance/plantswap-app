@@ -1,23 +1,16 @@
 import * as THREE from 'three'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ThreeEvent, useFrame, useThree } from '@react-three/fiber'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { useScene3D } from 'components/Scene3D'
 import { FRONT, getPatches } from './patches'
-import {
-  PatchLook,
-  createFacets,
-  createPlanetSurface,
-  createTuftGeometry,
-  getFacetCenters,
-  getFacetGrowth,
-  getTufts,
-} from './planetGeometry'
+import { PatchLook, createFacets, createPlanetSurface, getFacetCenters, getFacetGrowth } from './planetGeometry'
+import { createClouds, createPlantGeometries, createRocks, getPlants } from './plants'
 import { Turn, clampPitch, getTurnTo } from './rotation'
 
 const CAMERA_FOV = 30
-/** Leaves room around the planet for the amounts. */
-const CAMERA_DISTANCE = 4.5
+/** Leaves room around the planet for the trees, the clouds and the amounts. */
+const CAMERA_DISTANCE = 4.7
 /** Radius of the planet on screen, as a part of the canvas height. */
 const SCREEN_RADIUS = 1 / (2 * CAMERA_DISTANCE * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2)))
 
@@ -55,42 +48,68 @@ interface PlanetProps extends PlanetSceneProps {
 
 const FRONT_TURN = getTurnTo(FRONT, { yaw: 0, pitch: 0 })
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
+const HIGHLIGHT = new THREE.Color('#d4ff4d')
+/** Clouds float above the ground, so they turn a little less than the planet does. */
+const CLOUD_DRIFT = 0.85
+/** Lit from within a little, so their shaded side is not grey. */
+const CLOUD_MATERIAL: [THREE.MeshLambertMaterialParameters] = [
+  { vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.25 },
+]
+
+/** Overshoots a little and settles at 1, so trees pop up. */
+const spring = (x: number): number => (x >= 1 ? 1 : 1 - Math.exp(-5 * x) * Math.cos(x * 8) * (1 - x))
 
 const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels, turnTo, onActiveChange }) => {
   const { quality, reducedMotion } = useScene3D()
   const gl = useThree((state) => state.gl)
   const invalidate = useThree((state) => state.invalidate)
   const group = useRef<THREE.Group>(null)
-  const grass = useRef<THREE.InstancedMesh>(null)
+  const clouds = useRef<THREE.Mesh>(null)
+  const plantMeshes = useRef<(THREE.InstancedMesh | null)[]>([])
   const current = useRef<Turn>({ ...FRONT_TURN })
   const target = useRef<Turn>({ ...FRONT_TURN })
   const introTime = useRef(0)
+  const sun = useRef<THREE.DirectionalLight>(null)
+  const castShadow = quality === 'full'
   const [hovered, setHovered] = useState<number | null>(null)
 
-  const { patches, surface, tufts, tuftGeometry, looks } = useMemo(() => {
+  const { patches, surface, plantKinds, rocks, cloudGeometry, looks } = useMemo(() => {
     const geometry = createFacets()
     const placed = getPatches(facetCounts, getFacetCenters(geometry))
     const planet = createPlanetSurface(geometry, placed)
-    // Grass stands on the grown patches, so measure those first.
+    // Trees stand on the grown patches, so measure those first.
     planet.update(placed.map(() => ({ growth: 1, highlight: 0 })))
-    const grassTufts = getTufts(planet, placed, quality === 'full' ? 4 : 2)
+    const plants = getPlants(planet, placed)
     const startLooks = placed.map((): PatchLook => ({ growth: 0, highlight: 0 }))
     planet.update(startLooks)
     return {
       patches: placed,
       surface: planet,
-      tufts: grassTufts,
-      tuftGeometry: createTuftGeometry(),
+      plantKinds: createPlantGeometries().map((plantGeometry, kind) => ({
+        geometry: plantGeometry,
+        plants: plants.filter((plant) => plant.kind === kind),
+      })),
+      rocks: createRocks(planet),
+      cloudGeometry: createClouds(),
       looks: startLooks,
     }
-  }, [facetCounts, quality])
+  }, [facetCounts])
   useEffect(
     () => () => {
       surface.geometry.dispose()
-      tuftGeometry.dispose()
+      rocks.dispose()
+      cloudGeometry.dispose()
+      plantKinds.forEach((kind) => kind.geometry.dispose())
     },
-    [surface, tuftGeometry],
+    [surface, rocks, cloudGeometry, plantKinds],
   )
+
+  useLayoutEffect(() => {
+    if (!sun.current) return
+    // Keeps the round ground from shading itself in stripes, and the shade under the trees green.
+    sun.current.shadow.normalBias = 0.02
+    sun.current.shadow.intensity = 0.65
+  }, [])
 
   const wake = useCallback(() => {
     onActiveChange(true)
@@ -160,11 +179,6 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
     }
   }, [gl, reducedMotion, wake])
 
-  // Clicks go through the grass to the patch it stands on.
-  useEffect(() => {
-    if (grass.current) grass.current.raycast = () => {}
-  }, [tufts])
-
   useEffect(() => {
     gl.domElement.style.cursor = hovered === null ? 'grab' : 'pointer'
   }, [gl, hovered])
@@ -172,10 +186,11 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
   const drawn = useRef<{ surface: unknown; key: string }>({ surface: null, key: '' })
   const matrix = useMemo(() => new THREE.Matrix4(), [])
   const scale = useMemo(() => new THREE.Matrix4(), [])
+  const tint = useMemo(() => new THREE.Color(), [])
   const anchor = useMemo(() => new THREE.Vector3(), [])
 
   useFrame(({ camera, size }, frameSeconds) => {
-    if (!group.current || !grass.current) return
+    if (!group.current || !clouds.current) return
     const delta = Math.min(frameSeconds, MAX_FRAME_SECONDS)
     introTime.current = reducedMotion ? INTRO_SECONDS : Math.min(introTime.current + delta, INTRO_SECONDS)
     const intro = introTime.current / INTRO_SECONDS
@@ -190,6 +205,7 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
     }
     group.current.rotation.set(now.pitch, now.yaw - INTRO_TURN * (1 - intro) ** 3, 0)
     group.current.updateMatrixWorld()
+    clouds.current.rotation.set(now.pitch * CLOUD_DRIFT, group.current.rotation.y * CLOUD_DRIFT, 0)
 
     let moving =
       intro < 1 || Math.abs(now.yaw - target.current.yaw) > 1e-3 || Math.abs(now.pitch - target.current.pitch) > 1e-3
@@ -208,13 +224,22 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
     if (drawn.current.surface !== surface || drawn.current.key !== key) {
       drawn.current = { surface, key }
       surface.update(looks)
-      tufts.forEach((tuft, i) => {
-        const grown = getFacetGrowth(tuft.order, patches[tuft.patch].facets.length, looks[tuft.patch].growth)
-        matrix.copy(grown > 0 ? tuft.matrix : HIDDEN)
-        if (grown > 0) matrix.multiply(scale.makeScale(grown, grown, grown))
-        grass.current?.setMatrixAt(i, matrix)
+      plantKinds.forEach(({ plants }, kind) => {
+        const mesh = plantMeshes.current[kind]
+        if (!mesh) return
+        plants.forEach((plant, i) => {
+          const look = looks[plant.patch]
+          const grown = getFacetGrowth(plant.order, patches[plant.patch].facets.length, look.growth)
+          matrix.copy(grown > 0 ? plant.matrix : HIDDEN)
+          if (grown > 0) matrix.multiply(scale.makeScale(spring(grown), spring(grown), spring(grown)))
+          mesh.setMatrixAt(i, matrix)
+          mesh.setColorAt(i, tint.copy(plant.tint).lerp(HIGHLIGHT, look.highlight * 0.3))
+        })
+        mesh.instanceMatrix.needsUpdate = true
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+        // Clicks are tested against it, and the trees have just moved.
+        mesh.computeBoundingSphere()
       })
-      grass.current.instanceMatrix.needsUpdate = true
     }
 
     patches.forEach((patch, i) => {
@@ -233,35 +258,66 @@ const Planet: React.FC<PlanetProps> = ({ facetCounts, selected, onSelect, labels
     if (!moving) onActiveChange(false)
   })
 
-  const patchAt = ({ faceIndex }: ThreeEvent<PointerEvent | MouseEvent>): number | null => {
-    const patch = surface.patchOfFacet[faceIndex ?? -1] ?? -1
-    return patch < 0 ? null : patch
+  /** Only the closest thing under the pointer counts: the ground, or a tree that stands for its patch. */
+  const getHandlers = (patchAt: (event: ThreeEvent<PointerEvent | MouseEvent>) => number) => {
+    const read = (event: ThreeEvent<PointerEvent | MouseEvent>): number | null => {
+      event.stopPropagation()
+      const patch = patchAt(event)
+      return patch < 0 ? null : patch
+    }
+    return {
+      onClick: (event: ThreeEvent<MouseEvent>) => {
+        const patch = read(event)
+        if (event.delta <= CLICK_TOLERANCE_PX) onSelect(patch)
+      },
+      onPointerMove: (event: ThreeEvent<PointerEvent>) => setHovered(read(event)),
+      onPointerOut: () => setHovered(null),
+    }
   }
 
   return (
     <>
-      <hemisphereLight args={['#fff8e8', '#8a7a6a', 1.9]} />
-      <directionalLight position={[-3, 4, 5]} intensity={2.2} />
+      <hemisphereLight args={['#fffaf0', '#a08672', 1.9]} />
+      <directionalLight
+        ref={sun}
+        position={[-3, 4, 5]}
+        intensity={2.4}
+        castShadow={castShadow}
+        shadow-mapSize={[1024, 1024]}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-1.35, 1.35, 1.35, -1.35, 4, 9]} />
+      </directionalLight>
       <group ref={group}>
         <mesh
           geometry={surface.geometry}
-          onClick={(event) => {
-            if (event.delta <= CLICK_TOLERANCE_PX) onSelect(patchAt(event))
-          }}
-          onPointerMove={(event) => setHovered(patchAt(event))}
-          onPointerOut={() => setHovered(null)}
+          castShadow={castShadow}
+          receiveShadow={castShadow}
+          {...getHandlers(({ faceIndex }) => surface.patchOfFacet[faceIndex ?? -1] ?? -1)}
         >
           <meshLambertMaterial vertexColors flatShading />
         </mesh>
-        <instancedMesh
-          key={tufts.length}
-          ref={grass}
-          args={[tuftGeometry, undefined, tufts.length]}
-          frustumCulled={false}
-        >
-          <meshLambertMaterial color="#74d67c" />
-        </instancedMesh>
+        <mesh geometry={rocks} castShadow={castShadow} receiveShadow={castShadow}>
+          <meshLambertMaterial vertexColors flatShading />
+        </mesh>
+        {plantKinds.map(({ geometry, plants }, kind) => (
+          <instancedMesh
+            key={`${geometry.uuid} ${plants.length}`}
+            ref={(mesh) => {
+              plantMeshes.current[kind] = mesh
+            }}
+            args={[geometry, undefined, plants.length]}
+            frustumCulled={false}
+            castShadow={castShadow}
+            receiveShadow={castShadow}
+            {...getHandlers(({ instanceId }) => plants[instanceId ?? -1]?.patch ?? -1)}
+          >
+            <meshLambertMaterial vertexColors flatShading />
+          </instancedMesh>
+        ))}
       </group>
+      <mesh ref={clouds} geometry={cloudGeometry} castShadow={castShadow}>
+        <meshLambertMaterial args={CLOUD_MATERIAL} />
+      </mesh>
     </>
   )
 }
@@ -276,6 +332,7 @@ const PlanetScene: React.FC<PlanetSceneProps> = (props) => {
   return (
     <Scene3D
       decorative
+      shadows
       paused={!active}
       camera={{ position: [0, 0, CAMERA_DISTANCE], fov: CAMERA_FOV, near: 0.1, far: 20 }}
     >

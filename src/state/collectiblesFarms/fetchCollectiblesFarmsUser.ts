@@ -98,22 +98,29 @@ export const fetchUserBalances = async (account, nftAddress = getPlantswapGarden
   return { ...stakedBalances }
 }
 
-export const fetchUserToken = async (account, cfId, collectiblesFarmingPoolContract, collectiblesUse) => {
-  
-  const nftDataFetchPromises = []
-  for (let i = 1; i <= collectiblesUse[cfId]; i++) {
-    nftDataFetchPromises.push({
-      address: getAddress(collectiblesFarmingPoolContract),
+/**
+ * Token ids the account has staked in a farm and can harvest. The farm only keeps
+ * a history of deposits, which repeats a re-staked token and keeps withdrawn ones.
+ */
+export const fetchUserStakedTokenIds = async (account: string, farmAddress: string): Promise<string[]> => {
+  const [[depositCount]] = await multicall(collectiblesFarmABI, [
+    { address: farmAddress, name: 'collectiblesUse', params: [account] },
+  ])
+  const deposits = await multicall(
+    collectiblesFarmABI,
+    Array.from({ length: Number(depositCount) }, (_, index) => ({
+      address: farmAddress,
       name: 'collectiblesUseByUser',
-      params: [account, i],
-    })
-  }
-  const tokenIdBn = await multicall(collectiblesFarmABI, nftDataFetchPromises)
-  const tokenIds = nftDataFetchPromises.map((c) => (
-    new BigNumber(tokenIdBn[c.params[1] - 1][0].toString()).toJSON()
-  ))
-  
-  return { ...tokenIds }
+      params: [account, index + 1],
+    })),
+  )
+  const tokenIds: string[] = Array.from(new Set(deposits.map(([tokenId]) => tokenId.toString())))
+  const stakes = await multicall(
+    collectiblesFarmABI,
+    tokenIds.map((tokenId) => ({ address: farmAddress, name: 'userCollectiblesByTokenIds', params: [account, tokenId] })),
+  )
+
+  return tokenIds.filter((_, index) => stakes[index].stakedBlock > 0n && !stakes[index].isEscrowed)
 }
 
 export const fetchUserRewardsHarvested = async (account) => {

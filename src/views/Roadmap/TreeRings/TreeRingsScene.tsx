@@ -38,6 +38,8 @@ const WARMUP_FRAMES = 3
 const FOV = 40
 /** Year signs stand in a column this far to the right of the ring in view. */
 const YEAR_SIGN_X = 0.95
+/** In pixels, with a little room. */
+const SIGN_HEIGHT = 18
 /** Marks further than this from the front do not take clicks: they would sit on top of each other. */
 const REACH_OF_CLICKS = 2.4
 
@@ -177,11 +179,12 @@ const Signs: React.FC<{
 }> = ({ rings, marks, signs, getCover, state, trunk }) => {
   useFrame(({ camera, size }) => {
     const cover = getCover()
+    const toPageY = () => (0.5 - point.y * 0.5) * size.height
     /** Moves the element over `point`, and tells whether the visitor can see that place. */
     const put = (element: HTMLElement) => {
       point.project(camera)
       const x = (point.x * 0.5 + 0.5) * size.width
-      const y = (0.5 - point.y * 0.5) * size.height
+      const y = toPageY()
       const { style } = element
       style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
       return point.z < 1 && x > cover + 12 && x < size.width - 12 && y > 12 && y < size.height - 12
@@ -197,6 +200,7 @@ const Signs: React.FC<{
       element.style.visibility = put(element) && isNear ? 'visible' : 'hidden'
     })
 
+    let lastY = -Infinity
     rings.forEach(({ year, innerRadius, outerRadius }, ring) => {
       const element = signs.current.get(getRingStop(year))
       if (!element) return
@@ -204,7 +208,10 @@ const Signs: React.FC<{
       const towards = Math.asin(Math.min(YEAR_SIGN_X / radius, Math.SQRT1_2))
       const { x, z } = getPoint(radius, state.view.angle + towards)
       point.set(x, 0.02, z).applyAxisAngle(UP, -state.view.angle)
-      element.style.visibility = put(element) ? 'visible' : 'hidden'
+      // From afar thin rings are closer than their signs are tall: leave out the ones that would cover another.
+      const isShown = put(element) && toPageY() - lastY > SIGN_HEIGHT
+      if (isShown) lastY = toPageY()
+      element.style.visibility = isShown ? 'visible' : 'hidden'
       element.style.opacity = String(0.6 + 0.4 * getCloseness(state.view.ring, ring))
     })
   })

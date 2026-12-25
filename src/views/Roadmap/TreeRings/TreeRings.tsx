@@ -1,4 +1,4 @@
-import React, { lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { Heading, LinkExternal, Text } from '@plantswap/uikit'
 import { Scene3DBoundary } from 'components/Scene3D'
@@ -52,6 +52,9 @@ const Fade = styled.div<{ $shown: boolean }>`
   visibility: ${({ $shown }) => ($shown ? 'visible' : 'hidden')};
   transition: opacity 0.6s;
 `
+
+/** What a visitor does to leave the place where a link took them. */
+const MOVING_ON = ['wheel', 'touchmove', 'keydown', 'pointerdown']
 
 const sceneBoxStyle: React.CSSProperties = { position: 'absolute', inset: 0 }
 
@@ -280,12 +283,18 @@ const TreeRings: React.FC<TreeRingsProps> = ({ records, plans, currentYear, miss
   const signs = useRef(new Map<string, HTMLElement>())
 
   // Records that arrive late push the years down, away from a visitor who followed a link to one of
-  // them. Bring that year back, unless they have scrolled in the meantime.
-  const landedAt = useRef<number | null>(null)
+  // them. Bring that year back, unless they have moved on. Input tells, and not the scroll position:
+  // the browser changes that too, to make up for what was added.
+  const movedOn = useRef(false)
+  useEffect(() => {
+    const onInput = () => {
+      movedOn.current = true
+    }
+    MOVING_ON.forEach((type) => window.addEventListener(type, onInput, { once: true, passive: true }))
+    return () => MOVING_ON.forEach((type) => window.removeEventListener(type, onInput))
+  }, [])
   useLayoutEffect(() => {
-    if (landedAt.current !== null && Math.abs(window.scrollY - landedAt.current) > 1) return
-    stopElements.current.get(window.location.hash.slice(1))?.scrollIntoView()
-    landedAt.current = window.scrollY
+    if (!movedOn.current) stopElements.current.get(window.location.hash.slice(1))?.scrollIntoView()
   }, [stops])
 
   const onReady = useCallback(() => setReady(true), [])

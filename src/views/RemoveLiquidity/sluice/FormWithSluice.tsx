@@ -56,7 +56,7 @@ const SluicePanel: React.FC<PanelProps & { onFail: () => void }> = ({
   const { isDark } = useTheme()
   const idle = useIdle()
   const radius = getSharePondRadius(usePoolUsd(pair))
-  const share = usePoolShare(pair)
+  const share = usePoolShare(pair?.liquidityToken)
   const logos = useCoinLogoPair(...currencies)
   const [first, second] = currencies
 

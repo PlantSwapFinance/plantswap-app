@@ -1423,5 +1423,14 @@
   "Test trade: selling %amount% %symbol% would have a price impact of %after%.": "Test trade: selling %amount% %symbol% would have a price impact of %after%.",
   "Test trade: selling %amount% %symbol% has a price impact of %before% today, and %after% after your deposit.": "Test trade: selling %amount% %symbol% has a price impact of %before% today, and %after% after your deposit.",
   "Drop the test trade": "Drop the test trade",
-  "A wider pond is a bigger pool. The first lily opens at a 0.01% share, and each one after it at about three times the share before.": "A wider pond is a bigger pool. The first lily opens at a 0.01% share, and each one after it at about three times the share before."
+  "A wider pond is a bigger pool. The first lily opens at a 0.01% share, and each one after it at about three times the share before.": "A wider pond is a bigger pool. The first lily opens at a 0.01% share, and each one after it at about three times the share before.",
+  "Your liquidity is the pond. Move the slider to open the sluice.": "Your liquidity is the pond. Move the slider to open the sluice.",
+  "Connect your wallet to see what your liquidity holds.": "Connect your wallet to see what your liquidity holds.",
+  "Your wallet holds no liquidity in this pool.": "Your wallet holds no liquidity in this pool.",
+  "The sluice is open: both tokens leave the pond in the ratio of the pool.": "The sluice is open: both tokens leave the pond in the ratio of the pool.",
+  "Your liquidity as a pond": "Your liquidity as a pond",
+  "You take out": "You take out",
+  "In the buckets": "In the buckets",
+  "%before%, then %after%": "%before%, then %after%",
+  "A wider pond is a bigger pool. The open lilies show the share of it that stays yours.": "A wider pond is a bigger pool. The open lilies show the share of it that stays yours."
 }

@@ -13,6 +13,10 @@ export const EFFECTS_3D = {
   pond: true,
   /** The two springs that feed the pool's pond, beside the form to add liquidity. */
   springs: true,
+  /** The sluice and its two buckets, beside the form to remove liquidity. */
+  sluice: true,
+  /** The ponds of someone's positions, beside the "Your Liquidity" list. */
+  positions: true,
   /** The coin that burns away next to the burned PLANT numbers. */
   burn: true,
   /** The ring of leaves around the wallet button after connecting. */

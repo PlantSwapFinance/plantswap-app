@@ -9,6 +9,8 @@ import { useMasterchef } from 'hooks/useContract'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { harvestFarm } from 'utils/calls'
 import Balance from 'components/Balance'
+import { originOf, useEffects3D } from 'components/Effects3D'
+import { getBalanceNumber } from 'utils/formatBalance'
 import useFarmsWithBalance from 'views/Home/hooks/useFarmsWithBalance'
 
 const StyledCard = styled(Card)`
@@ -20,6 +22,7 @@ const HarvestCard = () => {
   const [pendingTx, setPendingTx] = useState(false)
   const { t } = useTranslation()
   const { toastSuccess, toastError } = useToast()
+  const { play } = useEffects3D()
   const { farmsWithStakedBalance, earningsSum } = useFarmsWithBalance()
   const masterChefContract = useMasterchef()
   const addTransaction = useTransactionAdder()
@@ -34,25 +37,33 @@ const HarvestCard = () => {
   })
   const [preText, toCollectText] = earningsText.split(earningsBusd.toString())
 
-  const harvestAllFarms = useCallback(async () => {
-    setPendingTx(true)
-    // eslint-disable-next-line no-restricted-syntax
-    for (const farmWithBalance of farmsWithStakedBalance) {
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        await harvestFarm(masterChefContract, farmWithBalance.pid, (tx) =>
-          addTransaction(tx, { summary: `Harvest ${farmWithBalance.lpSymbol}` }),
-        )
-        toastSuccess(
-          `${t('Harvested')}!`,
-          t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'CAKE' }),
-        )
-      } catch (error) {
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+  const harvestAllFarms = useCallback(
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      const button = event.currentTarget
+      setPendingTx(true)
+      // eslint-disable-next-line no-restricted-syntax
+      for (const farmWithBalance of farmsWithStakedBalance) {
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          await harvestFarm(masterChefContract, farmWithBalance.pid, (tx) =>
+            addTransaction(tx, { summary: `Harvest ${farmWithBalance.lpSymbol}` }),
+          )
+          toastSuccess(
+            `${t('Harvested')}!`,
+            t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'CAKE' }),
+          )
+          play('harvest', { origin: originOf(button), amount: getBalanceNumber(farmWithBalance.balance) })
+        } catch (error) {
+          toastError(
+            t('Error'),
+            t('Please try again. Confirm the transaction and make sure you are paying enough gas!'),
+          )
+        }
       }
-    }
-    setPendingTx(false)
-  }, [farmsWithStakedBalance, masterChefContract, toastSuccess, toastError, t, addTransaction])
+      setPendingTx(false)
+    },
+    [farmsWithStakedBalance, masterChefContract, toastSuccess, toastError, play, t, addTransaction],
+  )
 
   return (
     <StyledCard>

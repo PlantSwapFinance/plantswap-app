@@ -11,6 +11,7 @@ import {
   HelpIcon,
   useTooltip,
 } from '@plantswap/uikit'
+import { originOf, useEffects3D } from 'components/Effects3D'
 import { useTranslation } from 'contexts/Localization'
 import useTheme from 'hooks/useTheme'
 import useToast from 'hooks/useToast'
@@ -43,6 +44,7 @@ const CollectModal: React.FC<CollectModalProps> = ({
   const { t } = useTranslation()
   const { theme } = useTheme()
   const { toastSuccess, toastError } = useToast()
+  const { play } = useEffects3D()
   const { onReward } = useHarvestPool(sousId, isBnbPool)
   const { onStake } = useStakePool(sousId, isBnbPool)
   const [pendingTx, setPendingTx] = useState(false)
@@ -55,7 +57,8 @@ const CollectModal: React.FC<CollectModalProps> = ({
     { placement: 'bottom-end', tooltipOffset: [20, 10] },
   )
 
-  const handleHarvestConfirm = async () => {
+  const handleHarvestConfirm = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget
     setPendingTx(true)
     // compounding
     if (shouldCompound) {
@@ -80,6 +83,7 @@ const CollectModal: React.FC<CollectModalProps> = ({
           `${t('Harvested')}!`,
           t('Your %symbol% earnings have been sent to your wallet!', { symbol: earningToken.symbol }),
         )
+        play('harvest', { origin: originOf(button), amount: Number(fullBalance), token: earningToken })
         setPendingTx(false)
         onDismiss()
       } catch (e) {

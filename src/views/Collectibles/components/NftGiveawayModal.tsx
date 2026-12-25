@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react'
 import styled from 'styled-components'
-import confetti from 'canvas-confetti'
 import { Modal, Text, Button, Flex, InjectedModalProps } from '@plantswap/uikit'
 import { useNavigate } from 'react-router-dom'
 import { delay } from 'lodash'
+import { useCelebration } from 'components/Effects3D'
 import { useTranslation } from 'contexts/Localization'
 import nftList from 'config/constants/nfts'
 import { Nft } from 'config/constants/types'
@@ -17,20 +17,6 @@ const NftImage = styled.img`
   margin-bottom: 24px;
   width: 128px;
 `
-
-const showConfetti = () => {
-  confetti({
-    resize: true,
-    particleCount: 200,
-    startVelocity: 30,
-    gravity: 0.5,
-    spread: 350,
-    origin: {
-      x: 0.5,
-      y: 0.3,
-    },
-  })
-}
 
 const getClaimableNft = (profile: Profile): Nft => {
   if (!profile) {
@@ -51,6 +37,7 @@ const NftGiveawayModal: React.FC<InjectedModalProps> = ({ onDismiss }) => {
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { profile } = useProfile()
+  const celebrate = useCelebration()
   const nft = getClaimableNft(profile)
 
   // This is required because the modal exists outside the Router
@@ -60,8 +47,8 @@ const NftGiveawayModal: React.FC<InjectedModalProps> = ({ onDismiss }) => {
   }
 
   useEffect(() => {
-    delay(showConfetti, 100)
-  }, [])
+    delay(celebrate, 100)
+  }, [celebrate])
 
   return (
     <Modal title={t('Congratulations!')} onDismiss={onDismiss}>

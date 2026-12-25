@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { formatUnits } from 'ethers'
 import { LinkExternal, Skeleton, Text } from '@plantswap/uikit'
+import { BurnDissolve } from 'components/Effects3D'
 import InternalLink from 'components/Links'
 import { BURN_ISOLATED_WALLET, BURN_WALLET } from 'config/constants/fundWallets'
 import { useTranslation } from 'contexts/Localization'
@@ -91,6 +92,7 @@ const BurnLog: React.FC = () => {
     <>
       <Text bold mb="16px">
         {t('Total burned: %amount% PLANT', { amount: formatPlant(total) })}
+        <BurnDissolve />
       </Text>
       <FundTable label={t('Burn log')}>
         <thead>

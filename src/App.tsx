@@ -6,6 +6,7 @@ import BigNumber from 'bignumber.js'
 import Cookies from 'js-cookie'
 import useEagerConnect from 'hooks/useEagerConnect'
 import useTrackWalletConnect from 'hooks/useTrackWalletConnect'
+import { useWalletBloom } from 'components/Effects3D'
 import visitorsApi from 'utils/calls/visitors'
 import { useMeasureBlockTime, usePollBlockNumber } from 'state/block/hooks'
 import { usePollCoreFarmData } from 'state/farms/hooks'
@@ -147,6 +148,7 @@ const App: React.FC = () => {
   useMeasureBlockTime()
   useEagerConnect()
   useTrackWalletConnect()
+  useWalletBloom()
   useFetchProfile()
   usePollCoreFarmData()
 

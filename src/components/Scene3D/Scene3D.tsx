@@ -6,6 +6,7 @@ import { Scene3DBoundaryContext, Scene3DState, Scene3DStateContext } from './con
 import usePerformanceGuard, { FrameRateFloor } from './usePerformanceGuard'
 
 const CANVAS_STYLE: React.CSSProperties = { position: 'absolute', inset: 0 }
+const CLICK_THROUGH_STYLE: React.CSSProperties = { ...CANVAS_STYLE, pointerEvents: 'none' }
 
 const usePageVisible = (): boolean => {
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
@@ -24,6 +25,10 @@ export interface Scene3DProps extends Pick<CanvasProps, 'camera' | 'orthographic
   ariaLabel?: string
   /** Hides the canvas from assistive tech. Use when the DOM already carries the content. */
   decorative?: boolean
+  /** Lets clicks reach the page below. Fiber's canvas takes them by default, whatever the box around it does. */
+  clickThrough?: boolean
+  /** Stops the render loop while there is nothing to animate. The scene still renders when its content changes. */
+  paused?: boolean
   children: React.ReactNode
 }
 
@@ -39,7 +44,14 @@ export interface Scene3DProps extends Pick<CanvasProps, 'camera' | 'orthographic
  * Import this file only from a module that is itself loaded with
  * `React.lazy`, so three.js stays out of first-load chunks.
  */
-const Scene3D: React.FC<Scene3DProps> = ({ ariaLabel, decorative = false, children, ...canvasProps }) => {
+const Scene3D: React.FC<Scene3DProps> = ({
+  ariaLabel,
+  decorative = false,
+  clickThrough = false,
+  paused = false,
+  children,
+  ...canvasProps
+}) => {
   const boundary = useContext(Scene3DBoundaryContext)
   if (!boundary) {
     throw new Error('<Scene3D> must be rendered inside a <Scene3DBoundary>.')
@@ -51,10 +63,10 @@ const Scene3D: React.FC<Scene3DProps> = ({ ariaLabel, decorative = false, childr
   const { dpr, quality, monitorProps } = usePerformanceGuard(capability)
 
   const running = inView && pageVisible
-  const continuous = running && !reducedMotion
+  const continuous = running && !reducedMotion && !paused
   let frameloop: CanvasProps['frameloop'] = 'never'
   if (running) {
-    frameloop = reducedMotion ? 'demand' : 'always'
+    frameloop = continuous ? 'always' : 'demand'
   }
 
   // Leaving a scene is not a failure: three.js drops the GL context of a
@@ -84,7 +96,7 @@ const Scene3D: React.FC<Scene3DProps> = ({ ariaLabel, decorative = false, childr
   return (
     <Canvas
       {...canvasProps}
-      style={CANVAS_STYLE}
+      style={clickThrough ? CLICK_THROUGH_STYLE : CANVAS_STYLE}
       dpr={dpr}
       frameloop={frameloop}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}

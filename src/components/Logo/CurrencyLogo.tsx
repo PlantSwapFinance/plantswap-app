@@ -1,13 +1,10 @@
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
-import { Token } from '@pancakeswap/sdk'
 import { BinanceIcon } from '@plantswap/uikit'
-import React, { useMemo } from 'react'
+import React from 'react'
 import styled from 'styled-components'
-import useHttpLocations from '../../hooks/useHttpLocations'
-import { WrappedTokenInfo } from '../../state/lists/hooks'
-import getTokenLogoURL from '../../utils/getTokenLogoURL'
 import Logo from './Logo'
+import useCurrencyLogoSrcs from './useCurrencyLogoSrcs'
 
 const StyledLogo = styled(Logo)<{ size: string }>`
   width: ${({ size }) => size};
@@ -23,19 +20,7 @@ export default function CurrencyLogo({
   size?: string
   style?: React.CSSProperties
 }) {
-  const uriLocations = useHttpLocations(currency instanceof WrappedTokenInfo ? currency.logoURI : undefined)
-
-  const srcs: string[] = useMemo(() => {
-    if (currency === Ether || currency?.isNative) return []
-
-    if (currency instanceof Token) {
-      if (currency instanceof WrappedTokenInfo) {
-        return [...uriLocations, getTokenLogoURL(currency.address)]
-      }
-      return [getTokenLogoURL(currency.address)]
-    }
-    return []
-  }, [currency, uriLocations])
+  const srcs = useCurrencyLogoSrcs(currency)
 
   if (currency === Ether || currency?.isNative) {
     return <BinanceIcon width={size} style={style} />

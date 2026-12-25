@@ -1,13 +1,21 @@
-import React from 'react'
-import { Button, useWalletModal } from '@plantswap/uikit'
+import React, { useCallback } from 'react'
+import { Button, ConnectorNames, useWalletModal } from '@plantswap/uikit'
 import useAuth from 'hooks/useAuth'
 import { useTranslation } from 'contexts/Localization'
 import { trackEvent } from 'utils/analytics'
+import { markWalletConnectIntent } from 'utils/walletConnectIntent'
 
 const ConnectWalletButton = (props) => {
   const { t } = useTranslation()
   const { login, logout } = useAuth()
-  const { onPresentConnectModal } = useWalletModal(login, logout)
+  const loginFromModal = useCallback(
+    (connectorId: ConnectorNames) => {
+      markWalletConnectIntent()
+      login(connectorId)
+    },
+    [login],
+  )
+  const { onPresentConnectModal } = useWalletModal(loginFromModal, logout)
 
   const handleClick = () => {
     trackEvent('wallet_connect_click', { page_path: window.location.pathname })

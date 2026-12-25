@@ -3,6 +3,7 @@ import { Button, Heading, Skeleton, Text } from '@plantswap/uikit'
 import BigNumber from 'bignumber.js'
 import { GardenWithStakedValue } from 'views/Gardens/components/GardenCard/GardenCard'
 import Balance from 'components/Balance'
+import { originOf, useEffects3D } from 'components/Effects3D'
 import { BIG_ZERO } from 'utils/bigNumber'
 import { getBalanceAmount } from 'utils/formatBalance'
 import { useAppDispatch } from 'state'
@@ -21,6 +22,7 @@ interface HarvestActionProps extends GardenWithStakedValue {
 
 const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userData, userDataReady }) => {
   const { toastSuccess, toastError } = useToast()
+  const { play } = useEffects3D()
   const earningsBigNumber = new BigNumber(userData.earnings)
   const plantPrice = usePricePlantBusd()
   let earnings = BIG_ZERO
@@ -59,7 +61,8 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userD
         </div>
         <Button
           disabled={earnings.eq(0) || pendingTx || !userDataReady}
-          onClick={async () => {
+          onClick={async (event) => {
+            const button = event.currentTarget
             setPendingTx(true)
             try {
               await onReward()
@@ -67,6 +70,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({ pid, userD
                 `${t('Harvested')}!`,
                 t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'PLANT' }),
               )
+              play('harvest', { origin: originOf(button), amount: earnings.toNumber() })
             } catch (e) {
               toastError(
                 t('Error'),

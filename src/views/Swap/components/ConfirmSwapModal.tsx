@@ -7,6 +7,7 @@ import TransactionConfirmationModal, {
   ConfirmationModalContent,
   TransactionErrorContent,
 } from 'components/TransactionConfirmationModal'
+import SwapCoinFlip from './SwapCoinFlip'
 import SwapModalFooter from './SwapModalFooter'
 import SwapModalHeader from './SwapModalHeader'
 
@@ -99,6 +100,13 @@ const ConfirmSwapModal: React.FC<InjectedModalProps & ConfirmSwapModalProps> = (
     [onDismiss, modalBottom, modalHeader, swapErrorMessage],
   )
 
+  const submittedIcon = (icon: React.ReactElement) =>
+    trade ? (
+      <SwapCoinFlip input={trade.inputAmount.currency} output={trade.outputAmount.currency} fallback={icon} />
+    ) : (
+      icon
+    )
+
   return (
     <TransactionConfirmationModal
       title={t('Confirm Swap')}
@@ -109,6 +117,7 @@ const ConfirmSwapModal: React.FC<InjectedModalProps & ConfirmSwapModalProps> = (
       content={confirmationContent}
       pendingText={pendingText}
       currencyToAdd={trade?.outputAmount.currency}
+      renderSubmittedIcon={submittedIcon}
     />
   )
 }

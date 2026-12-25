@@ -7,6 +7,7 @@ import { usePricePlantBusd } from 'state/farms/hooks'
 import { Flex, Text, Heading, Skeleton } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import Balance from 'components/Balance'
+import { BurnDissolve } from 'components/Effects3D'
 
 const StyledColumn = styled(Flex)<{ noMobileBorder?: boolean }>`
   flex-direction: column;
@@ -81,7 +82,10 @@ const PlantDataRow = () => {
       <StyledColumn>
         <Text color="textSubtle">{t('Burned to date')}</Text>
         {burnedBalance !== undefined ? (
-          <Balance decimals={0} lineHeight="1.1" fontSize="24px" bold value={burnedBalance} />
+          <Flex alignItems="center">
+            <Balance decimals={0} lineHeight="1.1" fontSize="24px" bold value={burnedBalance} />
+            <BurnDissolve />
+          </Flex>
         ) : burnedFailed ? (
           <Unavailable />
         ) : (

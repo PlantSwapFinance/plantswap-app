@@ -1,12 +1,12 @@
 import React, { useEffect } from 'react'
 import BigNumber from 'bignumber.js'
 import styled from 'styled-components'
-import confetti from 'canvas-confetti'
 import { Modal, Text, Button, Flex, InjectedModalProps } from '@plantswap/uikit'
 import { useNavigate } from 'react-router-dom'
 import { delay } from 'lodash'
 import { usePlant } from 'hooks/useContract'
 import { getMasterGardeningSchoolNftAddress } from 'utils/addressHelpers'
+import { useCelebration } from 'components/Effects3D'
 import { useTranslation } from 'contexts/Localization'
 import nftList from 'config/constants/nfts'
 import { Nft } from 'config/constants/types'
@@ -20,20 +20,6 @@ const NftImage = styled.img`
   margin-bottom: 24px;
   width: 128px;
 `
-
-const showConfetti = () => {
-  confetti({
-    resize: true,
-    particleCount: 200,
-    startVelocity: 30,
-    gravity: 0.5,
-    spread: 350,
-    origin: {
-      x: 0.5,
-      y: 0.3,
-    },
-  })
-}
 
 const getClaimableNft = (profile: Profile): Nft => {
   if (!profile) {
@@ -54,6 +40,7 @@ const NftMasterGardeningSchoolModal: React.FC<InjectedModalProps> = ({ onDismiss
   const navigate = useNavigate()
   const { t } = useTranslation()
   const { profile } = useProfile()
+  const celebrate = useCelebration()
   const plantContract = usePlant()
   const masterGardeningSchoolNftContractAddress = getMasterGardeningSchoolNftAddress()
   const nft = getClaimableNft(profile)
@@ -70,8 +57,8 @@ const NftMasterGardeningSchoolModal: React.FC<InjectedModalProps> = ({ onDismiss
   }
 
   useEffect(() => {
-    delay(showConfetti, 100)
-  }, [])
+    delay(celebrate, 100)
+  }, [celebrate])
 
   return (
     <Modal title={t('Congratulations!')} onDismiss={onDismiss}>

@@ -61,24 +61,25 @@ function TransactionSubmittedContent({
   chainId,
   hash,
   currencyToAdd,
+  renderIcon,
 }: {
   onDismiss: () => void
   hash: string | undefined
   chainId: ChainId
   currencyToAdd?: Currency | undefined
+  renderIcon?: ConfirmationModalProps['renderSubmittedIcon']
 }) {
   const { library } = useActiveWeb3React()
 
   const { t } = useTranslation()
 
   const token: Token | undefined = wrappedCurrency(currencyToAdd, chainId)
+  const icon = <ArrowUpIcon strokeWidth={0.5} width="90px" color="primary" />
 
   return (
     <Wrapper>
       <Section>
-        <ConfirmedIcon>
-          <ArrowUpIcon strokeWidth={0.5} width="90px" color="primary" />
-        </ConfirmedIcon>
+        <ConfirmedIcon>{renderIcon ? renderIcon(icon) : icon}</ConfirmedIcon>
         <AutoColumn gap="12px" justify="center">
           <Text fontSize="20px">{t('Transaction Submitted')}</Text>
           {chainId && hash && (
@@ -149,6 +150,8 @@ interface ConfirmationModalProps {
   attemptingTxn: boolean
   pendingText: string
   currencyToAdd?: Currency | undefined
+  /** Replaces the icon shown once the transaction is submitted. Receives that icon, to fall back on. */
+  renderSubmittedIcon?: (icon: React.ReactElement) => React.ReactNode
 }
 
 const TransactionConfirmationModal: React.FC<InjectedModalProps & ConfirmationModalProps> = ({
@@ -160,6 +163,7 @@ const TransactionConfirmationModal: React.FC<InjectedModalProps & ConfirmationMo
   pendingText,
   content,
   currencyToAdd,
+  renderSubmittedIcon,
 }) => {
   const { chainId } = useActiveWeb3React()
 
@@ -182,6 +186,7 @@ const TransactionConfirmationModal: React.FC<InjectedModalProps & ConfirmationMo
           hash={hash}
           onDismiss={onDismiss}
           currencyToAdd={currencyToAdd}
+          renderIcon={renderSubmittedIcon}
         />
       ) : (
         content()

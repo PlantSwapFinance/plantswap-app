@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 
 const QUERY = '(prefers-reduced-motion: reduce)'
 
-const getInitialState = () =>
+/** The preference right now, for code that runs outside of a render. */
+export const prefersReducedMotionNow = (): boolean =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(QUERY).matches : false
 
 /**
@@ -10,7 +11,7 @@ const getInitialState = () =>
  * Updates live if the preference changes while the page is open.
  */
 const usePrefersReducedMotion = (): boolean => {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(getInitialState)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(prefersReducedMotionNow)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

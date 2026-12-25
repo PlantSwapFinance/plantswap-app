@@ -7,10 +7,9 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Flex, Text, Button, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 
-import { CONTENT_ROUTES } from 'config/content/registry'
+import { CONTENT_GROUPS, CONTENT_ROUTES } from 'config/content/registry'
 import useScrollToHash from 'hooks/useScrollToHash'
 import {
-  DOCUMENTATION_GUIDES_TITLE,
   DOCUMENTATION_INTRO,
   DOCUMENTATION_SECTIONS,
   DOCUMENTATION_TITLE,
@@ -145,21 +144,23 @@ const Documentation = () => {
             )}
           </Section>
         ))}
-        <Section id="guides">
-          <Heading as="h2" size="xl" mb="16px">
-            {t(DOCUMENTATION_GUIDES_TITLE)}
-          </Heading>
-          <GuideList>
-            {CONTENT_ROUTES.map(({ path, name, description }) => (
-              <li key={path}>
-                <RouterLink to={path}>{name}</RouterLink>
-                <Text fontSize="14px" color="textSubtle">
-                  {description}
-                </Text>
-              </li>
-            ))}
-          </GuideList>
-        </Section>
+        {CONTENT_GROUPS.map(({ id, group, heading }) => (
+          <Section id={id} key={id}>
+            <Heading as="h2" size="xl" mb="16px">
+              {t(heading)}
+            </Heading>
+            <GuideList>
+              {CONTENT_ROUTES.filter((route) => route.group === group).map(({ path, name, description }) => (
+                <li key={path}>
+                  <RouterLink to={path}>{name}</RouterLink>
+                  <Text fontSize="14px" color="textSubtle">
+                    {description}
+                  </Text>
+                </li>
+              ))}
+            </GuideList>
+          </Section>
+        ))}
         <EndPage />
       </Page>
     </>

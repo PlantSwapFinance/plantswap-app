@@ -1,20 +1,22 @@
-import donations from '../constants/donations'
 import {
+  DONATED,
   FARMS_TABLE,
   GARDENS_TABLE,
   PID,
   PLANT_ADDRESS,
   PROPOSALS_TABLE,
   SNAPSHOT_DATE,
+  SUPPLY,
   VERTICAL_GARDENS_TABLE,
   bscScan,
   formatNumber,
   rewardShare,
   snapshot,
+  table,
 } from './facts'
 import contracts from '../constants/contracts'
 import { FUND_SPLIT_ANSWER } from '../constants/fundContent'
-import { DEVELOPMENT_FUND_WALLET } from '../constants/fundWallets'
+import { DEVELOPMENT_FUND_WALLET, TREE_PLANTING_WALLET } from '../constants/fundWallets'
 import type { PageContent } from './types'
 
 /** Text shown under an app page, so the page explains itself to people and to crawlers that run no JavaScript. */
@@ -22,8 +24,6 @@ export interface AppGuide extends PageContent {
   /** Heading of the block under the app page */
   heading: string
 }
-
-const donated = formatNumber(donations.reduce((total, { amountUsd }) => total + amountUsd, 0))
 
 export const APP_GUIDES: AppGuide[] = [
   {
@@ -35,24 +35,160 @@ export const APP_GUIDES: AppGuide[] = [
       {
         id: 'start',
         heading: 'Start here',
-        body: '- [Set up a wallet for BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask)\n- [Swap tokens](/documentation/how-to-swap-tokens) through PancakeSwap V2 liquidity\n- [Stake PLANT](/documentation/how-to-stake-plant) in the Garden\n- [Farm PLANT with PLANT-BNB LP tokens](/documentation/how-to-farm-plant)\n- [Compare gardens, farms and vertical gardens](/documentation/gardens-vs-farms)',
+        body: '- [Set up a wallet for BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask)\n- [Buy PLANT](/documentation/how-to-buy-plant)\n- [Swap tokens](/documentation/how-to-swap-tokens) through PancakeSwap V2 liquidity\n- [Stake PLANT](/documentation/how-to-stake-plant) in the Garden\n- [Farm PLANT with PLANT-BNB LP tokens](/documentation/how-to-farm-plant)\n- [Compare gardens, farms and vertical gardens](/documentation/gardens-vs-farms)\n- [Withdraw a stake from 2021](/documentation/withdraw-old-deposits)',
       },
       {
         id: 'verify',
         heading: 'Check it yourself',
         body: `- [PLANT token](/plant-token): address, supply, emission and burns
 - [Smart contract addresses](/documentation/contracts) with BscScan links
-- [Development Fund](/developmentfund): the 45/45/10 split, its wallets and $${donated} of donations made in 2021
+- [Development Fund](/developmentfund): the 45/45/10 split, its wallets and $${DONATED} of donations made in 2021
 - [Governance results](/vote#results) from Snapshot
 - [Risks and safety checks](/documentation/defi-risks)`,
       },
       {
         id: 'tools',
         heading: 'Free calculators',
-        body: '- [Impermanent loss calculator](/tools/impermanent-loss-calculator)\n- [APR to APY calculator](/tools/apr-to-apy-calculator)',
+        body: '- [Price impact and slippage calculator](/tools/price-impact-calculator)\n- [Yield farming calculator](/tools/yield-farming-calculator)\n- [Impermanent loss calculator](/tools/impermanent-loss-calculator)\n- [APR to APY calculator](/tools/apr-to-apy-calculator)',
       },
     ],
     related: [],
+  },
+  {
+    path: '/project',
+    heading: 'PlantSwap in detail',
+    intro: `PlantSwap (plantswap.finance) is a decentralized finance app on BNB Smart Chain, live since April 2021. It has its own token, PLANT, and sets aside 45% of its Development Fund for planting trees. This part covers how it works, what it has done so far and what else shares its name.`,
+    sections: [
+      {
+        id: 'facts',
+        heading: 'Key facts',
+        body: `${table(
+          ['', 'PlantSwap'],
+          [
+            ['Website', 'plantswap.finance'],
+            ['Type', 'DeFi app: swaps, staking, yield farming, NFTs and governance'],
+            ['Network', 'BNB Smart Chain, chain ID 56'],
+            ['Launched', 'April 2021'],
+            ['Token', `[PLANT](/plant-token), ${PLANT_ADDRESS}`],
+            ['Liquidity for swaps', 'PancakeSwap V2'],
+            ['Governance', 'Snapshot, plantswap.eth'],
+            ['Donated to non-profits', `$${DONATED}, all in 2021`],
+            ['Source code', '[github.com/PlantSwapFinance](https://github.com/PlantSwapFinance)'],
+            ['Audit', 'No report is linked on this site'],
+          ],
+        )}`,
+      },
+      {
+        id: 'how-it-works',
+        heading: 'How the pieces fit together',
+        body: `1. **Swaps** go to PancakeSwap V2. PlantSwap adds no fee, so it earns nothing from them.
+2. **Farms and gardens** pay PLANT to people who stake. The rewards are newly created PLANT.
+3. **The Development Fund** receives extra PLANT worth 10% of those rewards, the 1% deposit fee of some gardens and part of the rewards of vertical gardens.
+4. **The fund is split** 45% for trees, 45% for burning PLANT and 10% for costs. [See the wallets and records](/developmentfund).
+5. **PLANT holders vote** on changes such as which farm gets the rewards. [See every result](/vote#results).`,
+      },
+      {
+        id: 'timeline',
+        heading: 'Timeline',
+        body: table(
+          ['When', 'What happened'],
+          [
+            ['April 2021', 'PLANT presale on Bounce, first liquidity, farms and the PLANT Garden'],
+            ['May 2021', 'First donations to the Rainforest Foundation; the original Pools ended on May 31'],
+            [
+              'June and July 2021',
+              'Two more donations; PLANT holders approved a 1% deposit fee on gardens other than PLANT',
+            ],
+            ['August 2021', 'Vote to burn part of the PLANT emission'],
+            [
+              'December 2026',
+              'Votes to focus rewards on PLANT-BNB and the PLANT Garden, and to open the fixed price sale',
+            ],
+          ],
+        ),
+      },
+      {
+        id: 'name',
+        heading: 'Other things called PlantSwap',
+        body: `The name is shared by several projects that are not this one:
+
+- **Apps and websites for trading houseplants,** cuttings and seeds. This PlantSwap does not trade plants.
+- **NFT collections and tokens on other networks** named PlantSwap or PLANT. This project’s PLANT exists only on BNB Smart Chain, at ${PLANT_ADDRESS}.
+
+To be sure you have the right one, check that the address bar says **plantswap.finance**. The official channels are [X](https://x.com/plantswapdefi), [Telegram](https://t.me/plantswapfinance), [Medium](https://plantswapfinance.medium.com) and [GitHub](https://github.com/PlantSwapFinance).`,
+      },
+      {
+        id: 'who-for',
+        heading: 'Who it is for, and who it is not for',
+        body: 'PlantSwap suits people who already use a wallet on BNB Smart Chain, want exposure to PLANT and accept the risk of a small, experimental project. It is not a savings product: rewards are paid in PLANT, which has no maximum supply and a small market. Read the [risks](/documentation/defi-risks) first.',
+      },
+    ],
+    related: ['/documentation/plantswap-vs-pancakeswap', '/plant-token', '/developmentfund', '/roadmap'],
+  },
+  {
+    path: '/developmentfund',
+    heading: 'About the Development Fund',
+    intro: `The Development Fund is the wallet that collects PlantSwap’s income. By ${SNAPSHOT_DATE}, $${DONATED} had been donated from it, in four transactions between May and July 2021, and the burn address held ${SUPPLY.burned} PLANT. No later donation is recorded.`,
+    sections: [
+      {
+        id: 'fund-flow',
+        heading: 'How money moves through the fund',
+        image: {
+          src: '/images/charts/development-fund-flow.svg',
+          alt: 'Diagram of the Development Fund. PLANT rewards, garden deposit fees, vertical gardens, the fixed price sale and donations feed the fund. 45% goes to tree planting, 45% to burning PLANT and 10% to operating costs.',
+          caption: 'Where the Development Fund’s income comes from and how it is split',
+          width: 800,
+          height: 440,
+        },
+        body: table(
+          ['Source', 'What the fund gets'],
+          [
+            ['PLANT rewards of farms and gardens', 'Extra PLANT worth 10% of the rewards, created on top of them'],
+            ['BUSD, USDC and CAKE gardens', '1% of each deposit'],
+            ['Vertical gardens', 'Half of the 15% cut of rewards. The other half buys and burns PLANT'],
+            ['[Fixed price sale](/foundation/buy)', '45% of each payment'],
+            ['[Donations](/foundation/donate)', 'The full amount'],
+          ],
+        ),
+      },
+      {
+        id: 'fund-balances',
+        heading: 'What the wallets held',
+        body: `${table(
+          ['Wallet', `Balance on ${SNAPSHOT_DATE}`],
+          [
+            [
+              `[Development Fund](${bscScan(DEVELOPMENT_FUND_WALLET)}), not split yet`,
+              `${formatNumber(snapshot.fund.plant)} PLANT`,
+            ],
+            [
+              `[Tree planting](${bscScan(TREE_PLANTING_WALLET)}), waiting to be donated`,
+              `${snapshot.fund.treeWalletBnb} BNB and ${snapshot.fund.treeWalletUsdc} USDC`,
+            ],
+            [`[Burn address](${bscScan(SUPPLY.burnAddress)}), out of circulation`, `${SUPPLY.burned} PLANT`],
+          ],
+        )}
+
+Only the main balances are listed. The [wallets page](/developmentfund/split) shows live figures.`,
+      },
+      {
+        id: 'fund-verify',
+        heading: 'Check it yourself',
+        body: '1. Open a wallet above on BscScan and read its **Token Transfers**.\n2. For burns, look at PLANT sent to the burn address, or use the burn log on this page.\n3. For donations, open the transaction links in the donations table. They were made on Ethereum, so they open on Etherscan.\n\nThe split is carried out by the team from these wallets. It is a public commitment, not something the contracts enforce for every source.',
+      },
+    ],
+    faq: [
+      {
+        question: 'How many trees has PlantSwap planted?',
+        answer: `PlantSwap has not published a number of trees. What can be checked is the money: $${DONATED} sent to the Rainforest Foundation in 2021, which protects rainforests and the rights of the people who live there.`,
+      },
+      {
+        question: 'Who controls the Development Fund?',
+        answer:
+          'The PlantSwap team holds the wallets. PLANT holders can vote on proposals on Snapshot, and the team applies the results by hand.',
+      },
+    ],
+    related: ['/foundation', '/plant-token', '/vote', '/documentation/contracts'],
   },
   {
     path: '/swap',
@@ -71,7 +207,12 @@ export const APP_GUIDES: AppGuide[] = [
 New here? Follow [how to swap tokens](/documentation/how-to-swap-tokens). If a trade was rejected, see [why swaps fail](/documentation/swap-failed).`,
       },
     ],
-    related: ['/documentation/how-to-swap-tokens', '/documentation/swap-failed', '/plant-token'],
+    related: [
+      '/documentation/how-to-swap-tokens',
+      '/tools/price-impact-calculator',
+      '/documentation/swap-failed',
+      '/documentation/check-a-token',
+    ],
   },
   {
     path: '/farms',
@@ -122,10 +263,10 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
       {
         id: 'withdraw',
         heading: 'Withdraw from a finished pool',
-        body: '1. Connect the wallet you used in 2021.\n2. Open the **Finished** tab.\n3. Unstake your tokens and confirm in the wallet.\n\nThe pool addresses are on the [contracts page](/documentation/contracts#finished-pools).',
+        body: '1. Connect the wallet you used in 2021.\n2. Open the **Finished** tab.\n3. Unstake your tokens and confirm in the wallet.\n\nFor farms, gardens and vertical gardens, or to check a stake on BscScan, see [how to withdraw old deposits](/documentation/withdraw-old-deposits).',
       },
     ],
-    related: ['/documentation/how-to-stake-plant', '/documentation/gardens-vs-farms'],
+    related: ['/documentation/withdraw-old-deposits', '/documentation/how-to-stake-plant'],
   },
   {
     path: '/verticalgardens',
@@ -145,6 +286,7 @@ Half of the reward cut goes to the [Development Fund](/developmentfund). The oth
         heading: 'Check before you deposit',
         body: `- The CAKE garden’s share of PLANT rewards was cut by a [vote that closed on December 18, 2026](/vote#results). It received ${rewardShare(PID.cakeVerticalGarden)} on ${SNAPSHOT_DATE}.
 - It stakes in PancakeSwap’s first MasterChef contract. Check on the card whether that contract still pays CAKE.
+- The contract’s admin can move staked tokens. Read the [contract risks](/documentation/defi-risks#contracts).
 - Compare the result with [the other ways to earn PLANT](/documentation/gardens-vs-farms), which have no reward cut.`,
       },
     ],
@@ -191,7 +333,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
   {
     path: '/foundation',
     heading: 'About the PlantSwap Foundation',
-    intro: `The PlantSwap Foundation is the part of the project that funds environmental work. It is paid for by the Development Fund, which assigns 45% to tree planting. In May, June and July 2021 the fund sent $${donated} to the Rainforest Foundation in four on-chain transactions.`,
+    intro: `The PlantSwap Foundation is the part of the project that funds environmental work. It is paid for by the Development Fund, which assigns 45% to tree planting. In May, June and July 2021 the fund sent $${DONATED} to the Rainforest Foundation in four on-chain transactions.`,
     sections: [
       {
         id: 'foundation-funding',
@@ -234,7 +376,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
         answer: 'No. The market price can fall below it. The form shows both prices, so compare them before you buy.',
       },
     ],
-    related: ['/plant-token', '/documentation/how-to-swap-tokens', '/developmentfund'],
+    related: ['/documentation/how-to-buy-plant', '/plant-token', '/developmentfund'],
   },
   {
     path: '/foundation/donate',
@@ -336,7 +478,7 @@ ${snapshot.proposals.length} closed proposals as of ${SNAPSHOT_DATE}. “Votes�
       {
         id: 'quick-answers',
         heading: 'Quick answers',
-        body: '- [My swap failed](/documentation/swap-failed)\n- [My wallet is on the wrong network](/documentation/add-bnb-smart-chain-to-metamask#wrong-network)\n- [What is the PLANT address?](/plant-token)\n- [Is this contract yours?](/documentation/contracts)',
+        body: '- [My swap failed](/documentation/swap-failed)\n- [My wallet is on the wrong network](/documentation/add-bnb-smart-chain-to-metamask#wrong-network)\n- [I staked in 2021 and want my tokens back](/documentation/withdraw-old-deposits)\n- [What is the PLANT address?](/plant-token)\n- [Is this contract yours?](/documentation/contracts)',
       },
       {
         id: 'what-to-include',

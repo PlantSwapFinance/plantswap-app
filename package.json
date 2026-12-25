@@ -15,6 +15,7 @@
     "prerender": "tsx scripts/prerender.ts",
     "discoverability:check": "tsx scripts/checkDiscoverability.ts",
     "content:snapshot": "tsx scripts/updateChainSnapshot.ts",
+    "content:charts": "tsx scripts/generateCharts.ts",
     "updateLPsAPR": "tsx scripts/updateLPsAPR.ts"
   },
   "browserslist": {
@@ -112,7 +113,8 @@
     "vite": "^8.1.5"
   },
   "main": "index.js",
-  "repository": "https://github.com/PlantSwapFinance/plantswapfinance-frontend",
+  "homepage": "https://plantswap.finance",
+  "repository": "https://github.com/PlantSwapFinance/plantswap-app",
   "author": "plantswapfinance@gmail.com",
   "license": "MIT",
   "resolutions": {

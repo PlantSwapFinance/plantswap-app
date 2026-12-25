@@ -5,7 +5,7 @@ export const PROJECT_FAQ = [
     id: 'what-is-plantswap',
     question: 'What is PlantSwap?',
     answer:
-      'PlantSwap is a decentralized finance (DeFi) app on BNB Smart Chain (BSC). Users can swap tokens, stake PLANT in gardens, farm with liquidity provider tokens, and vote on governance proposals.',
+      'PlantSwap is a decentralized finance (DeFi) app on BNB Smart Chain (BSC). Users can swap tokens, stake PLANT in gardens, farm with liquidity provider tokens, and vote on governance proposals. It is not an app for trading houseplants.',
     link: { label: 'PlantSwap documentation', href: '/documentation' },
   },
   {

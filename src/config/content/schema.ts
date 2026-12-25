@@ -1,5 +1,7 @@
 import type { ContentRoute, PageContent } from './types'
 
+const SITE_URL = 'https://plantswap.finance'
+
 type Schema = Record<string, unknown>
 
 /** Markdown to plain text, for JSON-LD values. */
@@ -18,6 +20,20 @@ export const getContentSchemas = (content: PageContent, url: string, route?: Con
   const base = { '@context': 'https://schema.org', inLanguage: 'en' }
   const schemas: Schema[] = []
 
+  content.sections.forEach(({ image }) => {
+    if (!image) return
+    schemas.push({
+      ...base,
+      '@type': 'ImageObject',
+      '@id': `${SITE_URL}${image.src}`,
+      contentUrl: `${SITE_URL}${image.src}`,
+      name: image.caption,
+      description: image.alt,
+      width: image.width,
+      height: image.height,
+      creditText: 'PlantSwap',
+    })
+  })
   if (content.steps) {
     schemas.push({
       ...base,

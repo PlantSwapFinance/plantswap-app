@@ -1,6 +1,6 @@
 # Discoverability roadmap: PlantSwap
 
-Updated 2026-12-23. Mode: run.
+Updated 2026-12-25. Mode: run.
 
 ## Done
 
@@ -18,11 +18,19 @@ Updated 2026-12-23. Mode: run.
 | machine-readable-content, llms-txt | Backlog item | 13 Markdown files, llms-full.txt | 1 | 1 | 1 |
 | internal-linking | 8 links went to docs.plantswap.finance, which does not resolve | 8 links, footer and menu | 2 | 3 | 1 |
 | discoverability-regression | Prerender only checked titles | build-time check | 2 | 2 | 1 |
+| entity-disambiguation | Brand searches return other projects named PlantSwap | /project, Organization data on the home page, token data on /plant-token, llms.txt | 3 | 2 | 1 |
+| how-to-pages | Buying, leaving old contracts, approvals and token checks had no page | 4 guides | 3 | 1 | 2 |
+| comparison-pages | The app routes through PancakeSwap and never said how it differs | 1 page | 2 | 1 | 1 |
+| reference-tables, api-discoverability | Gas costs and developer entry points were undocumented | 2 pages | 2 | 1 | 1 |
+| calculator-generation, data-visualization | Price impact and farming against holding are the next questions after impermanent loss | 2 calculators, 3 images | 2 | 1 | 2 |
+| trust-signals | The risks page understated what a vertical garden admin can do | 1 correction, fund flow and balances | 3 | 3 | 1 |
+| metadata-optimization | App and project pages all shared one generic image | 6 share images | 1 | 3 | 1 |
 
 ## Next
 
 | Skill | Why | Blocked by |
 | --- | --- | --- |
+| Listings on token and DeFi directories | No CoinGecko, CoinMarketCap, DappRadar or DefiLlama listing was found, and assistants lean on them to identify a project | Owner accounts and forms |
 | Measurement baseline | Nothing here is measured | Search Console and Bing access |
 | core-web-vitals | The main bundle is large; no field data | Field data |
 | content-decay | Allocations and fees change by vote | Run `yarn content:snapshot` after each vote, then review the guides |
@@ -43,9 +51,11 @@ Updated 2026-12-23. Mode: run.
 | location-pages | Nothing is specific to a place |
 | combination-pages, attribute-pages, category-pages, listicle-pages | Too few live farms and gardens to fill pages |
 | alternative-pages | PlantSwap uses PancakeSwap liquidity, so it is not an independent alternative |
-| api-discoverability | No public API |
 
 ## Needs an owner decision
 
+- Confirm that the other projects named PlantSwap are unaffiliated, as `/project` says.
+- Fill in the description, website and topics of the GitHub repositories. They are empty.
+- The burn log lists 14,815 PLANT, and the burn address holds 35,687. Complete the log or say it is partial.
 - Fix or remove the NFT market. It stays out of the index until then.
 - Whether to commission an audit. The risks page says that no audit is published.

@@ -1,8 +1,20 @@
+export interface ContentImage {
+  /** Path in public/ */
+  src: string
+  /** What the image shows, for people who cannot see it */
+  alt: string
+  caption: string
+  width: number
+  height: number
+}
+
 export interface ContentSection {
   id: string
   heading: string
   /** Markdown (GFM) */
   body: string
+  /** Shown above the text */
+  image?: ContentImage
 }
 
 export interface ContentQuestion {
@@ -24,7 +36,7 @@ export interface GlossaryTerm {
   definition: string
 }
 
-export type ContentTool = 'impermanent-loss' | 'apr-to-apy'
+export type ContentTool = 'impermanent-loss' | 'apr-to-apy' | 'price-impact' | 'yield-farming'
 
 /** One page of content. The same object feeds the React view, the prerendered HTML, the Markdown file and JSON-LD. */
 export interface PageContent {

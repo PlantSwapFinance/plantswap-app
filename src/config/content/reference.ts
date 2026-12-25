@@ -88,7 +88,7 @@ Governance changes this split. The [results of past votes](/vote#results) show t
       {
         id: 'get-plant',
         heading: 'How to get PLANT',
-        body: '- **Swap** another token for PLANT on [PlantSwap Swap](/swap?outputCurrency=0x58BA5Bd8872ec18BD360a9592149daed2fC57c69).\n- **Fixed price sale:** buy PLANT collected by the Foundation with BUSD, USDT or USDC on the [sale page](/foundation/buy), while it is open and stock lasts.\n- **Earn it** in a [garden](/documentation/how-to-stake-plant) or a [farm](/documentation/how-to-farm-plant).\n\nPLANT’s price can fall sharply. Read the [risks](/documentation/defi-risks) first.',
+        body: '- **Swap** another token for PLANT on [PlantSwap Swap](/swap?outputCurrency=0x58BA5Bd8872ec18BD360a9592149daed2fC57c69).\n- **Fixed price sale:** buy PLANT collected by the Foundation with BUSD, USDT or USDC on the [sale page](/foundation/buy), while it is open and stock lasts.\n- **Earn it** in a [garden](/documentation/how-to-stake-plant) or a [farm](/documentation/how-to-farm-plant).\n\nThe full steps are in [how to buy PLANT](/documentation/how-to-buy-plant). PLANT’s price can fall sharply. Read the [risks](/documentation/defi-risks) first.',
       },
       {
         id: 'add-to-wallet',
@@ -115,7 +115,12 @@ Governance changes this split. The [results of past votes](/vote#results) show t
           'The published PLANT contract is a standard BEP-20 token with no transfer fee. Pair fees and gas still apply when you swap.',
       },
     ],
-    related: ['/documentation/how-to-stake-plant', '/developmentfund', '/documentation/contracts'],
+    related: [
+      '/documentation/how-to-buy-plant',
+      '/documentation/how-to-stake-plant',
+      '/developmentfund',
+      '/documentation/contracts',
+    ],
   },
   {
     path: '/documentation/contracts',
@@ -203,7 +208,7 @@ ${table(
         body: 'The Solidity files are in the [contracts repository](https://github.com/PlantSwapFinance/plantswapfinance-contracts), and the app is in the [frontend repository](https://github.com/PlantSwapFinance/plantswap-app). To report a security problem, use the [contact form](/contact-us) and put “Security” in the subject.',
       },
     ],
-    related: ['/plant-token', '/documentation/defi-risks', '/developmentfund'],
+    related: ['/documentation/developers', '/plant-token', '/documentation/defi-risks', '/developmentfund'],
   },
   {
     path: '/documentation/glossary',
@@ -290,7 +295,7 @@ ${table(
         id: 'gas',
         term: 'Gas',
         definition:
-          'The network fee for a transaction, paid in BNB on BNB Smart Chain. It is charged even when a transaction fails.',
+          'The network fee for a transaction, paid in BNB on BNB Smart Chain. It is charged even when a transaction fails. [What each action costs](/documentation/gas-fees).',
       },
       {
         id: 'harvest',
@@ -325,7 +330,7 @@ ${table(
         id: 'price-impact',
         term: 'Price impact',
         definition:
-          'How much your own trade moves the pool price. PlantSwap asks for an extra confirmation from 10% and blocks swaps over 15% outside expert mode.',
+          'How much your own trade moves the pool price. [Calculate it](/tools/price-impact-calculator). PlantSwap asks for an extra confirmation from 10% and blocks swaps over 15% outside expert mode.',
       },
       {
         id: 'slippage-tolerance',
@@ -343,7 +348,7 @@ ${table(
         id: 'token-approval',
         term: 'Token approval',
         definition:
-          'Permission for a contract to spend one of your tokens. The app shows it as **Enable**. It stays active until you revoke it.',
+          'Permission for a contract to spend one of your tokens. The app shows it as **Enable**. It stays active until you [revoke it](/documentation/revoke-token-approvals).',
       },
       {
         id: 'vertical-garden',

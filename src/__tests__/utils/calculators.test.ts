@@ -1,4 +1,12 @@
-import { aprToApy, getCompoundedBalance, getImpermanentLoss, getLiquidityOutcome } from 'utils/calculators'
+import {
+  aprToApy,
+  getCompoundedBalance,
+  getFarmingOutcome,
+  getImpermanentLoss,
+  getLiquidityOutcome,
+  getMaxTrade,
+  getSwapOutcome,
+} from 'utils/calculators'
 
 describe('getImpermanentLoss', () => {
   it.each([
@@ -50,5 +58,38 @@ describe('getCompoundedBalance', () => {
 
   it('matches the APY after a year', () => {
     expect(getCompoundedBalance(1000, 10, 12, 365)).toBeCloseTo(1104.713, 2)
+  })
+})
+
+describe('getSwapOutcome', () => {
+  it('matches the constant product formula with the 0.25% fee', () => {
+    // 1,000 sold into a pair with 50,000 on each side
+    const { priceImpact, received, minimumReceived } = getSwapOutcome(1000, 100000, 0.5)
+    expect(priceImpact).toBeCloseTo(997.5 / 50997.5, 8)
+    expect(received).toBeCloseTo((50000 * 997.5) / 50997.5, 6)
+    expect(minimumReceived).toBeCloseTo(received / 1.005, 6)
+  })
+
+  it('has no price impact on an amount of zero, and no answer for an empty pool', () => {
+    expect(getSwapOutcome(0, 1000, 0.5).priceImpact).toBe(0)
+    expect(getSwapOutcome(10, 0, 0.5).priceImpact).toBeNaN()
+  })
+})
+
+describe('getMaxTrade', () => {
+  it.each([0.01, 0.05, 0.15])('is the amount that gives a price impact of %d', (impact) => {
+    expect(getSwapOutcome(getMaxTrade(20000, impact), 20000, 0).priceImpact).toBeCloseTo(impact, 8)
+  })
+})
+
+describe('getFarmingOutcome', () => {
+  it('breaks even when the rewards equal the impermanent loss', () => {
+    const { breakEvenDays, holdValue } = getFarmingOutcome(1000, 50, 365, 100, 0)
+    expect(getFarmingOutcome(1000, 50, breakEvenDays, 100, 0).finalValue).toBeCloseTo(holdValue, 6)
+  })
+
+  it('needs no time to break even without impermanent loss, and never does without rewards', () => {
+    expect(getFarmingOutcome(1000, 50, 30, 20, 20).breakEvenDays).toBe(0)
+    expect(getFarmingOutcome(1000, 0, 30, 100, 0).breakEvenDays).toBe(Infinity)
   })
 })

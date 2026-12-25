@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#46624a">
+<title>Where Development Fund money comes from and goes</title>
+<rect width="800" height="440" fill="#f3faf0"/>
+<text x="24.0" y="36.0" fill="#1f3d20" font-size="18" font-weight="600">Where Development Fund money comes from and goes</text>
+<path d="M232 94C272 94 272 236 304 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M303 231L312 236L303 241Z" fill="#46624a"/>
+<rect x="24" y="66" width="208" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="128.0" y="90.0" text-anchor="middle" fill="#1f3d20" font-weight="600">PLANT rewards</text><text x="128.0" y="108.0" text-anchor="middle" fill="#1f3d20" >10% extra, newly created</text>
+<path d="M232 166C272 166 272 236 304 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M303 231L312 236L303 241Z" fill="#46624a"/>
+<rect x="24" y="138" width="208" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="128.0" y="162.0" text-anchor="middle" fill="#1f3d20" font-weight="600">Garden deposit fees</text><text x="128.0" y="180.0" text-anchor="middle" fill="#1f3d20" >1% in some gardens</text>
+<path d="M232 238C272 238 272 236 304 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M303 231L312 236L303 241Z" fill="#46624a"/>
+<rect x="24" y="210" width="208" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="128.0" y="234.0" text-anchor="middle" fill="#1f3d20" font-weight="600">Vertical gardens</text><text x="128.0" y="252.0" text-anchor="middle" fill="#1f3d20" >half of the reward cut</text>
+<path d="M232 310C272 310 272 236 304 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M303 231L312 236L303 241Z" fill="#46624a"/>
+<rect x="24" y="282" width="208" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="128.0" y="306.0" text-anchor="middle" fill="#1f3d20" font-weight="600">Fixed price sale</text><text x="128.0" y="324.0" text-anchor="middle" fill="#1f3d20" >45% of each payment</text>
+<path d="M232 382C272 382 272 236 304 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M303 231L312 236L303 241Z" fill="#46624a"/>
+<rect x="24" y="354" width="208" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="128.0" y="378.0" text-anchor="middle" fill="#1f3d20" font-weight="600">Donations</text><text x="128.0" y="396.0" text-anchor="middle" fill="#1f3d20" >the full amount</text>
+<path d="M488 236C540 236 540 132 584 132" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M583 127L592 132L583 137Z" fill="#46624a"/>
+<rect x="592" y="104" width="184" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="684.0" y="128.0" text-anchor="middle" fill="#1f3d20" font-weight="600">45%</text><text x="684.0" y="146.0" text-anchor="middle" fill="#1f3d20" >Tree planting</text>
+<path d="M488 236C540 236 540 236 584 236" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M583 231L592 236L583 241Z" fill="#46624a"/>
+<rect x="592" y="208" width="184" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="684.0" y="232.0" text-anchor="middle" fill="#1f3d20" font-weight="600">45%</text><text x="684.0" y="250.0" text-anchor="middle" fill="#1f3d20" >PLANT burns</text>
+<path d="M488 236C540 236 540 340 584 340" fill="none" stroke="#46624a" stroke-width="1.5"/><path d="M583 335L592 340L583 345Z" fill="#46624a"/>
+<rect x="592" y="312" width="184" height="56" rx="12" fill="#ffffff" stroke="#dbe7d8"/><text x="684.0" y="336.0" text-anchor="middle" fill="#1f3d20" font-weight="600">10%</text><text x="684.0" y="354.0" text-anchor="middle" fill="#1f3d20" >Operating costs</text>
+<rect x="312" y="200" width="176" height="72" rx="12" fill="#2e7d32" /><text x="400.0" y="241.0" text-anchor="middle" fill="#ffffff" font-weight="600">Development Fund</text>
+</svg>

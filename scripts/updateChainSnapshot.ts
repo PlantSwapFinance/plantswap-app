@@ -1,7 +1,8 @@
 /**
  * Refreshes src/config/content/snapshot.json, the dated facts used by the
  * documentation pages: PLANT supply, MasterGardener allocation points and
- * deposit fees, pool end blocks, and Snapshot proposal results.
+ * deposit fees, pool end blocks, the PLANT-BNB pool, fund balances, the fixed price sale, gas used
+ * by each action, and Snapshot proposal results.
  *
  * Read-only. Run by hand with `yarn content:snapshot` and commit the result.
  * It is not part of `yarn build`, so a slow RPC can never break a deploy.
@@ -12,8 +13,11 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { Contract, JsonRpcProvider, formatEther } from 'ethers'
 import contracts from '../src/config/constants/contracts'
+import farms from '../src/config/constants/farms'
 import pools from '../src/config/constants/pools'
-import { BURN_ADDRESS } from '../src/config/constants/fundWallets'
+import tokens from '../src/config/constants/tokens'
+import { BURN_ADDRESS, DEVELOPMENT_FUND_WALLET, TREE_PLANTING_WALLET } from '../src/config/constants/fundWallets'
+import { estimateActionGas } from './estimateActionGas'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const OUTPUT = path.join(__dirname, '..', 'src', 'config', 'content', 'snapshot.json')
@@ -33,11 +37,31 @@ const masterGardener = new Contract(
   ],
   provider,
 )
-const plant = new Contract(
-  contracts.plant[56],
-  ['function totalSupply() view returns (uint256)', 'function balanceOf(address) view returns (uint256)'],
-  provider,
-)
+const erc20 = (address: string) =>
+  new Contract(
+    address,
+    ['function totalSupply() view returns (uint256)', 'function balanceOf(address) view returns (uint256)'],
+    provider,
+  )
+const plant = erc20(contracts.plant[56])
+const PLANT_BNB_LP = farms.find(({ pid }) => pid === 4).lpAddresses[56]
+
+const readBalance = async (address: string, owner: string, digits = 2) =>
+  Number(Number(formatEther(await erc20(address).balanceOf(owner))).toFixed(digits))
+
+const readSale = async () => {
+  const address = contracts.plantswapFixedPriceSale[56]
+  const sale = new Contract(
+    address,
+    ['function saleOpen() view returns (bool)', 'function price() view returns (uint256)'],
+    provider,
+  )
+  return {
+    open: await sale.saleOpen(),
+    priceUsd: Number(formatEther(await sale.price())),
+    stock: await readBalance(contracts.plant[56], address, 0),
+  }
+}
 
 const readProposals = async () => {
   const query = `{
@@ -99,6 +123,17 @@ const main = async () => {
     // Only pools that earn PLANT or charge a fee; the rest are retired.
     allocations: allocations.filter(({ allocPoint, depositFeeBP }) => allocPoint > 0 || depositFeeBP > 0),
     finishedPools,
+    plantBnbPool: {
+      plant: await readBalance(contracts.plant[56], PLANT_BNB_LP, 0),
+      bnb: await readBalance(tokens.wbnb.address[56], PLANT_BNB_LP, 4),
+    },
+    fund: {
+      plant: await readBalance(contracts.plant[56], DEVELOPMENT_FUND_WALLET, 0),
+      treeWalletBnb: Number(Number(formatEther(await provider.getBalance(TREE_PLANTING_WALLET))).toFixed(2)),
+      treeWalletUsdc: await readBalance(tokens.usdc.address[56], TREE_PLANTING_WALLET),
+    },
+    sale: await readSale(),
+    gas: await estimateActionGas(provider),
     proposals: await readProposals(),
   }
 

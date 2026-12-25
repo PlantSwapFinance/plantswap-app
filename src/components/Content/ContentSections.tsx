@@ -17,6 +17,25 @@ const Anchor = styled.div`
   scroll-margin-top: 96px;
 `
 
+// The charts are drawn on a light background, so the frame stays light in dark mode.
+const Figure = styled.figure`
+  max-width: 800px;
+  margin: 0 0 16px;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+  }
+
+  figcaption {
+    margin-top: 8px;
+    color: ${({ theme }) => theme.colors.textSubtle};
+    font-size: 14px;
+  }
+`
+
 const Steps = styled.ol`
   margin: 0;
   padding-left: 24px;
@@ -62,11 +81,24 @@ const ContentSections: React.FC<{ content: PageContent; route?: ContentRoute }> 
           </Steps>
         </Section>
       )}
-      {sections.map(({ id, heading, body }) => (
+      {sections.map(({ id, heading, body, image }) => (
         <Section id={id} key={id}>
           <Heading as="h2" scale="lg" mb="16px">
             {heading}
           </Heading>
+          {image && (
+            <Figure>
+              <img
+                src={image.src}
+                alt={image.alt}
+                width={image.width}
+                height={image.height}
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>{image.caption}</figcaption>
+            </Figure>
+          )}
           <ContentMarkdown>{body}</ContentMarkdown>
         </Section>
       ))}

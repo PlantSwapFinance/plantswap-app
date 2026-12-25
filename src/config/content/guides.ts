@@ -121,7 +121,7 @@ The symbol is PLANT and it has 18 decimals. Compare the address with the [PLANT 
       {
         id: 'fees',
         heading: 'What a swap costs',
-        body: 'Three things reduce what you receive:\n\n- **Pair fee:** PancakeSwap V2 pairs charge 0.25% per pair. A route through two pairs pays it twice. The app sends trades straight to the router and adds no fee of its own.\n- **Price impact:** your own trade moves the price of the pool. The smaller the pool, the larger the effect.\n- **Gas:** the network fee, paid in BNB even if the swap fails.',
+        body: 'Three things reduce what you receive:\n\n- **Pair fee:** PancakeSwap V2 pairs charge 0.25% per pair. A route through two pairs pays it twice. The app sends trades straight to the router and adds no fee of its own.\n- **Price impact:** your own trade moves the price of the pool. The smaller the pool, the larger the effect. [Calculate it](/tools/price-impact-calculator).\n- **Gas:** the [network fee](/documentation/gas-fees), paid in BNB even if the swap fails.',
       },
       {
         id: 'slippage',
@@ -232,7 +232,7 @@ LP tokens of the **PLANT-BNB** pair can also be staked in the PlantSwap farm to 
       items: [
         {
           name: 'Get PLANT',
-          text: 'Buy PLANT on [Swap](/swap) or from the [fixed price sale](/foundation/buy) when it is open. Keep some BNB for gas.',
+          text: '[Buy PLANT](/documentation/how-to-buy-plant) on Swap or from the fixed price sale when it is open. Keep some BNB for gas.',
         },
         { name: 'Open Gardens', text: 'Go to **Earn → Gardens** and find the PLANT card.' },
         {
@@ -264,7 +264,7 @@ Rewards do not compound by themselves. To compound, harvest and stake again. The
       {
         id: 'old-pools',
         heading: 'Do not use the old Pools',
-        body: 'The three contracts on the [Pools](/pools) page stopped paying rewards on May 31, 2021. If you still have tokens there, withdraw them. New deposits earn nothing.',
+        body: 'The three contracts on the [Pools](/pools) page stopped paying rewards on May 31, 2021. If you still have tokens there, [withdraw them](/documentation/withdraw-old-deposits). New deposits earn nothing.',
       },
       {
         id: 'voting',
@@ -323,7 +323,7 @@ Read from the [MasterGardener contract](${MASTER_GARDENER_URL}) on ${SNAPSHOT_DA
       {
         id: 'v1',
         heading: 'Old V1 LP tokens',
-        body: 'PLANT-BNB and PLANT-BUSD farms from early 2021 used PancakeSwap V1 LP tokens. They earn nothing now. Unstake them and remove the liquidity on PancakeSwap V1.',
+        body: 'PLANT-BNB and PLANT-BUSD farms from early 2021 used PancakeSwap V1 LP tokens. They earn nothing now. Unstake them and remove the liquidity on PancakeSwap V1. See [how to withdraw old deposits](/documentation/withdraw-old-deposits#v1).',
       },
     ],
     faq: [
@@ -337,7 +337,7 @@ Read from the [MasterGardener contract](${MASTER_GARDENER_URL}) on ${SNAPSHOT_DA
         answer: 'Yes. There is no lock and no withdrawal fee in the MasterGardener contract.',
       },
     ],
-    related: ['/documentation/how-to-add-liquidity', '/tools/impermanent-loss-calculator', '/documentation/defi-risks'],
+    related: ['/documentation/how-to-add-liquidity', '/tools/yield-farming-calculator', '/documentation/defi-risks'],
   },
   {
     path: '/documentation/gardens-vs-farms',
@@ -478,7 +478,7 @@ Total: ${snapshot.totalAllocPoint.toLocaleString('en-US')} allocation points at 
       {
         id: 'cannot-sell',
         heading: 'You can buy a token but not sell it',
-        body: 'Some token contracts block sales on purpose. This is known as a honeypot, and changing the slippage tolerance does not help. Before you buy an unknown token, check on BscScan that other holders have been able to sell it.',
+        body: 'Some token contracts block sales on purpose. This is known as a honeypot, and changing the slippage tolerance does not help. Before you buy an unknown token, check on BscScan that other holders have been able to sell it. See [how to check a token](/documentation/check-a-token).',
       },
     ],
     faq: [
@@ -513,7 +513,7 @@ Total: ${snapshot.totalAllocPoint.toLocaleString('en-US')} allocation points at 
 - It has no function that lets the owner move the tokens users have staked.
 - It includes an emergency withdrawal that returns your stake without the pending rewards.
 
-Vertical Gardens are labelled beta. Their source includes an admin control that can freeze deposits and withdrawals.
+Vertical Gardens are labelled beta and carry more risk. According to the published source, their admin, the PlantSwap main wallet, can freeze deposits and withdrawals, and can withdraw the staked tokens to itself. The source describes these functions as a way to rescue stuck tokens during the beta. Nothing in the contract limits them to that.
 
 **Audits:** the [roadmap](/roadmap) lists audits as upcoming work, and this site does not link to a published audit report. Treat the contracts as unaudited.`,
       },
@@ -533,7 +533,7 @@ Vertical Gardens are labelled beta. Their source includes an admin control that 
         body: `- Type **plantswap.finance** yourself or use a bookmark. Do not follow links in direct messages.
 - PlantSwap never asks for a seed phrase or private key.
 - Compare the PLANT address with ${PLANT_ADDRESS} before you buy.
-- An approval lets a contract spend a token until you revoke it. Review old approvals with the [BscScan approval checker](https://bscscan.com/tokenapprovalchecker).`,
+- An approval lets a contract spend a token until you revoke it. See [how to revoke approvals](/documentation/revoke-token-approvals).`,
       },
       {
         id: 'before-you-start',
@@ -553,6 +553,11 @@ Vertical Gardens are labelled beta. Their source includes an admin control that 
           'Swaps go from your wallet through the router and back. Staked tokens are held by a smart contract until you withdraw them. PlantSwap has no account system that holds balances.',
       },
     ],
-    related: ['/documentation/contracts', '/plant-token', '/documentation/gardens-vs-farms'],
+    related: [
+      '/documentation/check-a-token',
+      '/documentation/revoke-token-approvals',
+      '/documentation/contracts',
+      '/plant-token',
+    ],
   },
 ]

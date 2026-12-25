@@ -51,12 +51,11 @@ import {
 import { PROJECT_FAQ } from '../src/config/constants/faq'
 import { getPageContent } from '../src/config/content'
 import { getAppGuide } from '../src/config/content/appGuides'
-import { CONTENT_ROUTES, getContentRoute } from '../src/config/content/registry'
+import { CONTENT_GROUPS, CONTENT_ROUTES, getContentRoute } from '../src/config/content/registry'
 import { getContentSchemas } from '../src/config/content/schema'
-import type { ContentRoute, PageContent } from '../src/config/content/types'
+import type { ContentImage, ContentRoute, PageContent } from '../src/config/content/types'
 import { ROADMAP_INTRO, ROADMAP_NEXT, ROADMAP_SHIPPED } from '../src/config/constants/roadmap'
 import {
-  DOCUMENTATION_GUIDES_TITLE,
   DOCUMENTATION_INTRO,
   DOCUMENTATION_SECTIONS,
   DOCUMENTATION_TITLE,
@@ -98,6 +97,9 @@ const PRERENDER_STYLE = `<style data-prerender>
       .prerender a{color:#1fc7d4;overflow-wrap:anywhere}
       .prerender table{display:block;overflow-x:auto;border-collapse:collapse}
       .prerender th,.prerender td{padding:8px;border-bottom:1px solid #e7e3eb;text-align:left;vertical-align:top}
+      .prerender figure{margin:0 0 16px}
+      .prerender figure img{display:block;width:100%;height:auto}
+      .prerender pre{overflow-x:auto}
       .prerender nav ul{display:flex;flex-wrap:wrap;gap:8px 16px;list-style:none;padding:0}
     </style>`
 
@@ -151,6 +153,9 @@ const paragraph = (text: string) => `<p>${escapeHtml(text)}</p>`
 const markdown = (text: string) =>
   renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm] }, text))
 
+const figure = ({ src, alt, caption, width, height }: ContentImage) =>
+  `<figure><img src="${src}" alt="${escapeHtml(alt)}" width="${width}" height="${height}" loading="lazy" decoding="async" /><figcaption>${escapeHtml(caption)}</figcaption></figure>`
+
 const FAQ_HEADING = 'Common questions'
 const RELATED_HEADING = 'Related pages'
 
@@ -179,7 +184,9 @@ const renderContent = (content: PageContent) => {
             .join('')}</ol>`,
         )
       : '',
-    ...sections.map(({ id, heading, body }) => section(id, heading, markdown(body))),
+    ...sections.map(({ id, heading, body, image }) =>
+      section(id, heading, (image ? figure(image) : '') + markdown(body)),
+    ),
     ...terms.map(({ id, term, definition }) => section(id, term, markdown(definition))),
     faq
       ? section(
@@ -195,6 +202,8 @@ const renderContent = (content: PageContent) => {
 // Site-relative links would not resolve once the file is read outside the site.
 const absoluteLinks = (text: string) => text.replace(/\]\(\//g, `](${SITE_URL}/`)
 
+const markdownImage = (image?: ContentImage) => (image ? [`![${image.alt}](${image.src})`] : [])
+
 const renderMarkdownFile = (route: ContentRoute, content: PageContent) => {
   const { intro, steps, sections, terms = [], faq = [] } = content
   return `${absoluteLinks(
@@ -208,7 +217,7 @@ const renderMarkdownFile = (route: ContentRoute, content: PageContent) => {
             steps.items.map(({ name, text }, index) => `${index + 1}. **${name}.** ${text}`).join('\n'),
           ]
         : []),
-      ...sections.flatMap(({ heading, body }) => [`## ${heading}`, body]),
+      ...sections.flatMap(({ heading, body, image }) => [`## ${heading}`, ...markdownImage(image), body]),
       ...terms.flatMap(({ term, definition }) => [`## ${term}`, definition]),
       ...(faq.length ? [`## ${FAQ_HEADING}`] : []),
       ...faq.flatMap(({ question, answer }) => [`### ${question}`, answer]),
@@ -272,21 +281,27 @@ const renderBody = (routePath: string, title: string, description: string) => {
     body =
       paragraph(DOCUMENTATION_INTRO) +
       renderDocumentation() +
-      section(
-        'guides',
-        DOCUMENTATION_GUIDES_TITLE,
-        list(CONTENT_ROUTES.map((route) => `${link(route.path, route.name)}: ${escapeHtml(route.description)}`)),
-      )
+      CONTENT_GROUPS.map(({ id, group, heading: groupHeading }) =>
+        section(
+          id,
+          groupHeading,
+          list(
+            CONTENT_ROUTES.filter((route) => route.group === group).map(
+              (route) => `${link(route.path, route.name)}: ${escapeHtml(route.description)}`,
+            ),
+          ),
+        ),
+      ).join('')
   }
   if (routePath === '/developmentfund') {
     heading = FUND_TITLE
-    body = renderFund()
+    body = renderFund() + body
   }
   if (routePath === '/project') {
     heading = 'About PlantSwap'
-    body = PROJECT_FAQ.map(({ id, question, answer, link: source }) =>
+    body = `${PROJECT_FAQ.map(({ id, question, answer, link: source }) =>
       section(id, question, paragraph(answer) + `<p>${link(source.href, source.label)}</p>`),
-    ).join('')
+    ).join('')}${body}`
   }
 
   const parent = getIndexableRoute(routePath)?.parent
@@ -329,7 +344,10 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
       routes: CONTENT_ROUTES.filter(({ group }) => group === 'tool').map(({ path: toolPath }) => toolPath),
     },
     { heading: 'Trading and staking', routes: ['/swap', '/farms', '/gardens', '/verticalgardens', '/foundation/buy'] },
-    { heading: 'Funding and governance', routes: ['/developmentfund', '/foundation', '/vote', '/roadmap'] },
+    {
+      heading: 'Funding and governance',
+      routes: ['/developmentfund', '/foundation', '/foundation/donate', '/vote', '/roadmap'],
+    },
   ]
   return [
     `# ${SITE_NAME}`,
@@ -337,6 +355,8 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
     `> ${DEFAULT_META.description}`,
     '',
     `PLANT contract address on BNB Smart Chain (chain ID 56): ${PLANT_ADDRESS}`,
+    '',
+    'PlantSwap (plantswap.finance) is not related to apps for trading houseplants, or to PLANT tokens on other networks.',
     '',
     'Swaps use PancakeSwap V2 liquidity. PLANT is staked in Gardens; the older Pools ended on May 31, 2021.',
     '',

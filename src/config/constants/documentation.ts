@@ -1,6 +1,5 @@
 export const DOCUMENTATION_TITLE = 'PlantSwap documentation'
 export const DOCUMENTATION_INTRO = 'Set up your wallet on BNB Smart Chain, then swap, stake, farm and vote.'
-export const DOCUMENTATION_GUIDES_TITLE = 'All guides, references and calculators'
 
 export const NETWORK_SETUP = 'Add BNB Smart Chain to your wallet using these settings, then connect to PlantSwap.'
 
@@ -30,6 +29,7 @@ export const DOCUMENTATION_SECTIONS = [
       'On PlantSwap Swap, choose the token to spend and the token to receive. Enter an amount, review the quote and fees, then confirm the swap in your wallet.',
     links: [
       { label: 'Swap guide', href: '/documentation/how-to-swap-tokens' },
+      { label: 'Buy PLANT', href: '/documentation/how-to-buy-plant' },
       { label: 'Fix a failed swap', href: '/documentation/swap-failed' },
       { label: 'Go to Swap', href: '/swap' },
     ],
@@ -61,6 +61,7 @@ export const DOCUMENTATION_SECTIONS = [
     title: 'Contracts and developer resources',
     answer: 'PlantSwap publishes the source code for its BNB Smart Chain contracts and frontend on GitHub.',
     links: [
+      { label: 'Developer reference', href: '/documentation/developers' },
       { label: 'Contract addresses', href: '/documentation/contracts' },
       { label: 'Smart contracts on GitHub', href: 'https://github.com/PlantSwapFinance/plantswapfinance-contracts' },
       { label: 'All PlantSwap repositories', href: 'https://github.com/PlantSwapFinance' },
@@ -70,6 +71,9 @@ export const DOCUMENTATION_SECTIONS = [
     id: 'help',
     title: 'Get help',
     answer: 'Contact PlantSwap for help with wallet setup or with a step in these guides.',
-    links: [{ label: 'Contact us', href: '/contact-us' }],
+    links: [
+      { label: 'Contact us', href: '/contact-us' },
+      { label: 'Withdraw old deposits', href: '/documentation/withdraw-old-deposits' },
+    ],
   },
 ]

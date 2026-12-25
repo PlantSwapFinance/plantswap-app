@@ -1,4 +1,5 @@
 import { CONTENT_ROUTES, getContentRoute } from '../content/registry'
+import contracts from './contracts'
 import { PROJECT_FAQ } from './faq'
 import type { ContextApi } from 'contexts/Localization/types'
 import type { PageMeta } from './types'
@@ -8,26 +9,26 @@ export const SITE_NAME = 'PlantSwap'
 
 const og = (filename: string) => `${SITE_URL}/images/${filename}`
 
-export const DEFAULT_OG_IMAGE = og('plantswap.jpg')
+export const DEFAULT_OG_IMAGE = og('og/home.png')
 
-// X, Facebook, LinkedIn, Slack and most chat apps do not render SVG share
-// images, so every section points at the raster default until a dedicated
-// 1200x630 JPG/PNG card exists for it.
+// 1200x630 PNG cards: X, Facebook, LinkedIn, Slack and most chat apps do not render SVG share images.
 export const OG_IMAGES = {
   guide: og('og/documentation.png'),
   reference: og('og/plant-token.png'),
   tool: og('og/calculators.png'),
   vote: og('og/governance.png'),
-  farms: DEFAULT_OG_IMAGE,
-  garden: DEFAULT_OG_IMAGE,
-  verticalGardens: DEFAULT_OG_IMAGE,
-  collectibles: DEFAULT_OG_IMAGE,
-  foundation: DEFAULT_OG_IMAGE,
-  developmentFund: DEFAULT_OG_IMAGE,
-  project: DEFAULT_OG_IMAGE,
-  roadmap: DEFAULT_OG_IMAGE,
-  tree: DEFAULT_OG_IMAGE,
-  teams: DEFAULT_OG_IMAGE,
+  swap: og('og/swap.png'),
+  farms: og('og/earn.png'),
+  garden: og('og/earn.png'),
+  verticalGardens: og('og/earn.png'),
+  collectiblesFarms: og('og/earn.png'),
+  collectibles: og('og/collectibles.png'),
+  foundation: og('og/impact.png'),
+  developmentFund: og('og/impact.png'),
+  project: og('og/project.png'),
+  roadmap: og('og/project.png'),
+  tree: og('og/impact.png'),
+  teams: og('og/collectibles.png'),
 }
 
 export const DEFAULT_META: PageMeta = {
@@ -237,6 +238,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
         path,
         t('Swap BEP-20 Tokens on BNB Smart Chain'),
         'Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.',
+        OG_IMAGES.swap,
       ),
       path,
     )
@@ -280,7 +282,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
         path,
         t('Collectibles Farm — Stake NFTs to Earn PLANT'),
         'Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.',
-        OG_IMAGES.collectibles,
+        OG_IMAGES.collectiblesFarms,
       ),
       path,
     )
@@ -336,8 +338,8 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('About the Project — DeFi That Plants Trees'),
-        'Learn what PlantSwap does on BNB Smart Chain, what the PLANT token is used for, and how the Development Fund works.',
+        t('What Is PlantSwap? DeFi App on BNB Smart Chain'),
+        'What PlantSwap is: a DeFi app on BNB Smart Chain with the PLANT token and a tree fund. Key facts, history, and how to tell it from other PlantSwaps.',
         OG_IMAGES.project,
       ),
       path,
@@ -370,7 +372,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Development Fund — Burns and Donations'),
-        'See how the PlantSwap Development Fund allocates its balance to tree planting, PLANT burns, and operating expenses. Verify donations on-chain.',
+        'How the PlantSwap Development Fund is split between trees, PLANT burns and costs, what it has donated, and what its wallets hold. Verify it on-chain.',
         OG_IMAGES.developmentFund,
       ),
       path,
@@ -512,7 +514,7 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     name: 'Project',
     changefreq: 'monthly',
     priority: 0.7,
-    sources: ['src/views/Project', 'src/config/constants/faq.ts'],
+    sources: ['src/views/Project', 'src/config/constants/faq.ts', GUIDE_SOURCE],
   },
   {
     path: '/roadmap',
@@ -526,7 +528,12 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
     name: 'Development Fund',
     changefreq: 'weekly',
     priority: 0.7,
-    sources: ['src/views/DevelopmentFund', 'src/config/constants/fundWallets.ts', 'src/config/constants/donations.ts'],
+    sources: [
+      'src/views/DevelopmentFund',
+      'src/config/constants/fundWallets.ts',
+      'src/config/constants/donations.ts',
+      GUIDE_SOURCE,
+    ],
   },
   {
     path: '/tree',
@@ -565,15 +572,40 @@ export const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet
 export const NOINDEX_ROBOTS = 'noindex, follow'
 
 // Width and height of the share images, by URL. Unlisted images are sent without dimensions.
-export const OG_IMAGE_SIZES: Record<string, [number, number]> = {
-  [DEFAULT_OG_IMAGE]: [1058, 537],
-  ...Object.fromEntries(
-    [OG_IMAGES.guide, OG_IMAGES.reference, OG_IMAGES.tool, OG_IMAGES.vote].map((image) => [image, [1200, 630]]),
-  ),
-}
+export const OG_IMAGE_SIZES: Record<string, [number, number]> = Object.fromEntries(
+  [DEFAULT_OG_IMAGE, ...Object.values(OG_IMAGES)].map((image) => [image, [1200, 630]]),
+)
 
 const WEBSITE_ID = `${SITE_URL}/#website`
 const ORGANIZATION_ID = `${SITE_URL}/#organization`
+
+const SAME_AS = [
+  'https://x.com/plantswapdefi',
+  'https://github.com/PlantSwapFinance',
+  'https://t.me/plantswapfinance',
+  'https://plantswapfinance.medium.com',
+  'https://snapshot.box/#/s:plantswap.eth',
+  'https://www.npmjs.com/package/@plantswap/uikit',
+]
+
+// Repeated on every page: a crawler that reads one page cannot follow an @id to the home page.
+const PUBLISHER = {
+  '@type': 'Organization',
+  '@id': ORGANIZATION_ID,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: `${SITE_URL}/logo.png`,
+}
+
+// What PlantSwap's PLANT is, to tell it apart from tokens with the same symbol.
+const PLANT_TOKEN = {
+  '@type': 'Thing',
+  name: 'PLANT',
+  alternateName: 'PlantSwap token',
+  description: 'BEP-20 token of PlantSwap on BNB Smart Chain (chain ID 56)',
+  identifier: contracts.plant[56],
+  sameAs: `https://bscscan.com/token/${contracts.plant[56]}`,
+}
 
 const pageType = (path: string) => {
   if (path === '/project') return 'FAQPage'
@@ -605,15 +637,14 @@ export const getPageSchemas = (path: string, meta: PageMeta): Record<string, unk
         '@id': ORGANIZATION_ID,
         url,
         name: SITE_NAME,
+        alternateName: ['PlantSwap.finance', 'PlantSwap Finance'],
         logo: `${SITE_URL}/logo.png`,
         description: DEFAULT_META.description,
-        sameAs: [
-          'https://x.com/plantswapdefi',
-          'https://github.com/PlantSwapFinance',
-          'https://t.me/plantswapfinance',
-          'https://plantswapfinance.medium.com',
-          'https://snapshot.box/#/s:plantswap.eth',
-        ],
+        disambiguatingDescription:
+          'DeFi app on BNB Smart Chain with the PLANT token. Not related to apps or events for trading houseplants.',
+        foundingDate: '2021',
+        knowsAbout: ['Decentralized finance', 'BNB Smart Chain', 'Yield farming', 'Token staking', 'PLANT token'],
+        sameAs: SAME_AS,
       },
     ]
   }
@@ -635,15 +666,17 @@ export const getPageSchemas = (path: string, meta: PageMeta): Record<string, unk
       description: meta.description,
       url,
       inLanguage: 'en',
-      isPartOf: { '@id': WEBSITE_ID },
-      publisher: { '@id': ORGANIZATION_ID },
+      isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: SITE_NAME, url: `${SITE_URL}/` },
+      publisher: PUBLISHER,
       ...(content && {
         headline: content.heading,
         dateModified: content.updated,
-        author: { '@id': ORGANIZATION_ID },
+        author: PUBLISHER,
         image: meta.image,
       }),
+      ...(route.path === '/plant-token' && { about: PLANT_TOKEN }),
       ...(route.path === '/project' && {
+        about: { '@id': ORGANIZATION_ID },
         mainEntity: PROJECT_FAQ.map(({ question, answer }) => ({
           '@type': 'Question',
           name: question,

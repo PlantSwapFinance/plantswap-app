@@ -15,12 +15,22 @@ const Outer = styled(Box)<{ background?: string }>`
       visibility: hidden;
     }
 
-    &[data-wide='true'] {
+    &[data-wide] {
       background: linear-gradient(
         90deg,
-        ${({ theme }) => theme.colors.background}d9 40%,
-        ${({ theme }) => theme.colors.background}00 86%
+        ${({ theme }) => theme.colors.background}d9 var(--solid),
+        ${({ theme }) => theme.colors.background}00 var(--clear)
       );
+    }
+
+    &[data-wide='half'] {
+      --solid: 34%;
+      --clear: 60%;
+    }
+
+    &[data-wide='full'] {
+      --solid: 45%;
+      --clear: 88%;
     }
   }
 `
@@ -35,12 +45,12 @@ const VALLEY_HEIGHT = '350px'
 
 interface PageHeaderProps {
   background?: string
-  /** The text takes the whole width: in the valley it gets a soft backing. */
-  wide?: boolean
+  /** The text reaches the scenery, or lies over it: in the valley it gets a soft backing. */
+  wide?: 'half' | 'full'
   children?: React.ReactNode
 }
 
-const PageHeader: React.FC<PageHeaderProps> = ({ background, wide = false, children, ...props }) => {
+const PageHeader: React.FC<PageHeaderProps> = ({ background, wide, children, ...props }) => {
   const ref = useRef<HTMLDivElement>(null)
   useWorldOpening(ref)
   const inValley = useInValley()
@@ -52,7 +62,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ background, wide = false, child
       <Outer
         background={background}
         data-valley={inValley || undefined}
-        data-wide={wide || undefined}
+        data-wide={wide}
         style={{ minHeight }}
         {...props}
       >

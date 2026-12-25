@@ -81,10 +81,16 @@ export interface FarmUserDataResponse {
   earnings: string
 }
 
+/** The wallet whose farms were last asked for in full: the connected one. */
+let requestedAccount: string | undefined
+
 /**
  * Fetch user-specific farm data (allowance, balance, staked, earnings) for
  * the given account and pids. Replaces the legacy `fetchFarmUserDataAsync`
  * thunk.
+ *
+ * An answer for a wallet that has been switched away from meanwhile is
+ * dropped, so it never lands on the farms of the new one.
  */
 export const fetchFarmUserData = async ({
   account,
@@ -93,12 +99,16 @@ export const fetchFarmUserData = async ({
   account: string
   pids: number[]
 }): Promise<void> => {
+  const isFullFetch = nonArchivedFarms.every(({ pid }) => pids.includes(pid))
+  if (isFullFetch) requestedAccount = account
   try {
     const farmsToFetch = farmsConfig.filter((farmConfig) => pids.includes(farmConfig.pid))
     const userFarmAllowances = await fetchFarmUserAllowances(account, farmsToFetch)
     const userFarmTokenBalances = await fetchFarmUserTokenBalances(account, farmsToFetch)
     const userStakedBalances = await fetchFarmUserStakedBalances(account, farmsToFetch)
     const userFarmEarnings = await fetchFarmUserEarnings(account, farmsToFetch)
+
+    if (requestedAccount && requestedAccount !== account) return
 
     const rows: FarmUserDataResponse[] = userFarmAllowances.map((_, index) => ({
       pid: farmsToFetch[index].pid,
@@ -115,6 +125,7 @@ export const fetchFarmUserData = async ({
           return userDataEl ? { ...farm, userData: userDataEl } : farm
         }),
         userDataLoaded: true,
+        userDataAccount: isFullFetch ? account : state.userDataAccount,
       }),
       false,
       'farms/fetchFarmUserDataAsync/fulfilled',

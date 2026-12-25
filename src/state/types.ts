@@ -217,6 +217,8 @@ export interface FarmsState {
   data: Farm[]
   loadArchivedFarmsData: boolean
   userDataLoaded: boolean
+  /** The wallet every farm's `userData` belongs to. It lags behind the connected one after a switch. */
+  userDataAccount?: string
 }
 
 export interface VaultFees {
@@ -246,6 +248,8 @@ export interface PlantVault {
 export interface VerticalGardensState {
   data: VerticalGarden[]
   userDataLoaded: boolean
+  /** The wallet the `userData` belongs to. It lags behind the connected one after a switch. */
+  userDataAccount?: string
 }
 
 export interface CollectiblesFarmsState {

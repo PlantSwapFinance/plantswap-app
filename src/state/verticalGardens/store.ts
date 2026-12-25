@@ -45,6 +45,7 @@ export const setVerticalGardensPublicData = (payload: VerticalGarden[]): void =>
 
 export const setVerticalGardensUserData = (
   payload: VerticalGardensState['data'][number]['userData'][],
+  account: string,
 ): void => {
   useVerticalGardensStore.setState(
     (state) => ({
@@ -53,6 +54,7 @@ export const setVerticalGardensUserData = (
         return userPoolData ? { ...verticalGarden, userData: userPoolData } : verticalGarden
       }),
       userDataLoaded: true,
+      userDataAccount: account,
     }),
     false,
     'verticalGardens/setVerticalGardensUserData',
@@ -104,7 +106,11 @@ export const fetchVerticalGardensPublicData = async (): Promise<void> => {
   setVerticalGardensPublicData(rewardUpdateSeconds as VerticalGarden[])
 }
 
+/** The wallet whose vertical gardens were last asked for. */
+let requestedAccount: string | undefined
+
 export const fetchVerticalGardensUserData = async (account: string): Promise<void> => {
+  requestedAccount = account
   const allowances = await fetchVerticalGardensAllowance(account)
   const allowancesReward = await fetchVerticalGardensRewardAllowance(account)
   const allowancesPlant = await fetchVerticalGardensAllowancePlant(account)
@@ -134,7 +140,9 @@ export const fetchVerticalGardensUserData = async (account: string): Promise<voi
     compoundedReward: compoundedRewards[verticalGarden.vgId],
   }))
 
-  setVerticalGardensUserData(userData)
+  // The wallet changed meanwhile: these are not the stakes of the one on screen.
+  if (requestedAccount !== account) return
+  setVerticalGardensUserData(userData, account)
 }
 
 export const vgupdateUserAllowance = async (vgId: string, account: string): Promise<void> => {

@@ -31,6 +31,11 @@ const WATER_FRAGMENT = /* glsl */ `
   uniform float uRadius;
   uniform float uCoin;
   uniform float uShade;
+  #ifdef TWO_WATERS
+  uniform vec3 uDeep2;
+  uniform vec3 uShallow2;
+  uniform float uSplit;
+  #endif
   varying vec3 vView;
   varying vec2 vPlace;
   varying float vHeight;
@@ -38,7 +43,13 @@ const WATER_FRAGMENT = /* glsl */ `
     // One normal per facet, to match the low-poly shore.
     vec3 normal = normalize(cross(dFdx(vView), dFdy(vView)));
     float distance = length(vPlace);
-    vec3 color = mix(uDeep, uShallow, smoothstep(0.15, 0.95, distance / uRadius));
+    float shore = smoothstep(0.15, 0.95, distance / uRadius);
+    vec3 color = mix(uDeep, uShallow, shore);
+    #ifdef TWO_WATERS
+    // The two waters meet along a wavy line. Without any of one, the line lies outside the pond.
+    float line = (uSplit * 2.0 - 1.0) * 1.2 + 0.06 * sin(vPlace.y / uRadius * 9.0);
+    color = mix(color, mix(uDeep2, uShallow2, shore), smoothstep(-0.035, 0.035, vPlace.x / uRadius - line));
+    #endif
     color *= 0.5 + 0.68 * max(dot(normal, uSun), 0.0);
     color += uFoam * 0.55 * pow(max(dot(reflect(-uSun, normal), normalize(-vView)), 0.0), 24.0);
     color = mix(color, uFoam, smoothstep(0.018, 0.09, vHeight) * 0.75);
@@ -48,10 +59,19 @@ const WATER_FRAGMENT = /* glsl */ `
   }
 `
 
-/** Made here and not in JSX: fiber copies the uniforms it is given, so later changes would not arrive. */
-export const createWaterMaterial = () =>
+/**
+ * Made here and not in JSX: fiber copies the uniforms it is given, so later changes would not arrive.
+ * With `twoWaters`, `uSplit` is the part of the pond that has the first colour, from the left.
+ */
+export const createWaterMaterial = ({ twoWaters = false } = {}) =>
   new THREE.ShaderMaterial({
+    defines: twoWaters ? { TWO_WATERS: '' } : {},
     uniforms: {
+      ...(twoWaters && {
+        uDeep2: { value: new THREE.Color() },
+        uShallow2: { value: new THREE.Color() },
+        uSplit: { value: 0.5 },
+      }),
       uRadius: { value: 1 },
       uWaves: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
       uDeep: { value: new THREE.Color() },
@@ -66,8 +86,3 @@ export const createWaterMaterial = () =>
     side: THREE.DoubleSide,
     transparent: true,
   })
-
-export const WATER_COLORS = {
-  light: { deep: '#1f86b8', shallow: '#6fd0dc', foam: '#ffffff' },
-  dark: { deep: '#12506f', shallow: '#3d93a3', foam: '#dff4f7' },
-}

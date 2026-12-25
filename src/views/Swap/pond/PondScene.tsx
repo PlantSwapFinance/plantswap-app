@@ -19,7 +19,8 @@ import {
 import { MAX_DROPS } from 'components/Pond/pondModel'
 import { PondTarget, createPondClock, getDropPosition, getWaveHeight } from 'components/Pond/pondMotion'
 import { setInstance, useCoinFace, useDisposable } from 'components/Pond/sceneTools'
-import { WATER_COLORS, createWaterMaterial } from 'components/Pond/water'
+import { createWaterMaterial } from 'components/Pond/water'
+import { FIRST_WATER } from 'components/Pond/waterColors'
 
 const CAMERA = { position: [0, 4.3, 7.6] as [number, number, number], fov: 30, near: 0.1, far: 30 }
 /** Height of the coin's middle over the water while it hangs there, without its own radius. */
@@ -91,7 +92,7 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
   useEffect(() => wake(), [wake, target, isDark, reducedMotion])
 
   useEffect(() => {
-    const colors = isDark ? WATER_COLORS.dark : WATER_COLORS.light
+    const colors = isDark ? FIRST_WATER.dark : FIRST_WATER.light
     uniforms.uDeep.value.set(colors.deep)
     uniforms.uShallow.value.set(colors.shallow)
     uniforms.uFoam.value.set(colors.foam)

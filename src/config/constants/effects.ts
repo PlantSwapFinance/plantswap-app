@@ -11,6 +11,8 @@ export const EFFECTS_3D = {
   swap: true,
   /** The pool as a pond beside the swap form, where a trade lands as a coin. */
   pond: true,
+  /** The two springs that feed the pool's pond, beside the form to add liquidity. */
+  springs: true,
   /** The coin that burns away next to the burned PLANT numbers. */
   burn: true,
   /** The ring of leaves around the wallet button after connecting. */

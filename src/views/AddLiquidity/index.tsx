@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { TransactionResponse } from 'ethers'
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
@@ -40,6 +40,10 @@ import Dots from '../../components/Loader/Dots'
 import ConfirmAddModalBottom from './ConfirmAddModalBottom'
 import { currencyId } from '../../utils/currencyId'
 import PoolPriceBar from './PoolPriceBar'
+import PriceChangeCard from './PriceChangeCard'
+import { TODAY } from './priceChange'
+import { formatPoolShare, getPoolShare } from './poolShare'
+import FormWithSprings from './springs/FormWithSprings'
 import Page from '../Page'
 
 export default function AddLiquidity() {
@@ -78,6 +82,10 @@ export default function AddLiquidity() {
   const { onFieldAInput, onFieldBInput } = useMintActionHandlers(noLiquidity)
 
   const isValid = !error
+
+  // the "what if" price, for the card in the form and the pond beside it
+  const [priceStep, setPriceStep] = useState(TODAY)
+  useEffect(() => setPriceStep(TODAY), [currencyIdA, currencyIdB])
 
   // modal and loading
   const [attemptingTxn, setAttemptingTxn] = useState<boolean>(false) // clicked confirm
@@ -310,142 +318,170 @@ export default function AddLiquidity() {
 
   return (
     <Page>
-      <AppBody>
-        <AppHeader
-          title={t('Add Liquidity')}
-          subtitle={t('Add liquidity to receive LP tokens')}
-          helper={t(
-            'Liquidity providers earn a 0.17% trading fee on all trades made for that token pair, proportional to their share of the liquidity pool.',
-          )}
-          backTo="/pool"
-        />
-        <CardBody>
-          <AutoColumn gap="20px">
-            {noLiquidity && (
+      <FormWithSprings
+        springs={
+          addIsUnsupported || (currencyA && currencyB && pairState === PairState.INVALID)
+            ? null
+            : {
+                currencies: [currencyA ?? undefined, currencyB ?? undefined],
+                amounts: [parsedAmounts[Field.CURRENCY_A], parsedAmounts[Field.CURRENCY_B]],
+                fields: [formattedAmounts[Field.CURRENCY_A], formattedAmounts[Field.CURRENCY_B]],
+                onInput: [onFieldAInput, onFieldBInput],
+                pair,
+                isLoading: pairState === PairState.LOADING,
+                isNew: Boolean(noLiquidity),
+                share: getPoolShare({ noLiquidity, price, poolTokenPercentage }),
+                shareText: formatPoolShare({ noLiquidity, price, poolTokenPercentage }),
+                priceStep,
+              }
+        }
+      >
+        <AppBody>
+          <AppHeader
+            title={t('Add Liquidity')}
+            subtitle={t('Add liquidity to receive LP tokens')}
+            helper={t(
+              'Liquidity providers earn a 0.17% trading fee on all trades made for that token pair, proportional to their share of the liquidity pool.',
+            )}
+            backTo="/pool"
+          />
+          <CardBody>
+            <AutoColumn gap="20px">
+              {noLiquidity && (
+                <ColumnCenter>
+                  <Message variant="warning">
+                    <div>
+                      <Text bold mb="8px">
+                        {t('You are the first liquidity provider.')}
+                      </Text>
+                      <Text mb="8px">{t('The ratio of tokens you add will set the price of this pool.')}</Text>
+                      <Text>{t('Once you are happy with the rate click supply to review.')}</Text>
+                    </div>
+                  </Message>
+                </ColumnCenter>
+              )}
+              <CurrencyInputPanel
+                value={formattedAmounts[Field.CURRENCY_A]}
+                onUserInput={onFieldAInput}
+                onMax={() => {
+                  onFieldAInput(maxAmounts[Field.CURRENCY_A]?.toExact() ?? '')
+                }}
+                onCurrencySelect={handleCurrencyASelect}
+                showMaxButton={!atMaxAmounts[Field.CURRENCY_A]}
+                currency={currencies[Field.CURRENCY_A]}
+                id="add-liquidity-input-tokena"
+                showCommonBases
+              />
               <ColumnCenter>
-                <Message variant="warning">
-                  <div>
-                    <Text bold mb="8px">
-                      {t('You are the first liquidity provider.')}
-                    </Text>
-                    <Text mb="8px">{t('The ratio of tokens you add will set the price of this pool.')}</Text>
-                    <Text>{t('Once you are happy with the rate click supply to review.')}</Text>
-                  </div>
-                </Message>
+                <AddIcon width="16px" />
               </ColumnCenter>
-            )}
-            <CurrencyInputPanel
-              value={formattedAmounts[Field.CURRENCY_A]}
-              onUserInput={onFieldAInput}
-              onMax={() => {
-                onFieldAInput(maxAmounts[Field.CURRENCY_A]?.toExact() ?? '')
-              }}
-              onCurrencySelect={handleCurrencyASelect}
-              showMaxButton={!atMaxAmounts[Field.CURRENCY_A]}
-              currency={currencies[Field.CURRENCY_A]}
-              id="add-liquidity-input-tokena"
-              showCommonBases
-            />
-            <ColumnCenter>
-              <AddIcon width="16px" />
-            </ColumnCenter>
-            <CurrencyInputPanel
-              value={formattedAmounts[Field.CURRENCY_B]}
-              onUserInput={onFieldBInput}
-              onCurrencySelect={handleCurrencyBSelect}
-              onMax={() => {
-                onFieldBInput(maxAmounts[Field.CURRENCY_B]?.toExact() ?? '')
-              }}
-              showMaxButton={!atMaxAmounts[Field.CURRENCY_B]}
-              currency={currencies[Field.CURRENCY_B]}
-              id="add-liquidity-input-tokenb"
-              showCommonBases
-            />
-            {currencies[Field.CURRENCY_A] && currencies[Field.CURRENCY_B] && pairState !== PairState.INVALID && (
-              <>
-                <LightCard padding="0px" borderRadius="20px">
-                  <RowBetween padding="1rem">
-                    <Text fontSize="14px">
-                      {noLiquidity ? t('Initial prices and pool share') : t('Prices and pool share')}
-                    </Text>
-                  </RowBetween>{' '}
-                  <LightCard padding="1rem" borderRadius="20px">
-                    <PoolPriceBar
-                      currencies={currencies}
-                      poolTokenPercentage={poolTokenPercentage}
-                      noLiquidity={noLiquidity}
-                      price={price}
-                    />
+              <CurrencyInputPanel
+                value={formattedAmounts[Field.CURRENCY_B]}
+                onUserInput={onFieldBInput}
+                onCurrencySelect={handleCurrencyBSelect}
+                onMax={() => {
+                  onFieldBInput(maxAmounts[Field.CURRENCY_B]?.toExact() ?? '')
+                }}
+                showMaxButton={!atMaxAmounts[Field.CURRENCY_B]}
+                currency={currencies[Field.CURRENCY_B]}
+                id="add-liquidity-input-tokenb"
+                showCommonBases
+              />
+              {currencies[Field.CURRENCY_A] && currencies[Field.CURRENCY_B] && pairState !== PairState.INVALID && (
+                <>
+                  <LightCard padding="0px" borderRadius="20px">
+                    <RowBetween padding="1rem">
+                      <Text fontSize="14px">
+                        {noLiquidity ? t('Initial prices and pool share') : t('Prices and pool share')}
+                      </Text>
+                    </RowBetween>{' '}
+                    <LightCard padding="1rem" borderRadius="20px">
+                      <PoolPriceBar
+                        currencies={currencies}
+                        poolTokenPercentage={poolTokenPercentage}
+                        noLiquidity={noLiquidity}
+                        price={price}
+                      />
+                    </LightCard>
                   </LightCard>
-                </LightCard>
-              </>
-            )}
+                </>
+              )}
 
-            {addIsUnsupported ? (
-              <Button disabled mb="4px">
-                {t('Unsupported Asset')}
-              </Button>
-            ) : !account ? (
-              <ConnectWalletButton />
-            ) : (
-              <AutoColumn gap="md">
-                <LowBnbBalanceNotice />
-                {(approvalA === ApprovalState.NOT_APPROVED ||
-                  approvalA === ApprovalState.PENDING ||
-                  approvalB === ApprovalState.NOT_APPROVED ||
-                  approvalB === ApprovalState.PENDING) &&
-                  isValid && (
-                    <RowBetween>
-                      {approvalA !== ApprovalState.APPROVED && (
-                        <Button
-                          onClick={approveACallback}
-                          disabled={approvalA === ApprovalState.PENDING}
-                          width={approvalB !== ApprovalState.APPROVED ? '48%' : '100%'}
-                        >
-                          {approvalA === ApprovalState.PENDING ? (
-                            <Dots>{t('Enabling %asset%', { asset: currencies[Field.CURRENCY_A]?.symbol })}</Dots>
-                          ) : (
-                            t('Enable %asset%', { asset: currencies[Field.CURRENCY_A]?.symbol })
-                          )}
-                        </Button>
-                      )}
-                      {approvalB !== ApprovalState.APPROVED && (
-                        <Button
-                          onClick={approveBCallback}
-                          disabled={approvalB === ApprovalState.PENDING}
-                          width={approvalA !== ApprovalState.APPROVED ? '48%' : '100%'}
-                        >
-                          {approvalB === ApprovalState.PENDING ? (
-                            <Dots>{t('Enabling %asset%', { asset: currencies[Field.CURRENCY_B]?.symbol })}</Dots>
-                          ) : (
-                            t('Enable %asset%', { asset: currencies[Field.CURRENCY_B]?.symbol })
-                          )}
-                        </Button>
-                      )}
-                    </RowBetween>
-                  )}
-                <Button
-                  variant={
-                    !isValid && !!parsedAmounts[Field.CURRENCY_A] && !!parsedAmounts[Field.CURRENCY_B]
-                      ? 'danger'
-                      : 'primary'
-                  }
-                  onClick={() => {
-                    if (expertMode) {
-                      onAdd()
-                    } else {
-                      onPresentAddLiquidityModal()
-                    }
-                  }}
-                  disabled={!isValid || approvalA !== ApprovalState.APPROVED || approvalB !== ApprovalState.APPROVED}
-                >
-                  {error ?? t('Supply')}
+              {currencyA && currencyB && pairState !== PairState.INVALID && !addIsUnsupported && (
+                <PriceChangeCard
+                  currencies={[currencyA, currencyB]}
+                  amounts={[parsedAmounts[Field.CURRENCY_A], parsedAmounts[Field.CURRENCY_B]]}
+                  step={priceStep}
+                  onStep={setPriceStep}
+                />
+              )}
+
+              {addIsUnsupported ? (
+                <Button disabled mb="4px">
+                  {t('Unsupported Asset')}
                 </Button>
-              </AutoColumn>
-            )}
-          </AutoColumn>
-        </CardBody>
-      </AppBody>
+              ) : !account ? (
+                <ConnectWalletButton />
+              ) : (
+                <AutoColumn gap="md">
+                  <LowBnbBalanceNotice />
+                  {(approvalA === ApprovalState.NOT_APPROVED ||
+                    approvalA === ApprovalState.PENDING ||
+                    approvalB === ApprovalState.NOT_APPROVED ||
+                    approvalB === ApprovalState.PENDING) &&
+                    isValid && (
+                      <RowBetween>
+                        {approvalA !== ApprovalState.APPROVED && (
+                          <Button
+                            onClick={approveACallback}
+                            disabled={approvalA === ApprovalState.PENDING}
+                            width={approvalB !== ApprovalState.APPROVED ? '48%' : '100%'}
+                          >
+                            {approvalA === ApprovalState.PENDING ? (
+                              <Dots>{t('Enabling %asset%', { asset: currencies[Field.CURRENCY_A]?.symbol })}</Dots>
+                            ) : (
+                              t('Enable %asset%', { asset: currencies[Field.CURRENCY_A]?.symbol })
+                            )}
+                          </Button>
+                        )}
+                        {approvalB !== ApprovalState.APPROVED && (
+                          <Button
+                            onClick={approveBCallback}
+                            disabled={approvalB === ApprovalState.PENDING}
+                            width={approvalA !== ApprovalState.APPROVED ? '48%' : '100%'}
+                          >
+                            {approvalB === ApprovalState.PENDING ? (
+                              <Dots>{t('Enabling %asset%', { asset: currencies[Field.CURRENCY_B]?.symbol })}</Dots>
+                            ) : (
+                              t('Enable %asset%', { asset: currencies[Field.CURRENCY_B]?.symbol })
+                            )}
+                          </Button>
+                        )}
+                      </RowBetween>
+                    )}
+                  <Button
+                    variant={
+                      !isValid && !!parsedAmounts[Field.CURRENCY_A] && !!parsedAmounts[Field.CURRENCY_B]
+                        ? 'danger'
+                        : 'primary'
+                    }
+                    onClick={() => {
+                      if (expertMode) {
+                        onAdd()
+                      } else {
+                        onPresentAddLiquidityModal()
+                      }
+                    }}
+                    disabled={!isValid || approvalA !== ApprovalState.APPROVED || approvalB !== ApprovalState.APPROVED}
+                  >
+                    {error ?? t('Supply')}
+                  </Button>
+                </AutoColumn>
+              )}
+            </AutoColumn>
+          </CardBody>
+        </AppBody>
+      </FormWithSprings>
       {!addIsUnsupported ? (
         pair && !noLiquidity && pairState !== PairState.INVALID ? (
           <AutoColumn style={{ minWidth: '20rem', width: '100%', maxWidth: '400px', marginTop: '1rem' }}>

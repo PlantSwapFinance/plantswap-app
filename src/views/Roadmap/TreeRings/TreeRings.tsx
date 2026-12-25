@@ -229,7 +229,7 @@ type EntryKind = RecordKind | 'plan'
 const SWATCHES: Record<EntryKind, string> = {
   milestone: 'radial-gradient(circle, #f0b93a 30%, #f3b6cf 34%)',
   donation: '#47b85b',
-  burn: 'radial-gradient(circle, #ffc35a 15%, #f0450c 50%, #2b1710 75%)',
+  burn: '#a5713f',
   plan: '#9ccf7a',
 }
 

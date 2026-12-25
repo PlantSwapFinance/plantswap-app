@@ -150,6 +150,19 @@ describe('stops', () => {
     expect(radii).toEqual([...radii].sort((a, b) => a - b))
   })
 
+  it('never zoom in: the camera stays far enough to see the trunk as a whole', () => {
+    const trunkRadius = rings[rings.length - 1].outerRadius
+    stops.forEach(({ view }) => expect(view.distance).toBeGreaterThan(trunkRadius * 2.5))
+    const distances = stops.map(({ view }) => view.distance)
+    expect(Math.max(...distances) / Math.min(...distances)).toBeLessThan(1.3)
+  })
+
+  it('grow the tree one ring at a time, and show all of it at both ends', () => {
+    const grown = (id: string) => stops.find((stop) => stop.id === id).view.grown
+    expect([2021, 2022, 2023].map((year) => grown(`ring-${year}`))).toEqual([1, 2, 3])
+    expect([START_STOP, PLANNED_STOP, WHOLE_TREE_STOP].map(grown)).toEqual([3, 3, 3])
+  })
+
   it('follow the scroll both ways, and hold at both ends', () => {
     const positions = [100, 200, 400]
     expect(getStopProgress(positions, 0)).toBe(0)

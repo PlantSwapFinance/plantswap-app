@@ -13,6 +13,17 @@ const RING_PROFILE = [
   [0.85, 0.018],
   [1, -0.02],
 ]
+/** The faces of a ring that show when it stands out. Apart from the profile, to keep the edges sharp. */
+const RING_WALLS = [
+  [
+    [0, -0.7],
+    [0, -0.02],
+  ],
+  [
+    [1, -0.02],
+    [1, -0.7],
+  ],
+]
 /** How far the trunk goes down before the ground. */
 export const TRUNK_HEIGHT = 1.7
 
@@ -58,7 +69,9 @@ export const createCutGeometry = (rings: Ring[]): THREE.BufferGeometry => {
     [1, -0.02],
   ])
   rings.forEach(({ innerRadius, outerRadius, status }, ring) =>
-    addDisc(innerRadius, outerRadius, ring, status === 'unknown', RING_PROFILE),
+    [RING_PROFILE, ...RING_WALLS].forEach((profile) =>
+      addDisc(innerRadius, outerRadius, ring, status === 'unknown', profile),
+    ),
   )
 
   const geometry = new THREE.BufferGeometry()
@@ -85,7 +98,7 @@ export const createSideGeometry = (trunkRadius: number): THREE.BufferGeometry =>
     const down = row / (rows - 1)
     for (let step = 0; step <= columns; step++) {
       const angle = (step / columns) * TURN
-      const ridge = row === 0 ? 0 : (ridges[step % columns] - 0.3) * 0.12
+      const ridge = row === 0 ? 0 : ridges[step % columns] * 0.12
       const roots = down ** 3 * (0.55 + 0.3 * Math.sin(angle * 5 + 1))
       const reach = trunkRadius * getOutline(angle) + ridge + roots
       positions.push(reach * Math.sin(angle), -0.02 - down * TRUNK_HEIGHT, reach * Math.cos(angle))
@@ -100,12 +113,12 @@ export const createSideGeometry = (trunkRadius: number): THREE.BufferGeometry =>
   return flat
 }
 
-const PLATE_STEPS = 9
+const PLATE_STEPS = 14
 const PLATE_DEPTH = 1.15
 /** Share of its slice a plate covers. The gaps are the bark that is still missing. */
-const PLATE_COVER = 0.84
-const PLATE_TOP = new THREE.Color('#a97c52')
-const PLATE_FACE = new THREE.Color('#5d3f2b')
+const PLATE_COVER = 0.9
+const PLATE_TOP = new THREE.Color('#b98d60')
+const PLATE_FACE = new THREE.Color('#86603f')
 
 /** One loose plate of bark per planned entry. `aPlate` tells the material which one a vertex belongs to. */
 export const createBarkGeometry = (trunkRadius: number, count: number): THREE.BufferGeometry => {
@@ -159,29 +172,62 @@ export const createBarkGeometry = (trunkRadius: number, count: number): THREE.Bu
   return geometry
 }
 
-/** Moss around the trunk that fades out, so the page shows where the ground ends. */
+const GROUND_ROWS = 14
+const GROUND_COLUMNS = 72
+
+/** A meadow around the trunk that fades out, so the page shows where the ground ends. */
 export const createGroundGeometry = (trunkRadius: number): THREE.BufferGeometry => {
   const random = createRandom(3)
-  const reach = trunkRadius * 2.6
-  const columns = 56
-  const geometry = new THREE.RingGeometry(trunkRadius * 0.8, reach, columns, 10).rotateX(-Math.PI / 2)
+  const reach = trunkRadius * 2.3
+  const geometry = new THREE.RingGeometry(trunkRadius * 0.8, reach, GROUND_COLUMNS, GROUND_ROWS).rotateX(-Math.PI / 2)
   const { position } = geometry.attributes
   const colors: number[] = []
   const color = new THREE.Color()
-  const [light, dark] = [new THREE.Color('#79b765'), new THREE.Color('#4f8f4a')]
+  const [light, dark] = [new THREE.Color('#8cc873'), new THREE.Color('#6fb05c')]
   // The first and last column of each circle are the same place, and must match to leave no gap.
   const bumps = Array.from({ length: position.count }, () => [random(), random()])
   for (let i = 0; i < position.count; i++) {
-    const [height, tone] = bumps[i % (columns + 1) === columns ? i - columns : i]
+    const [height, tone] = bumps[i % (GROUND_COLUMNS + 1) === GROUND_COLUMNS ? i - GROUND_COLUMNS : i]
     const distance = Math.hypot(position.getX(i), position.getZ(i))
-    position.setY(i, (height - 0.5) * 0.22)
+    position.setY(i, (height - 0.5) * 0.12)
     color.copy(dark).lerp(light, tone)
-    const alpha = 1 - THREE.MathUtils.smoothstep(distance, trunkRadius * 1.35, reach * 0.97)
+    const alpha = 1 - THREE.MathUtils.smoothstep(distance, trunkRadius * 1.45, reach * 0.97)
     colors.push(color.r, color.g, color.b, alpha)
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4))
   geometry.computeVertexNormals()
   return geometry
+}
+
+/** Three blades from one root, about 0.35 high. They take the light like the ground, so none turns dark. */
+export const createGrassGeometry = (): THREE.BufferGeometry => {
+  const geometry = mergeParts(
+    [-0.35, 0.05, 0.4].map((tilt, blade) =>
+      paint(new THREE.ConeGeometry(0.035, 0.34 - blade * 0.05, 3, 1, true), blade % 2 ? '#a5dc8c' : '#93cf79', {
+        position: [Math.sin(tilt) * -0.14, 0.14, (blade - 1) * 0.05],
+        rotation: [0, blade, tilt],
+      }),
+    ),
+  )
+  const { normal } = geometry.attributes
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0)
+  return geometry
+}
+
+/** Grass on the ground around the trunk. Decoration: it stands for nothing. */
+export const getGrassMatrices = (trunkRadius: number, count: number): THREE.Matrix4[] => {
+  const random = createRandom(17)
+  return Array.from({ length: count }, () => {
+    const angle = random() * TURN
+    // Thick at the foot of the trunk, thinner towards the edge of the meadow.
+    const radius = trunkRadius * (1.2 + 0.55 * random() ** 1.6)
+    const size = 0.7 + random() * 0.9
+    return new THREE.Matrix4().compose(
+      new THREE.Vector3(radius * Math.sin(angle), 0, radius * Math.cos(angle)),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, random() * TURN, 0)),
+      new THREE.Vector3(size, size, size),
+    )
+  })
 }
 
 /** A donation: two leaves out of a cushion of moss. Origin on the cut, about 0.4 high. */

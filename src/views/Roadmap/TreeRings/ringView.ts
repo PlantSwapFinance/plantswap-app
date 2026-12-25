@@ -16,8 +16,10 @@ export interface RingView {
   distance: number
   /** Of the camera above the cut, in radians. */
   elevation: number
-  /** Index of the ring in view. The bark comes after the last ring. */
+  /** Index of the ring in view, which stands out of the wood. The bark comes after the last ring. */
   ring: number
+  /** How many rings the tree has grown. The later ones are pale and bare until the text gets there. */
+  grown: number
   /** Index of the planned entry in view, far from all of them when negative. */
   plan: number
 }
@@ -33,10 +35,18 @@ export const WHOLE_TREE_STOP = 'whole-tree'
 export const getRingStop = (year: number): string => `ring-${year}`
 
 export const BARK_WIDTH = 0.6
-/** Far enough that no plate of the bark reacts. */
-const NO_PLAN = -2
+/** Far enough from every index that no ring or plate reacts. */
+const NONE = -2
 
-const CLOSE = { distance: 3.1, elevation: 0.9 }
+/**
+ * Distances and radii are shares of the trunk, bark included. The visitor
+ * always sees the tree and not a close-up of it: the camera only leans in,
+ * and what is being read stands out by itself.
+ */
+const WHOLE = { distance: 3.3, elevation: 1.05 }
+const READING = { distance: 2.75, elevation: 0.92 }
+/** How far towards the place being read the camera leans, from the centre. */
+const LEAN = 0.45
 
 const TURN = Math.PI * 2
 
@@ -57,22 +67,21 @@ export const getStops = (rings: Ring[], plans: TreePlan[]): TreeStop[] => {
     stops.push({ id, view: { ...view, angle } })
   }
 
-  add(START_STOP, { ...CLOSE, radius: 0, ring: 0, plan: NO_PLAN })
+  const reach = trunkRadius + BARK_WIDTH
+  const whole = { distance: WHOLE.distance * reach, elevation: WHOLE.elevation, radius: 0, grown: rings.length }
+  const reading = { distance: READING.distance * reach, elevation: READING.elevation }
+
+  add(START_STOP, { ...whole, ring: NONE, plan: NONE })
   rings.forEach(({ year, innerRadius, outerRadius, marks }, ring) => {
-    const view = { ...CLOSE, radius: (innerRadius + outerRadius) / 2, ring, plan: NO_PLAN }
+    const radius = ((innerRadius + outerRadius) / 2) * LEAN
+    const view = { ...reading, radius, ring, grown: ring + 1, plan: NONE }
     add(getRingStop(year), view, marks[0]?.angle)
     marks.forEach((mark) => add(mark.record.id, view, mark.angle))
   })
-  const bark = { distance: 4.4, elevation: 0.8, radius: trunkRadius + BARK_WIDTH / 2, ring: rings.length }
-  add(PLANNED_STOP, { ...bark, plan: NO_PLAN }, plans.length ? getPlateAngle(0, plans.length) : undefined)
+  const bark = { ...reading, radius: reach * LEAN, ring: rings.length, grown: rings.length }
+  add(PLANNED_STOP, { ...bark, plan: NONE }, plans.length ? getPlateAngle(0, plans.length) : undefined)
   plans.forEach(({ id }, plan) => add(id, { ...bark, plan }, getPlateAngle(plan, plans.length)))
-  add(WHOLE_TREE_STOP, {
-    distance: trunkRadius * 3.7,
-    elevation: 1.05,
-    radius: trunkRadius * 0.12,
-    ring: rings.length,
-    plan: plans.length + 1,
-  })
+  add(WHOLE_TREE_STOP, { ...whole, ring: rings.length + 1, plan: plans.length + 1 })
   return stops
 }
 
@@ -107,6 +116,7 @@ export const getViewAt = (stops: TreeStop[], progress: number): RingView => {
     distance: mix(from.distance, to.distance, share),
     elevation: mix(from.elevation, to.elevation, share),
     ring: mix(from.ring, to.ring, share),
+    grown: mix(from.grown, to.grown, share),
     plan: mix(from.plan, to.plan, share),
   }
 }

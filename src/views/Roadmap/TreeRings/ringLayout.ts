@@ -9,11 +9,11 @@ import type { TreeRecord } from './types'
 const TURN = Math.PI * 2
 
 /** The pith, inside the first ring. */
-export const PITH_RADIUS = 0.35
+export const PITH_RADIUS = 0.7
 /** Width of a ring with nothing on it: thin, but always there. */
 export const RING_BASE_WIDTH = 0.34
 /** Room each mark gets on its ring. */
-const MARK_SPACING = 0.46
+const MARK_SPACING = 0.68
 
 /**
  * The one rule for how wide a ring is: a thin base, plus as much again times

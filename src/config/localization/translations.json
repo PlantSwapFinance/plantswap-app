@@ -2195,5 +2195,15 @@
   "LP tokens of our live and finished farms that you hold or have staked.": "LP tokens of our live and finished farms that you hold or have staked.",
   "Search Vertical Gardens": "Search Vertical Gardens",
   "Search Collectibles Farms": "Search Collectibles Farms",
-  "Search Gardens": "Search Gardens"
+  "Search Gardens": "Search Gardens",
+  "Card view": "Card view",
+  "Table view": "Table view",
+  "Rewards updated": "Rewards updated",
+  "This Garden has a %fee%% deposit fee!": "This Garden has a %fee%% deposit fee!",
+  "In basis points: 100 = 1%": "In basis points: 100 = 1%",
+  "%field% must be a whole number": "%field% must be a whole number",
+  "Wrap": "Wrap",
+  "Unwrap": "Unwrap",
+  "No limit": "No limit",
+  "Admin": "Admin"
 }

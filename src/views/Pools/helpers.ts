@@ -1,4 +1,6 @@
 import BigNumber from 'bignumber.js'
+import { ContextApi } from 'contexts/Localization/types'
+import { getEarnings } from 'components/PoolList/earnings'
 import { Pool } from 'state/types'
 import { getRoi, tokenEarnedPerThousandDollarsCompounding } from 'utils/compoundApyHelpers'
 import { getBalanceNumber, getFullDisplayBalance, getDecimalAmount } from 'utils/formatBalance'
@@ -88,4 +90,24 @@ export const getPoolBlockInfo = (pool: Pool, currentBlock: number) => {
   const hasPoolStarted = blocksUntilStart === 0 && blocksRemaining > 0
   const blocksToDisplay = hasPoolStarted ? blocksRemaining : blocksUntilStart
   return { shouldShowBlockCountdown, blocksUntilStart, blocksRemaining, hasPoolStarted, blocksToDisplay }
+}
+
+export const getPoolEarnings = ({ userData, earningToken, earningTokenPrice }: Pool) =>
+  getEarnings(userData?.pendingReward, earningToken, earningTokenPrice)
+
+/** What the pool pays, and what it takes. */
+export const getPoolTitles = (
+  { stakingToken, earningToken, isAutoVault }: Pool,
+  t: ContextApi['t'],
+): { title: string; subtitle: string } => {
+  if (isAutoVault) {
+    return { title: `${t('Auto')} ${earningToken.symbol}`, subtitle: t('Automatic restaking') }
+  }
+  if (earningToken.symbol === 'PLANT' && stakingToken.symbol === 'PLANT') {
+    return { title: `${t('Manual')} ${earningToken.symbol}`, subtitle: t('Earn PLANT, stake PLANT') }
+  }
+  return {
+    title: `${t('Earn')} ${earningToken.symbol}`,
+    subtitle: t('Stake %symbol%', { symbol: stakingToken.symbol }),
+  }
 }

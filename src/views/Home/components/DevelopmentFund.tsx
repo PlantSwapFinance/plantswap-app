@@ -1,70 +1,93 @@
 import React from 'react'
 import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
-import { Flex, Text, Heading, Link } from '@plantswap/uikit'
-import { JOURNEY_LINK_CLASS, JOURNEY_ON, JourneyScrim } from '../scene/journeyStyles'
+import { Heading, Link, Text } from '@plantswap/uikit'
+import { DEVELOPMENT_FUND_SPLIT } from 'config/constants/fundWallets'
+import { useTranslation } from 'contexts/Localization'
+import { JOURNEY_LINK_CLASS, JOURNEY_SIZED, JourneyScrim } from '../scene/journeyStyles'
+import { reveal } from './reveal'
 
-const Grid = styled.div`
-  display: grid;
-  grid-gap: 8px;
-  margin-top: 24px;
-  grid-template-columns: repeat(2, auto);
-
-  ${({ theme }) => theme.mediaQueries.sm} {
-    grid-gap: 16px;
-  }
-
-  ${({ theme }) => theme.mediaQueries.md} {
-    grid-gap: 32px;
-    grid-template-columns: repeat(4, auto);
-  }
+const Words = styled(JourneyScrim)`
+  ${reveal}
+  max-width: 640px;
 
   /* Leaves the right half of the page to the scene. */
-  ${JOURNEY_ON} {
-    grid-template-columns: minmax(0, 46%);
+  ${JOURNEY_SIZED} {
+    width: 44%;
+    max-width: 520px;
   }
 `
 
-const AllocationList = styled.ul`
+const Split = styled.ul`
   list-style: none;
-  margin: 0 0 24px;
+  margin: 24px 0;
   padding: 0;
 `
 
-const DevelopmentFund = () => {
+/** As wide as its share, so the split can be seen and not only read. */
+const Share = styled.li<{ $share: number; $color: string }>`
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 8px 0 14px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 4px;
+    width: ${({ $share }) => $share}%;
+    height: 6px;
+    border-radius: 3px;
+    background: ${({ $color }) => $color};
+  }
+`
+
+const Percent = styled.span`
+  min-width: 84px;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text};
+`
+
+const SHARES = [
+  { id: 'trees', text: 'plants trees', color: '#47b85b' },
+  { id: 'burn', text: 'is burned, to lower the total supply', color: '#8d9a92' },
+  { id: 'treasury', text: 'stays in the treasury for operating expenses', color: '#e0a92e' },
+] as const
+
+const BASIS_POINTS_PER_PERCENT = 100
+
+const DevelopmentFund: React.FC = () => {
+  const { t } = useTranslation()
   return (
-    <Grid>
-      <JourneyScrim as={Flex} flexDirection="column" mb="32px">
-        <Heading as="h2" size="xl" mb="32px">
-          The PlantSwap Development Fund will help plant trees and other environmental causes
-        </Heading>
-        <Text mb="24px">
-          Some pools will have deposit fees as well as some of the transactions with the Master Gardener smart contract
-          results in PLANT being created and sent to the Development Fund address. What will we do with the fund?
-        </Text>
-        <AllocationList>
-          <Text as="li">
-            45%<span aria-hidden="true">🌲</span> will go to plant trees <span aria-hidden="true">🌲</span>
-          </Text>
-          <Text as="li">
-            45%<span aria-hidden="true">🔥</span> will be burned to lower the total supply{' '}
-            <span aria-hidden="true">🔥</span>
-          </Text>
-          <Text as="li">
-            10%<span aria-hidden="true">💸</span> will be kept in treasury to cover operating expenses{' '}
-            <span aria-hidden="true">💸</span>
-          </Text>
-        </AllocationList>
-        <Text>Community governance chooses the organizations and causes to support</Text>
-        <Text>
-          PlantSwap governance is live on Snapshot. PLANT holders vote on which causes to support, what goals to focus
-          on, and how the economic incentives of this ecosystem are set.
-        </Text>
-        <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to="/vote" mt="8px">
-          Vote on proposals
-        </Link>
-      </JourneyScrim>
-    </Grid>
+    <Words>
+      <Heading as="h2" scale="xl" color="secondary" mb="24px">
+        {t('Where the Development Fund goes')}
+      </Heading>
+      <Text>{t('The fund fills with new PLANT and deposit fees, and is split three ways.')}</Text>
+      <Split>
+        {SHARES.map(({ id, text, color }) => {
+          const share = DEVELOPMENT_FUND_SPLIT[id] / BASIS_POINTS_PER_PERCENT
+          return (
+            <Share key={id} $share={share} $color={color}>
+              <Percent>{share}%</Percent>
+              <Text as="span">{t(text)}</Text>
+            </Share>
+          )
+        })}
+      </Split>
+      <Text mb="16px">
+        {t(
+          'PLANT holders vote on Snapshot on which causes to support, what goals to focus on, and how the economic incentives are set.',
+        )}
+      </Text>
+      <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to="/vote">
+        {t('Vote on proposals')}
+      </Link>
+    </Words>
   )
 }
 

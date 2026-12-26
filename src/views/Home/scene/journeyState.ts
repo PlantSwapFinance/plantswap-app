@@ -6,8 +6,14 @@ import { createContext, useContext } from 'react'
  * moving through the journey never renders React.
  */
 export interface JourneyState {
-  /** Damped scroll progress, 0 to 1. */
+  /** Damped scroll progress, 0 to `JOURNEY_END`. */
   progress: number
+  /** How fast the progress changes, per second. Its sign is the direction. */
+  velocity: number
+  /** 1 on pages that only show the scenery in their header, 0 at home. */
+  framed: number
+  /** What the camera looks at. */
+  target: { x: number; y: number; z: number }
   /** The part of the flow that comes from staying in the fund section. */
   dwell: number
   /** Drives the river and everything it feeds. See coinFlow.ts. */
@@ -20,6 +26,9 @@ export interface JourneyState {
 
 export const createJourneyState = (): JourneyState => ({
   progress: 0,
+  velocity: 0,
+  framed: 0,
+  target: { x: 0, y: 1, z: 0 },
   dwell: 0,
   flow: 0,
   landView: { plot: 0, seed: 0 },

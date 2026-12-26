@@ -27,7 +27,7 @@ const SeedMound: React.FC = () => {
   useEffect(() => () => soil.dispose(), [soil])
 
   return (
-    <mesh geometry={soil}>
+    <mesh geometry={soil} castShadow receiveShadow>
       <meshLambertMaterial {...PAINTED} />
     </mesh>
   )

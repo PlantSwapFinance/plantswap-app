@@ -1,9 +1,17 @@
 import * as THREE from 'three'
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { FlightPlan } from 'components/World/flight'
 import { getPlacePose } from 'components/World/views'
-import { applyLandView, getCameraPosition, getCameraTarget, getFov, getOpeningRise, getSideShift } from './cameraPath'
+import {
+  applyLandView,
+  getCameraPosition,
+  getCameraTarget,
+  getCrane,
+  getFov,
+  getOpeningRise,
+  getSideShift,
+} from './cameraPath'
 import { FOG } from './Backdrop'
 import { getFlow, stepDwell } from './coinFlow'
 import { useJourneyState } from './journeyState'
@@ -17,6 +25,18 @@ const FIRST = -1
 
 /** In a page's header the scenery is further from the camera than at home: the fog steps back with it. */
 const CLEARER = { near: 9, far: 4 }
+
+/** At home nothing has to be hidden close behind the scenery: the colours stay fresh further out. */
+const HOME_AIR = { near: 8, far: 5 }
+/** From up in the crane everything is this much further away. */
+const CRANE = { near: 40, far: 80 }
+
+/** How far the camera moves with the mouse, in units at a subject 5 away. */
+const PARALLAX = { x: 0.16, y: 0.09, damping: 2.4 }
+/** The camera tips into a fast scroll, in radians at most. */
+const MAX_BANK = 0.022
+/** Smooths the scroll's speed, so that everything the wind moves starts and stops softly. */
+const VELOCITY_DAMPING = 5
 
 const position = new THREE.Vector3()
 const lookAt = new THREE.Vector3()
@@ -37,6 +57,19 @@ const JourneyCamera: React.FC<JourneyCameraProps> = ({ scrollProgress, world }) 
   const journey = useJourneyState()
   const started = useRef(false)
   const viewKey = useRef('')
+  const mouse = useRef({ x: 0, y: 0 })
+  const drift = useRef({ x: 0, y: 0 })
+
+  // The canvas lets the mouse through to the page, so this listens to the window. A finger scrolls instead.
+  useEffect(() => {
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return
+      mouse.current.x = (event.clientX / window.innerWidth) * 2 - 1
+      mouse.current.y = (event.clientY / window.innerHeight) * 2 - 1
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [])
 
   useFrame((state, frameDelta) => {
     const { camera, size } = state
@@ -44,6 +77,8 @@ const JourneyCamera: React.FC<JourneyCameraProps> = ({ scrollProgress, world }) 
     const aspect = size.width / size.height
     const plan = world?.plan
     const place = plan?.getPlace() ?? 'home'
+    const before = journey.progress
+    const jumps = !started.current
     if (started.current && (plan?.mayTrail() ?? true)) {
       journey.progress = THREE.MathUtils.damp(journey.progress, scrollProgress.current, DAMPING, delta)
     } else {
@@ -69,13 +104,26 @@ const JourneyCamera: React.FC<JourneyCameraProps> = ({ scrollProgress, world }) 
     }
 
     journey.time += delta
+    journey.framed = framed
+    const speed = jumps || framed > 0 || delta === 0 ? 0 : (journey.progress - before) / delta
+    journey.velocity = THREE.MathUtils.damp(journey.velocity, speed, VELOCITY_DAMPING, delta)
+    journey.target.x = lookAt.x
+    journey.target.y = lookAt.y
+    journey.target.z = lookAt.z
     journey.dwell = stepDwell(journey.dwell, journey.progress, delta)
     journey.flow = getFlow(journey.progress, journey.dwell)
 
-    if (plan && state.scene.fog instanceof THREE.Fog) {
-      state.scene.fog.near = FOG.near + CLEARER.near * framed
-      state.scene.fog.far = FOG.far + CLEARER.far * framed
+    if (state.scene.fog instanceof THREE.Fog) {
+      const crane = getCrane(journey.progress)
+      state.scene.fog.near = FOG.near + CLEARER.near * framed + HOME_AIR.near * (1 - framed) + CRANE.near * crane
+      state.scene.fog.far = FOG.far + CLEARER.far * framed + HOME_AIR.far * (1 - framed) + CRANE.far * crane
     }
+
+    drift.current.x = THREE.MathUtils.damp(drift.current.x, mouse.current.x, PARALLAX.damping, delta)
+    drift.current.y = THREE.MathUtils.damp(drift.current.y, mouse.current.y, PARALLAX.damping, delta)
+    const reach = (position.distanceTo(lookAt) / 5) * (1 - framed)
+    position.x += drift.current.x * PARALLAX.x * reach
+    position.y -= drift.current.y * PARALLAX.y * reach
 
     if (!(camera instanceof THREE.PerspectiveCamera)) return
     const rise = getOpeningRise(size.height, world?.openingHeight ?? size.height) * framed
@@ -87,6 +135,7 @@ const JourneyCamera: React.FC<JourneyCameraProps> = ({ scrollProgress, world }) 
     }
     camera.position.copy(position)
     camera.lookAt(lookAt)
+    camera.rotateZ(THREE.MathUtils.clamp(journey.velocity * -0.05, -MAX_BANK, MAX_BANK) * (1 - framed))
   }, FIRST)
 
   return null

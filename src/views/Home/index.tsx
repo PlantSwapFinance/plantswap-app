@@ -16,6 +16,9 @@ import PlantDataRow from './components/PlantDataRow'
 import UserBanner from './components/UserBanner'
 import { WedgeTopLeft, InnerWedgeWrapper, OuterWedgeWrapper } from './components/WedgeSvgs'
 import DevelopmentFund from './components/DevelopmentFund'
+import FieldSection from './components/FieldSection'
+import JourneyStem from './components/JourneyStem'
+import StorySection from './components/StorySection'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
 import useLand from './land/useLand'
 import useJourney from './scene/useJourney'
@@ -73,6 +76,20 @@ const StyledHeroSection = styled(JourneySection)<{ $hasBanner: boolean }>`
   }
 `
 
+/** The scene melts into the page below it. */
+const LastSection = styled(JourneySection)`
+  ${JOURNEY_ON} {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 140px;
+      background: linear-gradient(transparent, ${({ theme }) => theme.colors.background});
+      pointer-events: none;
+    }
+  }
+`
+
 const FundWedge = styled(OuterWedgeWrapper)`
   ${JOURNEY_ON} {
     display: none;
@@ -108,8 +125,20 @@ const Home: React.FC = () => {
   const rootRef = useRef<HTMLDivElement>(null)
   const heroRef = useRef<HTMLDivElement>(null)
   const farmRef = useRef<HTMLDivElement>(null)
+  const storyRef = useRef<HTMLDivElement>(null)
   const fundRef = useRef<HTMLDivElement>(null)
-  const sections = useMemo(() => [heroRef, farmRef, fundRef], [])
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const sections = useMemo(() => [heroRef, farmRef, storyRef, fundRef, fieldRef], [])
+  const stops = useMemo(
+    () => [
+      { id: 'home', label: t('Your land') },
+      { id: 'farm', label: t('Farm PLANT') },
+      { id: 'story', label: t('From a swap to a tree') },
+      { id: 'fund', label: t('Development Fund') },
+      { id: 'impact', label: t('Donations') },
+    ],
+    [t],
+  )
   const labels = useMemo(() => ({ trees: t('Trees'), burn: t('Burned'), treasury: t('Treasury') }), [t])
   useWorldOpening(rootRef)
   usePublishHome({ sections, labels, land: land.scene, hotspots })
@@ -132,7 +161,8 @@ const Home: React.FC = () => {
           </Scene3DBoundary>
         </JourneyTrack>
       )}
-      <div ref={heroRef}>
+      <JourneyStem sections={sections} stops={stops} />
+      <div ref={heroRef} id="home">
         <StyledHeroSection
           innerProps={{ style: { margin: '0', width: '100%' } }}
           background={
@@ -152,7 +182,7 @@ const Home: React.FC = () => {
           <Hero land={land} hotspots={hotspots} journey={journey.status} burned={burnedBalance} />
         </StyledHeroSection>
       </div>
-      <div ref={farmRef}>
+      <div ref={farmRef} id="farm">
         <JourneySection
           innerProps={{ style: HomeSectionContainerStyles }}
           background={theme.colors.background}
@@ -165,7 +195,17 @@ const Home: React.FC = () => {
           </JourneyScrim>
         </JourneySection>
       </div>
-      <div ref={fundRef}>
+      <div ref={storyRef} id="story">
+        <JourneySection
+          innerProps={{ style: { margin: '0', width: '100%' } }}
+          background={theme.isDark ? '#183224' : '#E4F8D3'}
+          index={2}
+          hasCurvedDivider={false}
+        >
+          <StorySection />
+        </JourneySection>
+      </div>
+      <div ref={fundRef} id="fund">
         <JourneySection
           innerProps={{ style: { margin: '0', width: '100%' } }}
           background={
@@ -177,12 +217,22 @@ const Home: React.FC = () => {
           hasCurvedDivider={false}
         >
           <FundWedge>
-            <InnerWedgeWrapper top fill={theme.isDark ? '#183224' : '#D3FDB2'}>
+            <InnerWedgeWrapper top fill={theme.isDark ? '#183224' : '#E4F8D3'}>
               <WedgeTopLeft />
             </InnerWedgeWrapper>
           </FundWedge>
           <DevelopmentFund />
         </JourneySection>
+      </div>
+      <div ref={fieldRef} id="impact">
+        <LastSection
+          innerProps={{ style: { margin: '0', width: '100%' } }}
+          background={theme.colors.background}
+          index={2}
+          hasCurvedDivider={false}
+        >
+          <FieldSection />
+        </LastSection>
       </div>
     </HomeRoot>
   )

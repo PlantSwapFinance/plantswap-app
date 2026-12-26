@@ -1,6 +1,6 @@
 /**
- * Maps the page's scroll position to the progress of the journey, 0 to 1.
- * Nothing here touches the DOM or three.js.
+ * Maps the page's scroll position to the progress of the journey, from 0 to
+ * `JOURNEY_END`. Nothing here touches the DOM or three.js.
  */
 
 /** A page section, in pixels from the top of the document. */
@@ -9,19 +9,36 @@ export interface SectionBox {
   height: number
 }
 
-/** The hero, "Farm $PLANT with us" and the Development Fund. */
-export type JourneySections = [SectionBox, SectionBox, SectionBox]
-
 /** Where each stop ends and the next begins. Between two stops the camera travels. */
 export const STOPS = {
   seedEnd: 0.3,
   farmStart: 0.4,
   farmEnd: 0.6,
-  fundStart: 0.7,
+  storyStart: 0.7,
+  storyEnd: 1,
+  fundStart: 1.1,
+  fundEnd: 1.4,
+  fieldStart: 1.6,
 }
 
-/** Progress at each scroll anchor returned by `getScrollAnchors`. */
-export const ANCHOR_PROGRESS = [0, STOPS.seedEnd, STOPS.farmStart, STOPS.farmEnd, STOPS.fundStart, 1]
+export const JOURNEY_END = 2
+
+/** Progress at each scroll anchor returned by `getScrollAnchors`: the start of the page, both ends of every transition, the end. */
+export const ANCHOR_PROGRESS = [
+  0,
+  STOPS.seedEnd,
+  STOPS.farmStart,
+  STOPS.farmEnd,
+  STOPS.storyStart,
+  STOPS.storyEnd,
+  STOPS.fundStart,
+  STOPS.fundEnd,
+  STOPS.fieldStart,
+  JOURNEY_END,
+]
+
+/** The hero, "Farm $PLANT with us", the story of a coin, the Development Fund and the field. */
+export const SECTION_COUNT = ANCHOR_PROGRESS.length / 2
 
 /** Half the length of a transition, as a share of the viewport height. */
 const TRANSITION_HALF_VIEWPORT = 0.2
@@ -35,20 +52,17 @@ const TRANSITION_HALF_VIEWPORT = 0.2
  * The result always starts at 0, always increases, and ends within reach of
  * the scrollbar.
  */
-export const getScrollAnchors = (sections: JourneySections, viewportHeight: number, maxScroll: number): number[] => {
-  const [hero, farm, fund] = sections
+export const getScrollAnchors = (sections: SectionBox[], viewportHeight: number, maxScroll: number): number[] => {
   const middle = viewportHeight / 2
   const halfTransition = Math.min(
     viewportHeight * TRANSITION_HALF_VIEWPORT,
-    Math.min(hero.height, farm.height, fund.height) / 4,
+    Math.min(...sections.map(({ height }) => height)) / 4,
   )
+  const end = sections[sections.length - 1]
   const anchors = [
     0,
-    farm.top - middle - halfTransition,
-    farm.top - middle + halfTransition,
-    fund.top - middle - halfTransition,
-    fund.top - middle + halfTransition,
-    fund.top + fund.height - viewportHeight,
+    ...sections.slice(1).flatMap(({ top }) => [top - middle - halfTransition, top - middle + halfTransition]),
+    end.top + end.height - viewportHeight,
   ]
   // Sections much shorter than the viewport would put anchors above the top or out of order.
   for (let i = 1; i < anchors.length; i++) {
@@ -78,5 +92,14 @@ export const getProgress = (scrollY: number, anchors: number[]): number => {
       return ANCHOR_PROGRESS[i - 1] + share * (ANCHOR_PROGRESS[i] - ANCHOR_PROGRESS[i - 1])
     }
   }
-  return 1
+  return JOURNEY_END
 }
+
+export const STORY_STEPS = 3
+
+/** Where the story of a coin is: 0 to `STORY_STEPS`, one whole number per step. */
+export const getStoryStep = (progress: number): number => ramp(progress, STOPS.storyStart, STOPS.storyEnd) * STORY_STEPS
+
+/** How much of the logo has been ploughed into the field, then how much has been planted. */
+export const getFieldLines = (progress: number): number => smoothRamp(progress, STOPS.fieldStart - 0.12, 1.72)
+export const getFieldGrowth = (progress: number): number => ramp(progress, STOPS.fieldStart + 0.02, 1.86)

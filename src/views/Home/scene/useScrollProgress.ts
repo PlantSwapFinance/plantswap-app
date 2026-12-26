@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
-import { JourneySections, SectionBox, getProgress, getScrollAnchors } from './journeyMap'
+import { SECTION_COUNT, SectionBox, getProgress, getScrollAnchors } from './journeyMap'
 
-/** The three page sections the journey stops at, top to bottom. */
+/** The page sections the journey stops at, top to bottom. */
 export type SectionRefs = readonly React.RefObject<HTMLElement | null>[]
 
 /**
@@ -29,13 +29,9 @@ const useScrollProgress = (sections: SectionRefs): React.RefObject<number> => {
     let settle = 0
     const measure = () => {
       const elements = sections.map((section) => section.current).filter((element) => element !== null)
-      if (elements.length !== 3) return
+      if (elements.length !== SECTION_COUNT) return
       const { scrollHeight } = document.documentElement
-      const anchors = getScrollAnchors(
-        elements.map(toBox) as JourneySections,
-        window.innerHeight,
-        scrollHeight - window.innerHeight,
-      )
+      const anchors = getScrollAnchors(elements.map(toBox), window.innerHeight, scrollHeight - window.innerHeight)
       progress.current = getProgress(window.scrollY, anchors)
     }
     const onChange = () => {

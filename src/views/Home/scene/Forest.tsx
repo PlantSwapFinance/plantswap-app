@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { createBlobGeometry, createBlobTexture } from './BlobShadows'
 import { COIN_COUNT, getTreeAge, getTreeCoins } from './coinFlow'
 import { TreeSpot, createRandom, getForestSpots } from './forestLayout'
-import { PAINTED, createTreeGeometry } from './geometry'
+import { PAINTED, createLeafTreeGeometry } from './geometry'
 import { useJourneyState } from './journeyState'
 import { FARM_EDGE_X, FORK, TREES_LANE_END } from './world'
 
@@ -67,7 +67,7 @@ const Forest: React.FC = () => {
   const shadows = useRef<THREE.InstancedMesh>(null)
   const drawnFlow = useRef(-1)
 
-  const geometry = useMemo(createTreeGeometry, [])
+  const geometry = useMemo(createLeafTreeGeometry, [])
   const blob = useMemo(createBlobGeometry, [])
   const blobTexture = useMemo(createBlobTexture, [])
   useEffect(
@@ -109,7 +109,13 @@ const Forest: React.FC = () => {
       <instancedMesh ref={shadows} args={[blob, undefined, FOREST_SPOTS.length]} frustumCulled={false}>
         <meshBasicMaterial map={blobTexture} transparent depthWrite={false} />
       </instancedMesh>
-      <instancedMesh ref={trees} args={[geometry, undefined, FOREST_SPOTS.length]} frustumCulled={false}>
+      <instancedMesh
+        ref={trees}
+        args={[geometry, undefined, FOREST_SPOTS.length]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+      >
         <meshLambertMaterial {...PAINTED} />
       </instancedMesh>
     </>

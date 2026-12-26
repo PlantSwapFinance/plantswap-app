@@ -6,9 +6,11 @@ interface SelectionCardProps {
   name: string
   value: string | number
   isChecked?: boolean
-  onChange: (val: any) => void
+  /** Radio inputs hold text: a number comes back as a string. */
+  onChange: (value: string) => void
   image: string
   disabled?: boolean
+  children?: React.ReactNode
 }
 
 const StyledCard = styled(Card)`
@@ -17,12 +19,12 @@ const StyledCard = styled(Card)`
   margin-bottom: 16px;
 `
 
-const Label = styled.label<{ isDisabled: boolean }>`
-  cursor: ${({ isDisabled }) => (isDisabled ? 'not-allowed' : 'pointer')};
+const Label = styled.label<{ $isDisabled: boolean }>`
+  cursor: ${({ $isDisabled }) => ($isDisabled ? 'not-allowed' : 'pointer')};
   display: flex;
   justify-content: space-between;
   align-items: center;
-  opacity: ${({ isDisabled }) => (isDisabled ? '0.6' : '1')};
+  opacity: ${({ $isDisabled }) => ($isDisabled ? '0.6' : '1')};
 `
 
 const Body = styled.div`
@@ -39,9 +41,9 @@ const Children = styled.div`
   margin-left: 16px;
 `
 
-const StyledBackgroundImage = styled.div<{ src: string }>`
+const StyledBackgroundImage = styled.div<{ $src: string }>`
   align-self: stretch;
-  background-image: url('${({ src }) => src}');
+  background-image: url('${({ $src }) => $src}');
   background-size: contain;
   background-position: center;
   background-repeat: no-repeat;
@@ -49,19 +51,20 @@ const StyledBackgroundImage = styled.div<{ src: string }>`
   width: 80px;
 `
 
+/** A radio option with a picture on its right. */
 const SelectionCard: React.FC<SelectionCardProps> = ({
   name,
   value,
   isChecked = false,
   image,
   onChange,
-  disabled,
+  disabled = false,
   children,
   ...props
 }) => {
   return (
     <StyledCard isSuccess={isChecked} isDisabled={disabled} mb="16px" {...props}>
-      <Label isDisabled={disabled}>
+      <Label $isDisabled={disabled}>
         <Body>
           <Radio
             name={name}
@@ -73,7 +76,7 @@ const SelectionCard: React.FC<SelectionCardProps> = ({
           />
           <Children>{children}</Children>
         </Body>
-        <StyledBackgroundImage src={image} />
+        <StyledBackgroundImage $src={image} />
       </Label>
     </StyledCard>
   )

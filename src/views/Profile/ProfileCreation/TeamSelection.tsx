@@ -3,7 +3,7 @@ import { Card, CardBody, CommunityIcon, Flex, Heading, Text, Button, useModal } 
 import shuffle from 'lodash/shuffle'
 import { useTeams } from 'state/teams/hooks'
 import { useTranslation } from 'contexts/Localization'
-import SelectionCard from '../components/SelectionCard'
+import SelectionCard from 'components/SelectionCard'
 import ConfirmProfileCreationModal from '../components/ConfirmProfileCreationModal'
 // import NextStepButton from '../components/NextStepButton'
 import useProfileCreation from './contexts/hook'

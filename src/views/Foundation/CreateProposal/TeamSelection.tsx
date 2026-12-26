@@ -3,8 +3,7 @@ import { Card, CardBody, CommunityIcon, Flex, Heading, Text } from '@plantswap/u
 import shuffle from 'lodash/shuffle'
 import { useTeams } from 'state/teams/hooks'
 import { useTranslation } from 'contexts/Localization'
-import SelectionCard from '../components/SelectionCard'
-
+import SelectionCard from 'components/SelectionCard'
 
 interface TeamProps {
   currentTeamId: number

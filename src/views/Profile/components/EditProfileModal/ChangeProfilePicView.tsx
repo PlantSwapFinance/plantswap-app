@@ -9,7 +9,7 @@ import { getAddressByType } from 'utils/collectibles'
 import useApproveConfirmTransaction from 'hooks/useApproveConfirmTransaction'
 import { useProfile as useProfileContract, usePlantswapGardeners } from 'hooks/useContract'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
-import SelectionCard from '../SelectionCard'
+import SelectionCard from 'components/SelectionCard'
 import ApproveConfirmButtons from 'components/ApproveConfirmButtons'
 import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
 

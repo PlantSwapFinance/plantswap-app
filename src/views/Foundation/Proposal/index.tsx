@@ -1,82 +1,94 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { isError } from 'ethers'
 import { ArrowBackIcon, Box, Button, Flex, Heading, Image, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import multicall from 'utils/multicall'
 import { useTeams } from 'state/teams/hooks'
 import { getFoundationNonProfitAddress } from 'utils/addressHelpers'
-import BigNumber from 'bignumber.js'
 import plantswapFoundationNonProfitAbi from 'config/abi/plantswapFoundationNonProfit.json'
 import Container from 'components/Layout/Container'
-// import ReactMarkdown from 'components/ReactMarkdown'
-import { ProposalTypeTag } from '../components/Proposals/tags'
-import Layout from '../components/Layout'
+import PageLoader from 'components/Loader/PageLoader'
+import Layout from 'components/Proposal/Layout'
+import { ProposalTypeTag } from 'components/Proposal/tags'
+import NotFound from 'views/NotFound'
 
-interface FoundationRow {
+interface NonProfit {
   name: string
-  donationAddress: string
-  teamId: number
   logoUrl: string
+  teamId: number
 }
 
-const Proposal = () => {
-  const { id = '' } = useParams<{ id: string }>()
+const DEVELOPMENT_FUND_ID = 1
+
+/** Known in advance, so its page shows at once, and also while the network is down. */
+const DEVELOPMENT_FUND: NonProfit = {
+  name: 'PlantSwap.finance Development Fund',
+  logoUrl: 'https://plantswap.finance/logo.png',
+  teamId: 2,
+}
+
+type Status = 'loading' | 'missing' | 'failed'
+
+const fetchNonProfit = async (id: number): Promise<NonProfit> => {
+  // Returns: submitter, name, donation address, logo url, team id, and two state flags
+  const [[, name, , logoUrl, teamId]] = await multicall(plantswapFoundationNonProfitAbi, [
+    { address: getFoundationNonProfitAddress(), name: 'getProposalDetail', params: [id] },
+  ])
+  return { name, logoUrl, teamId: Number(teamId) }
+}
+
+const Proposal: React.FC<{ id: number }> = ({ id }) => {
   const { t } = useTranslation()
   const { teams } = useTeams()
-  const [list, setList] = useState<FoundationRow>({
-    name: 'PlantSwap.finance Development Fund',
-    donationAddress: '',
-    teamId: 1,
-    logoUrl: 'https://plantswap.finance/logo.png',
-  })
+  const isDevelopmentFund = id === DEVELOPMENT_FUND_ID
+  const [nonProfit, setNonProfit] = useState(isDevelopmentFund ? DEVELOPMENT_FUND : undefined)
+  const [status, setStatus] = useState<Status>('loading')
+  const team = nonProfit && teams[nonProfit.teamId]
 
   useEffect(() => {
-    const fetchFoundationList = async (refIdFoundation, setListState) => {
-      const call2s = [
-        {
-          address: getFoundationNonProfitAddress(),
-          name: 'getProposalDetail',
-          params: [1],
-        },
-      ]
-    
-      const [proposalDetail] = await multicall(plantswapFoundationNonProfitAbi, call2s)
-    
-      const parsedProposalDetail = proposalDetail.map((detail) => {
-        return new BigNumber(detail[0]).toJSON()
+    let cancelled = false
+    fetchNonProfit(id)
+      .then((result) => {
+        if (!cancelled) setNonProfit(result)
       })
-      setListState({
-        name: proposalDetail[1],
-        donationAddress: proposalDetail[2],
-        teamId: proposalDetail[4],
-        logoUrl: proposalDetail[3],
+      .catch((error) => {
+        console.error('Failed to load the foundation proposal', error)
+        // The contract reverts for an id that was never submitted.
+        if (!cancelled) setStatus(isError(error, 'CALL_EXCEPTION') ? 'missing' : 'failed')
       })
-      return parsedProposalDetail
+    return () => {
+      cancelled = true
     }
+  }, [id])
 
-    fetchFoundationList(id, setList)
-  }, [setList, id])
-  
+  if (!nonProfit && status === 'missing') return <NotFound />
+  if (!nonProfit && status === 'loading') return <PageLoader />
+
   return (
     <Container py="40px">
       <Box mb="40px">
-        <Button as={Link} to="/foundation" variant="text" startIcon={<ArrowBackIcon color="primary" width="24px" />} px="0">
+        <Button
+          as={Link}
+          to="/foundation"
+          variant="text"
+          startIcon={<ArrowBackIcon color="primary" width="24px" />}
+          px="0"
+        >
           {t('Back to Foundation Overview')}
         </Button>
       </Box>
-      <Layout>
-        <Box>
+      {nonProfit ? (
+        <Layout>
           <Box mb="32px">
             <Flex alignItems="center" mb="8px">
               <ProposalTypeTag isCoreProposal={false} ml="8px" />
             </Flex>
             <Heading as="h1" scale="xl" mb="16px">
-              <Image src={list.logoUrl} alt={list.name} width={80} height={80} />
-              {list.name}
+              <Image src={nonProfit.logoUrl} alt="" width={80} height={80} />
+              {nonProfit.name}
             </Heading>
-            <Box>
-              {/* <ReactMarkdown>Hello World</ReactMarkdown> */}
-            {parseInt(id, 10) === 1 && (
+            {isDevelopmentFund && (
               <>
                 <Heading>🌲The PlantSwap Development Fund will help plant trees and other environmental causes</Heading>
                 <br />
@@ -85,18 +97,30 @@ const Proposal = () => {
                 <Text>10%💸 keep in treasury to cover operating expense 💸</Text>
               </>
             )}
-            </Box>
           </Box>
-          
-        </Box>
-        <Box>
-          <Text bold>Team</Text>
-          <Image src={`/images/teams/${teams[list.teamId].images.md} `} alt={teams[list.teamId].name} width={60} height={60} />
-          <Text>{teams[list.teamId].name}</Text>
-        </Box>
-      </Layout>
+          {team && (
+            <Box>
+              <Text bold>Team</Text>
+              <Image src={`/images/teams/${team.images.md}`} alt="" width={60} height={60} />
+              <Text>{team.name}</Text>
+            </Box>
+          )}
+        </Layout>
+      ) : (
+        <Heading>{t('Something went wrong')}</Heading>
+      )}
     </Container>
   )
 }
 
-export default Proposal
+const ProposalPage = () => {
+  const { id: param = '' } = useParams<{ id: string }>()
+  const id = Number(param)
+
+  if (!Number.isSafeInteger(id) || id < 1) return <NotFound />
+
+  // A key, so that one proposal never shows under the address of another.
+  return <Proposal key={id} id={id} />
+}
+
+export default ProposalPage

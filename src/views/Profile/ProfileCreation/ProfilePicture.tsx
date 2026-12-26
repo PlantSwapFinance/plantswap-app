@@ -4,11 +4,12 @@ import { AutoRenewIcon, Button, Card, CardBody, Heading, Skeleton, Text } from '
 import { Link as RouterLink } from 'react-router-dom'
 import { getAddressByType } from 'utils/collectibles'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
+import { getTxErrorToast } from 'utils/txError'
 import { usePlantswapGardeners } from 'hooks/useContract'
 import { useTranslation } from 'contexts/Localization'
 import { useGetCollectibles } from 'state/hooks'
 import useToast from 'hooks/useToast'
-import SelectionCard from '../components/SelectionCard'
+import SelectionCard from 'components/SelectionCard'
 import NextStepButton from '../components/NextStepButton'
 import { ProfileCreationContext } from './contexts/ProfileCreationProvider'
 
@@ -32,16 +33,16 @@ const ProfilePicture: React.FC = () => {
   const plantswapGardenersContract = usePlantswapGardeners()
 
   const handleApprove = async () => {
-    const tx = await plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId)
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      setIsApproving(false)
+    try {
+      const tx = await plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId)
+      await tx.wait()
       setIsApproved(true)
-    } else {
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-      setIsApproving(false)
+    } catch (error) {
+      const { title, description } = getTxErrorToast(error)
+      toastError(t(title), t(description))
     }
+    setIsApproving(false)
   }
 
   if (!isLoading && nftsInWallet.length === 0) {
@@ -54,7 +55,9 @@ const ProfilePicture: React.FC = () => {
           {t('We couldn’t find any Gardeners Collectibles in your wallet.')}
         </Text>
         <Text bold fontSize="20px" mb="24px">
-          {t('If the last transaction got approved, please try to refresh this page or contact the support via Twitter.')}
+          {t(
+            'If the last transaction got approved, please try to refresh this page or contact the support via Twitter.',
+          )}
         </Text>
         <Text as="p">
           {t(
@@ -139,4 +142,4 @@ const ProfilePicture: React.FC = () => {
 export default ProfilePicture
 
 /*
-*/
+ */

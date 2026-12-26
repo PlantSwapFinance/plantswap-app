@@ -11,7 +11,7 @@ import { tryParseAmount } from 'state/swap/hooks'
 import { useCurrencyBalance } from 'state/wallet/hooks'
 import { getPlantAddress } from 'utils/addressHelpers'
 import { maxAmountSpend } from 'utils/maxAmountSpend'
-import Donation from '../../Donation'
+import Page from '../../Page'
 import ConfirmDonationModal from './ConfirmDonationModal'
 import DonationRecipient from './DonationRecipient'
 import useDonate from './useDonate'
@@ -62,7 +62,7 @@ export default function FoundationDonate() {
   const inputError = getInputError()
 
   return (
-    <Donation>
+    <Page hasSubNav={false}>
       <AppBody>
         <AppHeader
           headingAs="h1"
@@ -97,6 +97,6 @@ export default function FoundationDonate() {
           )}
         </Box>
       </AppBody>
-    </Donation>
+    </Page>
   )
 }

@@ -145,7 +145,7 @@ CONTENT_ROUTES.forEach((route) => {
 })
 read('llms-full.txt')
 
-const appRoutes = matches(fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8'), /<Route path="(\/[^"]*)"/g)
+const appRoutes = matches(fs.readFileSync(path.join(ROOT, 'src/AppRoutes.tsx'), 'utf8'), /<Route path="(\/[^"]*)"/g)
 new Set(appRoutes).forEach((route) => {
   const sample = route.replace(/\/\*$/, '').replace(/:\w+/g, 'example') || '/'
   const isPage = pages.has(sample) || pages.has(sample.toLowerCase())

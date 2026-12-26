@@ -1,14 +1,14 @@
 import React, { useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
-import { Box, Flex, Heading, Link, Button } from '@plantswap/uikit'
+import { Box, Flex, Heading, Button } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import HeroSlide from 'components/HeroSlide'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import use3DCapability from 'hooks/use3DCapability'
-import useTheme from 'hooks/useTheme'
-import { SlideSvgDark, SlideSvgLight } from './SlideSvg'
-import { getSrcSet } from './CompositeImage'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
+import { getImageUrl, getSrcSet } from 'utils/imageSrcSet'
 import FoundationPlanet from '../planet/FoundationPlanet'
-import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 const flyingAnim = () => keyframes`
   from {
@@ -20,22 +20,6 @@ const flyingAnim = () => keyframes`
   to {
     transform: translate(0, 0px);
   }  
-`
-
-const BgWrapper = styled.div`
-  z-index: -1;
-  overflow: hidden;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  bottom: 0px;
-  left: 0px;
-`
-
-const InnerWrapper = styled.div`
-  position: absolute;
-  width: 100%;
-  bottom: -3px;
 `
 
 const BunnyWrapper = styled.div`
@@ -62,22 +46,17 @@ const imageSrc = 'planet'
 const Hero: React.FC<{ inValley?: boolean }> = ({ inValley = false }) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
-  const { theme } = useTheme()
   const capability = use3DCapability()
   const [planetFailed, setPlanetFailed] = useState(false)
   const showPlanet = capability !== 'off' && !planetFailed
 
   const image = (
-    <img src={`${imagePath}${imageSrc}.png`} srcSet={getSrcSet(imagePath, imageSrc)} alt={t('Help the Planet')} />
+    <img src={getImageUrl(imagePath, imageSrc)} srcSet={getSrcSet(imagePath, imageSrc)} alt={t('Help the Planet')} />
   )
 
   return (
     <>
-      {!inValley && (
-        <BgWrapper>
-          <InnerWrapper>{theme.isDark ? <SlideSvgDark width="100%" /> : <SlideSvgLight width="100%" />}</InnerWrapper>
-        </BgWrapper>
-      )}
+      {!inValley && <HeroSlide />}
       <Flex
         position="relative"
         // The planet comes with text and links of its own: on phones it goes below the title, not above.
@@ -96,9 +75,9 @@ const Hero: React.FC<{ inValley?: boolean }> = ({ inValley = false }) => {
           </Heading>
           <Flex>
             {account ? (
-              <Link href="/foundation/proposal/create">
-                <Button>{t('Propose a non-profit')}</Button>
-              </Link>
+              <Button as={RouterLink} to="/foundation/proposal/create">
+                {t('Propose a non-profit')}
+              </Button>
             ) : (
               <ConnectWalletButton />
             )}

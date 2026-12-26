@@ -1,9 +1,9 @@
 import Page from 'components/Layout/Page'
+import Divider from 'components/Divider'
 import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { PROJECT_FAQ } from 'config/constants/faq'
-import Divider from './components/Divider'
 
 const Project = () => {
   const { t } = useTranslation()

@@ -1,9 +1,7 @@
 import React from 'react'
-import { 
-    Heading, 
-    // Text
-  } from '@plantswap/uikit'
-import { NormalComponents, SpecialComponents } from 'react-markdown/src/ast-to-react'
+import { Heading, Text } from '@plantswap/uikit'
+import omit from 'lodash/omit'
+import type { Components, ExtraProps } from 'react-markdown'
 import styled from 'styled-components'
 
 const Table = styled.table`
@@ -36,28 +34,26 @@ const Pre = styled.pre`
   overflow-x: auto;
 `
 
-const Title = (props) => {
-  return <Heading as="h4" scale="lg" my="16px" {...props} />
+/** react-markdown also hands over the syntax node, which is not an HTML attribute. */
+const withoutNode = (Component: React.ElementType, extraProps: object = {}) => {
+  const MarkdownElement: React.FC<ExtraProps> = (props) => <Component {...extraProps} {...omit(props, 'node')} />
+  return MarkdownElement
 }
 
-const markdownComponents: Partial<NormalComponents & SpecialComponents> = {
+const Title = withoutNode(Heading, { as: 'h4', scale: 'lg', my: '16px' })
+
+const markdownComponents: Components = {
   h1: Title,
   h2: Title,
   h3: Title,
   h4: Title,
   h5: Title,
   h6: Title,
-  p: () => { // props
-    return null // <ThemedComponent as="ul" {...props} /> // <Text as="p" my="16px" {...props} />
-  },
-  table: Table,
-  ol: (props) => {
-    return <ThemedComponent as="ol" {...props} />
-  },
-  ul: (props) => {
-    return <ThemedComponent as="ul" {...props} />
-  },
-  pre: Pre,
+  p: withoutNode(Text, { as: 'p', my: '16px' }),
+  table: withoutNode(Table),
+  ol: withoutNode(ThemedComponent, { as: 'ol' }),
+  ul: withoutNode(ThemedComponent, { as: 'ul' }),
+  pre: withoutNode(Pre),
 }
 
 export default markdownComponents

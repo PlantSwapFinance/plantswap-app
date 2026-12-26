@@ -11,6 +11,7 @@ import JourneyDebug from './JourneyDebug'
 import { STOPS } from './journeyMap'
 import { JourneyStateContext, createJourneyState, useJourneyState } from './journeyState'
 import { getPalette } from './palette'
+import ReadySignal from './ReadySignal'
 import FarmStop from './stops/FarmStop'
 import FundSplitStop, { LaneLabels } from './stops/FundSplitStop'
 import SeedStop from './stops/SeedStop'
@@ -60,18 +61,6 @@ const WorldGround: React.FC<{ color: string }> = ({ color }) => (
     <meshLambertMaterial color={color} />
   </mesh>
 )
-
-/** Frames to draw before the page lets the scene show through. The first ones compile shaders. */
-const WARMUP_FRAMES = 3
-
-const ReadySignal: React.FC<{ onReady: () => void }> = ({ onReady }) => {
-  const frames = useRef(0)
-  useFrame(() => {
-    frames.current += 1
-    if (frames.current === WARMUP_FRAMES) onReady()
-  })
-  return null
-}
 
 const INITIAL_CAMERA = { position: [0.2, 1, 5.4] as [number, number, number], near: 0.1, far: 120 }
 
@@ -133,7 +122,7 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({
           <JourneyCamera scrollProgress={scrollProgress} world={world} />
           <Backdrop palette={palette} />
           <Visit x={0} from={0} to={STOPS.farmEnd + 0.04}>
-            <SeedStop palette={palette} land={land} hotspots={hotspots} />
+            <SeedStop palette={palette} land={land} hotspots={hotspots} hero={sections[0]} />
           </Visit>
           <ModelsContext.Provider value={models}>
             <Visit x={FARM.x} from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>

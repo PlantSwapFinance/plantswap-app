@@ -6,20 +6,22 @@ import { LAND } from '../../land/landLayout'
 import type { LandScene } from '../../land/landModel'
 import BlobShadows from '../BlobShadows'
 import LandCrops from '../LandCrops'
+import SeedMound from '../SeedMound'
 import Sprout from '../Sprout'
 import { createRandom } from '../forestLayout'
 import { PAINTED, createCropGeometry, mergeParts, paint } from '../geometry'
 import { smoothRamp } from '../journeyMap'
 import { useJourneyState } from '../journeyState'
 import type { JourneyPalette } from '../palette'
+import usePlantGrowth from '../usePlantGrowth'
+import usePlantPose from '../usePlantPose'
 import { FIELD } from '../world'
-
-/** The seed waits a moment, then would take this long to become the plant of the logo. */
-const SPROUT_DELAY = 0.35
-const SPROUT_SECONDS = 2.6
 
 /** How fast the camera moves when the land changes. */
 const VIEW_DAMPING = 2
+
+/** About half way up the plant. */
+const PLANT_MIDDLE: [number, number, number] = [0, 1, 0]
 
 const SPROUT_BLOB = [{ x: 0, z: 0.02, width: 1.7, depth: 1 }]
 
@@ -66,12 +68,15 @@ interface SeedStopProps {
   palette: JourneyPalette
   land: LandScene
   hotspots: Hotspots
+  /** The section of the page the plant is in. It leans towards the mouse there. */
+  hero?: React.RefObject<HTMLElement | null>
 }
 
 /** The hero: the visitor's land around the sprout, which then turns out to be one plot in a whole field. */
-const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
+const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots, hero }) => {
   const journey = useJourneyState()
-  const growth = useRef(0)
+  const growth = usePlantGrowth(land.growth)
+  const pose = usePlantPose(hero, PLANT_MIDDLE)
   const field = useRef<THREE.InstancedMesh>(null)
   const drawnProgress = useRef(-1)
   /** The first frame starts in place, without a camera move. */
@@ -79,27 +84,6 @@ const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
 
   const crops = useMemo(createCrops, [])
   const cropGeometry = useMemo(createCropGeometry, [])
-  const soil = useMemo(
-    () =>
-      mergeParts([
-        paint(new THREE.IcosahedronGeometry(1, 2), '#7a5138', { scale: [1.15, 0.17, 0.62] }),
-        paint(new THREE.IcosahedronGeometry(1, 1), '#8f6243', {
-          position: [0.42, 0.06, 0.22],
-          scale: [0.3, 0.12, 0.2],
-        }),
-        paint(new THREE.IcosahedronGeometry(1, 1), '#694330', {
-          position: [-0.5, 0.05, 0.24],
-          scale: [0.26, 0.1, 0.2],
-        }),
-        // The seed the plant comes from, half out of the soil.
-        paint(new THREE.IcosahedronGeometry(1, 2), '#d9a662', {
-          position: [0.09, 0.17, 0.16],
-          rotation: [0, 0.3, 0.5],
-          scale: [0.15, 0.1, 0.1],
-        }),
-      ]),
-    [],
-  )
   const furrows = useMemo(() => {
     const rows: THREE.BufferGeometry[] = []
     const length = FIELD.maxX - FIELD.minX + 1.4
@@ -118,10 +102,9 @@ const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
   useEffect(
     () => () => {
       cropGeometry.dispose()
-      soil.dispose()
       furrows.dispose()
     },
-    [cropGeometry, soil, furrows],
+    [cropGeometry, furrows],
   )
 
   useLayoutEffect(() => {
@@ -130,15 +113,12 @@ const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
 
   useFrame((_, frameDelta) => {
     const delta = Math.min(frameDelta, 0.1)
-    if (journey.time > SPROUT_DELAY) {
-      const step = delta / SPROUT_SECONDS
-      growth.current += THREE.MathUtils.clamp(land.growth - growth.current, -step, step)
-    }
-
     const { landView } = journey
     const hasCrops = land.crops.length > 0
-    const plot = hasCrops ? 1 : 0
-    const seed = hasCrops || land.growth > 0 ? 0 : 1
+    // The camera waits for a plant that is still shrinking, so it never flies into its leaves.
+    const shrinking = growth.current > land.growth + 0.2
+    const plot = hasCrops || shrinking ? 1 : 0
+    const seed = plot || land.growth > 0 ? 0 : 1
     landView.plot = framed.current ? THREE.MathUtils.damp(landView.plot, plot, VIEW_DAMPING, delta) : plot
     landView.seed = framed.current ? THREE.MathUtils.damp(landView.seed, seed, VIEW_DAMPING, delta) : seed
     framed.current = true
@@ -167,11 +147,9 @@ const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots }) => {
         <meshLambertMaterial {...PAINTED} />
       </instancedMesh>
       <BlobShadows blobs={SPROUT_BLOB} />
-      <mesh geometry={soil}>
-        <meshLambertMaterial {...PAINTED} />
-      </mesh>
+      <SeedMound />
       <LandCrops land={land} hotspots={hotspots} />
-      <Sprout growth={growth} position={[0, 0.12, 0]} />
+      <Sprout growth={growth} pose={pose} position={[0, 0.12, 0]} />
     </>
   )
 }

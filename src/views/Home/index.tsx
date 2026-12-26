@@ -4,6 +4,9 @@ import { Scene3DBoundary } from 'components/Scene3D'
 import { usePublishHome, useWorldOpening } from 'components/World'
 import PageSection from 'components/PageSection'
 import useTheme from 'hooks/useTheme'
+import { useBurnedBalance } from 'hooks/useTokenBalance'
+import { getPlantAddress } from 'utils/addressHelpers'
+import { getBalanceNumber } from 'utils/formatBalance'
 import { useTranslation } from 'contexts/Localization'
 import Container from 'components/Layout/Container'
 import Hero from './components/Hero'
@@ -97,7 +100,9 @@ const Home: React.FC = () => {
   const { account } = useActiveWeb3React()
   const { t } = useTranslation()
   const journey = useJourney()
-  const land = useLand()
+  const { balance: burned, fetchStatus: burnedStatus } = useBurnedBalance(getPlantAddress())
+  const burnedBalance = burned ? getBalanceNumber(burned) : undefined
+  const land = useLand(burnedBalance)
   const hotspots = useRef(new Map<string, HTMLElement>())
 
   const rootRef = useRef<HTMLDivElement>(null)
@@ -144,7 +149,7 @@ const Home: React.FC = () => {
               <UserBanner />
             </UserBannerWrapper>
           )}
-          <Hero land={land} hotspots={hotspots} sceneOn={journey.status === 'on'} />
+          <Hero land={land} hotspots={hotspots} journey={journey.status} burned={burnedBalance} />
         </StyledHeroSection>
       </div>
       <div ref={farmRef}>
@@ -156,7 +161,7 @@ const Home: React.FC = () => {
         >
           <SalesSection {...plantSectionData} imagesHidden={journey.status === 'on'} />
           <JourneyScrim>
-            <PlantDataRow />
+            <PlantDataRow burnedBalance={burnedBalance} burnedStatus={burnedStatus} />
           </JourneyScrim>
         </JourneySection>
       </div>

@@ -27,8 +27,15 @@ const createLeafGeometry = (): THREE.BufferGeometry => {
 const dummy = new THREE.Object3D()
 dummy.rotation.order = 'ZXY'
 
-/** A ring of leaves that opens around the wallet button and fades. */
-const LeafRing: React.FC<{ start: Point; onDone: () => void }> = ({ start, onDone }) => {
+interface LeafRingProps {
+  start: Point
+  /** 1 fits around a button. */
+  scale?: number
+  onDone: () => void
+}
+
+/** A ring of leaves that opens around the wallet button, or the plant of the home page, and fades. */
+const LeafRing: React.FC<LeafRingProps> = ({ start, scale = 1, onDone }) => {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const material = useRef<THREE.MeshStandardMaterial>(null)
 
@@ -45,13 +52,13 @@ const LeafRing: React.FC<{ start: Point; onDone: () => void }> = ({ start, onDon
       if (!mesh.current || !material.current) return
       const progress = Math.min(time / SECONDS, 1)
       const opening = 1 - (1 - progress) ** 3
-      const radius = FROM_RADIUS + (TO_RADIUS - FROM_RADIUS) * opening
+      const radius = (FROM_RADIUS + (TO_RADIUS - FROM_RADIUS) * opening) * scale
       for (let i = 0; i < LEAVES; i++) {
         const angle = (i / LEAVES) * Math.PI * 2 + 0.5 * opening
         dummy.position.set(start.x - Math.sin(angle) * radius, start.y + Math.cos(angle) * radius, 0)
         // Each leaf unfolds towards the viewer while it turns around its own stem.
         dummy.rotation.set((1 - opening) * 1.3, (1 - opening) * 1.6, angle)
-        dummy.scale.setScalar(LEAF_LENGTH * Math.min(progress * 5, 1))
+        dummy.scale.setScalar(LEAF_LENGTH * scale * Math.min(progress * 5, 1))
         dummy.updateMatrix()
         mesh.current.setMatrixAt(i, dummy.matrix)
       }

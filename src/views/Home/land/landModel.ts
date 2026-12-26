@@ -47,7 +47,7 @@ export interface LandCrop {
 export interface LandScene {
   /** Whose land it is. Everything grows anew when it changes. */
   owner: string
-  /** Growth of the plant in the middle: 0 is a seed, 1 the plant of the logo. */
+  /** Growth of the plant in the middle: 0 is a seed, 1 the plant of the logo. The protocol's goes on to a small tree. */
   growth: number
   crops: LandCrop[]
 }
@@ -195,7 +195,7 @@ export const toLandScene = (owner: string, positions: LandPosition[]): LandScene
 /** Nothing but a seed: while the wallet is being read, and when it has no stake. */
 export const toSeedScene = (owner: string): LandScene => ({ owner, growth: 0, crops: [] })
 
-/** What a visitor without a wallet sees. DemoLabel describes it in words: keep the two in step. */
+/** What a visitor without a wallet sees, once `growth` is the protocol's. DemoLabel describes it in words: keep the two in step. */
 export const DEMO_SCENE: LandScene = {
   owner: 'example',
   growth: 1,

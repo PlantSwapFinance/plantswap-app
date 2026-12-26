@@ -48,24 +48,20 @@ export const pagesEntity: AdminEntity<PageValues> = {
   },
 }
 
-/**
- * Not finished: it lists the pages themselves, and deleting a row deletes the page, while creating and editing
- * go to the users access table.
- */
 export const pagesAccessEntity: AdminEntity<PageValues> = {
   ...page,
   path: 'pagesAccess',
   text: {
     title: 'Page Access',
-    description: 'The list of all Esports Central pages',
+    description: 'The list of all Esports Central page accesses',
     create: 'Create a Page Access',
     edit: 'Update a page access',
-    empty: 'No page yet!',
+    empty: 'No page access yet!',
   },
   api: {
-    readAll: pagesApi.readAllPages,
+    readAll: pagesApi.readAllPagesAccess,
     create: pagesApi.createPagesAccess,
     update: pagesApi.updatePagesAccess,
-    remove: pagesApi.deletePages,
+    remove: pagesApi.deletePagesAccess,
   },
 }

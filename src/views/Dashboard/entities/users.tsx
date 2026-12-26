@@ -19,6 +19,9 @@ export type UserValues = {
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
 
+/** Off unless asked for: the email goes out through a real account, and still carries another project's name. */
+const SENDS_INVITATIONS = import.meta.env.REACT_APP_SEND_USER_INVITATIONS === 'true'
+
 /** Emails a new user that the account exists. The password stays out of it. */
 const sendInvitation = ({ username, userType, email, telephone }: UserValues) => {
   const { origin } = window.location
@@ -67,7 +70,9 @@ export const usersEntity: AdminEntity<UserValues> = {
     update: usersApi.updateUsers,
     remove: usersApi.deleteUsers,
   },
-  afterCreate: { run: sendInvitation, message: 'The user was created, but the invitation email was not sent.' },
+  afterCreate: SENDS_INVITATIONS
+    ? { run: sendInvitation, message: 'The user was created, but the invitation email was not sent.' }
+    : undefined,
   renderRow: ({ userId, username, email, userType }) => (
     <>
       <Details>

@@ -8,6 +8,7 @@ import tokens from 'config/constants/tokens'
 import { getAddress } from 'utils/addressHelpers'
 import { multicallv2 } from 'utils/multicall'
 import { pickBestQuote, RouteQuote } from 'utils/fundSplit'
+import { sameAddress } from './format'
 import { NATIVE_TOKEN, TokenBalance } from './useWalletTokenBalances'
 
 export const PLANT_ADDRESS = getAddress(tokens.plant.address)
@@ -19,17 +20,15 @@ const CAKE_ADDRESS = getAddress(tokens.cake.address)
 const PLANT_HUBS = [WBNB_ADDRESS, BUSD_ADDRESS, CAKE_ADDRESS]
 const USD_HUBS = [WBNB_ADDRESS]
 
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-
 /** The router address for a token: BNB trades as WBNB. */
 export const routerAddress = (token: TokenBalance) => (token.address === NATIVE_TOKEN ? WBNB_ADDRESS : token.address)
 
-export const isPlant = (token: TokenBalance) => same(token.address, PLANT_ADDRESS)
+export const isPlant = (token: TokenBalance) => sameAddress(token.address, PLANT_ADDRESS)
 
 /** The direct route, then one route through each hub token. */
 const getRoutes = (from: string, to: string, hubs: string[]): string[][] => [
   [from, to],
-  ...hubs.filter((hub) => !same(hub, from) && !same(hub, to)).map((hub) => [from, hub, to]),
+  ...hubs.filter((hub) => !sameAddress(hub, from) && !sameAddress(hub, to)).map((hub) => [from, hub, to]),
 ]
 
 interface QuoteRequest {
@@ -140,7 +139,7 @@ export const useUsdValues = (balances: TokenBalance[]) => {
         )
         underlying.forEach((address, i) => decimals.set(address, decimalsRes[i] ? Number(decimalsRes[i][0]) : 18))
       }
-      const priced = Array.from(decimals.keys()).filter((address) => !same(address, BUSD_ADDRESS))
+      const priced = Array.from(decimals.keys()).filter((address) => !sameAddress(address, BUSD_ADDRESS))
       const quotes = await quoteBest(
         priced.map((address) => ({
           key: address,
@@ -149,7 +148,7 @@ export const useUsdValues = (balances: TokenBalance[]) => {
         })),
       )
       const priceOf = (address: string) => {
-        if (same(address, BUSD_ADDRESS)) return 1
+        if (sameAddress(address, BUSD_ADDRESS)) return 1
         const quote = quotes[address]
         return quote ? Number(formatUnits(quote.amountOut, 18)) : undefined
       }

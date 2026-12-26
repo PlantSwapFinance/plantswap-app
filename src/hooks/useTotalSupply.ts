@@ -1,4 +1,5 @@
-import { Token, CurrencyAmount } from '@pancakeswap/sdk'
+import type { Token, CurrencyAmount } from '@pancakeswap/sdk'
+import { toCurrencyAmount } from 'utils/toCurrencyAmount'
 import { useTokenContract } from './useContract'
 import { useSingleCallResult } from '../state/multicall/hooks'
 
@@ -9,7 +10,7 @@ function useTotalSupply(token?: Token): CurrencyAmount | undefined {
 
   const totalSupply: bigint | undefined = useSingleCallResult(contract, 'totalSupply')?.result?.[0]
 
-  return token && totalSupply ? new CurrencyAmount(token, totalSupply.toString()) : undefined
+  return token ? toCurrencyAmount(token, totalSupply) : undefined
 }
 
 export default useTotalSupply

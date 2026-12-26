@@ -143,7 +143,12 @@ export function useDerivedMintInfo(
       wrappedCurrencyAmount(currencyBAmount, chainId),
     ]
     if (pair && totalSupply && tokenAmountA && tokenAmountB) {
-      return pair.getLiquidityMinted(totalSupply, tokenAmountA, tokenAmountB)
+      try {
+        return pair.getLiquidityMinted(totalSupply, tokenAmountA, tokenAmountB)
+      } catch {
+        // The amounts are too small to mint a single LP token.
+        return undefined
+      }
     }
     return undefined
   }, [parsedAmounts, chainId, pair, totalSupply])

@@ -19,10 +19,7 @@ export const initialState: CollectiblesFarmsState = {
 }
 
 export const useCollectiblesFarmsStore = create<CollectiblesFarmsState>()(
-  devtools(
-    () => initialState,
-    { name: 'collectiblesFarms' },
-  ),
+  devtools(() => initialState, { name: 'collectiblesFarms' }),
 )
 
 export const setCollectiblesFarmsPublicData = (payload: any[]): void => {
@@ -52,11 +49,18 @@ export const setCollectiblesFarmsUserData = (payload: any[]): void => {
   )
 }
 
-export const updateCollectiblesFarmsUserData = (payload: { cfId: string; field: string; value: unknown }): void => {
+/** The config has numbers; an id read from a URL or a key of the fetched balances is a string. */
+type CollectiblesFarmId = number | string
+
+export const updateCollectiblesFarmsUserData = (payload: {
+  cfId: CollectiblesFarmId
+  field: string
+  value: unknown
+}): void => {
   useCollectiblesFarmsStore.setState(
     (state) => {
       const { field, value, cfId } = payload
-      const index = state.data.findIndex((cf) => cf.cfId === cfId)
+      const index = state.data.findIndex((cf) => String(cf.cfId) === String(cfId))
       if (index < 0) return state
       const updated = [...state.data]
       updated[index] = {
@@ -105,37 +109,37 @@ export const fetchCollectiblesFarmsUserData = async (account: string): Promise<v
   setCollectiblesFarmsUserData(userData)
 }
 
-export const cfupdateUserRewardTokenAllowance = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserRewardTokenAllowance = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const allowancesRewardTokens = await fetchCollectiblesFarmsRewardTokenAllowance(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'allowancesRewardToken', value: allowancesRewardTokens[cfId] })
 }
 
-export const cfupdateUserIsApprovedForAl = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserIsApprovedForAl = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const isApprovedForAlls = await fetchCollectiblesFarmsIsApprovedForAll(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'isApprovedForAll', value: isApprovedForAlls[cfId] })
 }
 
-export const cfupdateUserCollectiblesBalance = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserCollectiblesBalance = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const collectiblesBalances = await fetchUserCollectiblesBalance(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesBalance', value: collectiblesBalances[cfId] })
 }
 
-export const cfupdateUserCollectiblesUse = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserCollectiblesUse = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const collectiblesUses = await fetchUserCollectiblesUses(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesUse', value: collectiblesUses[cfId] })
 }
 
-export const cfupdateUserBalances = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserBalances = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const nftBalances = await fetchUserBalances(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'nftBalance', value: nftBalances[cfId] })
 }
 
-export const cfupdateUserRewardsHarvested = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const rewardsHarvestedss = await fetchUserRewardsHarvested(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'rewardsHarvesteds', value: rewardsHarvestedss[cfId] })
 }
 
-export const cfupdateUserExtraRewardsHarvested = async (cfId: string, account: string): Promise<void> => {
+export const cfupdateUserExtraRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const extraRewardsHarvesteds = await fetchUserExtraRewardsHarvested(account)
   updateCollectiblesFarmsUserData({ cfId, field: 'extraRewardsHarvested', value: extraRewardsHarvesteds[cfId] })
 }

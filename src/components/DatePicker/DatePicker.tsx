@@ -1,10 +1,10 @@
 import React from 'react'
-import ReactDatePicker, { ReactDatePickerProps } from 'react-datepicker'
+import ReactDatePicker, { DatePickerProps as ReactDatePickerProps } from 'react-datepicker'
 import { Input, InputProps } from '@plantswap/uikit'
 
 import 'react-datepicker/dist/react-datepicker.css'
 
-export interface DatePickerProps extends ReactDatePickerProps {
+export type DatePickerProps = ReactDatePickerProps & {
   inputProps?: InputProps
 }
 

@@ -18,18 +18,17 @@ export const SecondaryLabel = styled(BaseLabel)`
   text-transform: uppercase;
 `
 
-export const FormError: React.FC = ({ children }) => (
-  <Text color="failure" mb="4px">
-    {children}
-  </Text>
-)
+/** The errors of a field, once the user has edited it. */
+export const FormErrors: React.FC<{ errors?: string[]; isTouched?: boolean }> = ({ errors, isTouched }) => {
+  if (!errors || !isTouched) return null
 
-export const FormErrors: React.FC<{ errors: string[] }> = ({ errors }) => {
   return (
-    <Box mt="8px">
-      {errors.map((error) => {
-        return <FormError key={error}>{error}</FormError>
-      })}
+    <Box mt="8px" role="alert">
+      {errors.map((error) => (
+        <Text key={error} color="failure" mb="4px">
+          {error}
+        </Text>
+      ))}
     </Box>
   )
 }

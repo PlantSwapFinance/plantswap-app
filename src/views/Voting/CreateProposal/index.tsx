@@ -1,4 +1,4 @@
-import React, { ChangeEvent, FormEvent, lazy, useEffect, useState, useMemo } from 'react'
+import React, { FormEvent, useEffect, useState } from 'react'
 import {
   AutoRenewIcon,
   Box,
@@ -15,7 +15,6 @@ import {
   useModal,
 } from '@plantswap/uikit'
 import { useNavigate } from 'react-router-dom'
-import times from 'lodash/times'
 import isEmpty from 'lodash/isEmpty'
 import { useInitialBlock } from 'state/block/hooks'
 import { SnapshotCommand } from 'state/types'
@@ -28,32 +27,34 @@ import { useTranslation } from 'contexts/Localization'
 import Container from 'components/Layout/Container'
 import { DatePicker, TimePicker } from 'components/DatePicker'
 import ConnectWalletButton from 'components/ConnectWalletButton'
-import ReactMarkdown from 'components/ReactMarkdown'
-import BreadcrumbLink from '../components/BreadcrumbLink'
+import BreadcrumbLink from 'components/Proposal/BreadcrumbLink'
+import { FormErrors, Label, SecondaryLabel } from 'components/Proposal/FormLabels'
+import Layout from 'components/Proposal/Layout'
+import MarkdownField from 'components/Proposal/MarkdownField'
+import MarkdownPreview from 'components/Proposal/MarkdownPreview'
+import TextListCard from 'components/Proposal/TextListCard'
+import { makeTextItems } from 'components/Proposal/textItems'
+import useProposalForm from 'components/Proposal/useProposalForm'
 import { sendSnaphotData, Message, generateMetaData, generatePayloadData } from '../helpers'
-import Layout from '../components/Layout'
-import { FormErrors, Label, SecondaryLabel } from './styles'
-import Choices, { Choice, makeChoice, MINIMUM_CHOICES } from './Choices'
-import { combineDateAndTime, getFormErrors } from './helpers'
+import { MINIMUM_CHOICES, combineDateAndTime, getFormErrors } from './helpers'
 import { FormState } from './types'
-import { ADMIN_ADDRESS, VOTE_THRESHOLD } from '../config'
+import { VOTE_THRESHOLD } from '../config'
 import VoteDetailsModal from '../components/VoteDetailsModal'
 
-const EasyMde = lazy(() => import('components/EasyMde'))
+const getInitialState = (): FormState => ({
+  name: '',
+  body: '',
+  choices: makeTextItems(MINIMUM_CHOICES),
+  startDate: null,
+  startTime: null,
+  endDate: null,
+  endTime: null,
+  snapshot: 0,
+})
 
 const CreateProposal = () => {
-  const [state, setState] = useState<FormState>({
-    name: '',
-    body: '',
-    choices: times(MINIMUM_CHOICES).map(makeChoice),
-    startDate: null,
-    startTime: null,
-    endDate: null,
-    endTime: null,
-    snapshot: 0,
-  })
+  const { state, setState, touched, updateValue, handleChange } = useProposalForm(getInitialState)
   const [isLoading, setIsLoading] = useState(false)
-  const [fieldsState, setFieldsState] = useState<{ [key: string]: boolean }>({})
   const { t } = useTranslation()
   const { account, library } = useActiveWeb3React()
   const initialBlock = useInitialBlock()
@@ -103,48 +104,14 @@ const CreateProposal = () => {
         toastError(t('Error'), t('Unable to sign payload'))
       }
     } catch (error) {
-      toastError(t('Error'), error?.message || error?.error)
+      // Wallets reject with an error, some with a plain object.
+      const { message, error: reason } = error as { message?: string; error?: string }
+      toastError(t('Error'), message || reason)
       console.error(error)
+    } finally {
       setIsLoading(false)
     }
   }
-
-  const updateValue = (key: string, value: string | Choice[] | Date) => {
-    setState((prevState) => ({
-      ...prevState,
-      [key]: value,
-    }))
-
-    // Keep track of what fields the user has attempted to edit
-    setFieldsState((prevFieldsState) => ({
-      ...prevFieldsState,
-      [key]: true,
-    }))
-  }
-
-  const handleChange = (evt: ChangeEvent<HTMLInputElement>) => {
-    const { name: inputName, value } = evt.currentTarget
-    updateValue(inputName, value)
-  }
-
-  const handleEasyMdeChange = (value: string) => {
-    updateValue('body', value)
-  }
-
-  const handleChoiceChange = (newChoices: Choice[]) => {
-    updateValue('choices', newChoices)
-  }
-
-  const handleDateChange = (key: string) => (value: Date) => {
-    updateValue(key, value)
-  }
-
-  const options = useMemo(
-    () => ({
-      hideIcons: account === ADMIN_ADDRESS ? [] : ['guide', 'fullscreen', 'preview', 'side-by-side', 'image'],
-    }),
-    [account],
-  )
 
   useEffect(() => {
     if (initialBlock > 0) {
@@ -170,39 +137,26 @@ const CreateProposal = () => {
             <Box mb="24px">
               <Label htmlFor="name">{t('Title')}</Label>
               <Input id="name" name="name" value={name} scale="lg" onChange={handleChange} required />
-              {formErrors.name && fieldsState.name && <FormErrors errors={formErrors.name} />}
+              <FormErrors errors={formErrors.name} isTouched={touched.name} />
             </Box>
             <Box mb="24px">
               <Label htmlFor="body">{t('Content')}</Label>
               <Text color="textSubtle" mb="8px">
                 {t('Tip: write in Markdown!')}
               </Text>
-              <EasyMde
-                id="body"
-                name="body"
-                onTextChange={handleEasyMdeChange}
-                value={body}
-                options={options}
-                required
-              />
-              {formErrors.body && fieldsState.body && <FormErrors errors={formErrors.body} />}
+              <MarkdownField id="body" value={body} onTextChange={(value) => updateValue('body', value)} />
+              <FormErrors errors={formErrors.body} isTouched={touched.body} />
             </Box>
-            {body && (
-              <Box mb="24px">
-                <Card>
-                  <CardHeader>
-                    <Heading as="h3" scale="md">
-                      {t('Preview')}
-                    </Heading>
-                  </CardHeader>
-                  <CardBody p="0" px="24px">
-                    <ReactMarkdown>{body}</ReactMarkdown>
-                  </CardBody>
-                </Card>
-              </Box>
-            )}
-            <Choices choices={choices} onChange={handleChoiceChange} />
-            {formErrors.choices && fieldsState.choices && <FormErrors errors={formErrors.choices} />}
+            {body && <MarkdownPreview>{body}</MarkdownPreview>}
+            <TextListCard
+              title={t('Choices')}
+              items={choices}
+              onChange={(items) => updateValue('choices', items)}
+              minimum={MINIMUM_CHOICES}
+              placeholder={t('Input choice text')}
+              addLabel={t('Add Choice')}
+            />
+            <FormErrors errors={formErrors.choices} isTouched={touched.choices} />
           </Box>
           <Box>
             <Card>
@@ -216,41 +170,41 @@ const CreateProposal = () => {
                   <SecondaryLabel>{t('Start Date')}</SecondaryLabel>
                   <DatePicker
                     name="startDate"
-                    onChange={handleDateChange('startDate')}
+                    onChange={(value: Date | null) => updateValue('startDate', value)}
                     selected={startDate}
                     placeholderText="YYYY/MM/DD"
                   />
-                  {formErrors.startDate && fieldsState.startDate && <FormErrors errors={formErrors.startDate} />}
+                  <FormErrors errors={formErrors.startDate} isTouched={touched.startDate} />
                 </Box>
                 <Box mb="24px">
                   <SecondaryLabel>{t('Start Time')}</SecondaryLabel>
                   <TimePicker
                     name="startTime"
-                    onChange={handleDateChange('startTime')}
+                    onChange={(value: Date | null) => updateValue('startTime', value)}
                     selected={startTime}
                     placeholderText="00:00"
                   />
-                  {formErrors.startTime && fieldsState.startTime && <FormErrors errors={formErrors.startTime} />}
+                  <FormErrors errors={formErrors.startTime} isTouched={touched.startTime} />
                 </Box>
                 <Box mb="24px">
                   <SecondaryLabel>{t('End Date')}</SecondaryLabel>
                   <DatePicker
                     name="endDate"
-                    onChange={handleDateChange('endDate')}
+                    onChange={(value: Date | null) => updateValue('endDate', value)}
                     selected={endDate}
                     placeholderText="YYYY/MM/DD"
                   />
-                  {formErrors.endDate && fieldsState.endDate && <FormErrors errors={formErrors.endDate} />}
+                  <FormErrors errors={formErrors.endDate} isTouched={touched.endDate} />
                 </Box>
                 <Box mb="24px">
                   <SecondaryLabel>{t('End Time')}</SecondaryLabel>
                   <TimePicker
                     name="endTime"
-                    onChange={handleDateChange('endTime')}
+                    onChange={(value: Date | null) => updateValue('endTime', value)}
                     selected={endTime}
                     placeholderText="00:00"
                   />
-                  {formErrors.endTime && fieldsState.endTime && <FormErrors errors={formErrors.endTime} />}
+                  <FormErrors errors={formErrors.endTime} isTouched={touched.endTime} />
                 </Box>
                 {account && (
                   <Flex alignItems="center" mb="8px">

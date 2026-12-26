@@ -6,7 +6,7 @@ import usernamesApi from 'utils/calls/usernames'
 import usersApi from 'utils/calls/users'
 import { Profile } from 'state/types'
 import { getTeam } from 'state/teams/helpers'
-import { transformProfileResponse } from './helpers'
+import { getAvatarUrl, transformProfileResponse } from './helpers'
 
 const profileContract = getProfileContract()
 
@@ -15,22 +15,23 @@ export interface GetProfileResponse {
   profile?: Profile
 }
 
-
 const getUsername = async (account): Promise<string> => {
   // Find username in username table or create one
   let accountUsername = ''
-  usernamesApi.readUsernameByUserId(account).then((usernames)  => {
+  usernamesApi.readUsernameByUserId(account).then((usernames) => {
     if (usernames.length > 0) {
       accountUsername = usernames[0].data.userId
-    }
-    else {
+    } else {
       const newUsername = {
         userId: account,
         username: '',
       }
-      usernamesApi.createUsernames(newUsername).then(() => null ).catch((err) => {
-        console.error(err)
-      })
+      usernamesApi
+        .createUsernames(newUsername)
+        .then(() => null)
+        .catch((err) => {
+          console.error(err)
+        })
     }
   })
   return accountUsername
@@ -45,7 +46,8 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
     }
 
     const profileResponse = await profileContract.getUserProfile(address)
-    const { userId, points, teamId, tokenId, accountTypeId, nftAddress, isActive } = transformProfileResponse(profileResponse)
+    const { userId, points, teamId, tokenId, accountTypeId, nftAddress, isActive } =
+      transformProfileResponse(profileResponse)
     const team = await getTeam(teamId)
     const username = await getUsername(address)
 
@@ -53,14 +55,14 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
     // so only fetch the nft data if active
     let nft: Nft
     if (isActive) {
-       nft = await getNftByTokenId(nftAddress, tokenId)
+      nft = await getNftByTokenId(nftAddress, tokenId)
 
       // Save the preview image in a cookie so it can be used on the exchange
       Cookies.set(
         `profile_${address}`,
         {
           username,
-          avatar: `https://plantswap.finance/images/nfts/${nft?.images.sm}`,
+          avatar: getAvatarUrl(nft),
         },
         { domain: 'plantswap.finance', secure: true, expires: 30 },
       )
@@ -80,7 +82,7 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
     } as Profile
 
     // Find user in users table or create new user
-    usersApi.readUserByUserId(address).then((users)  => {
+    usersApi.readUserByUserId(address).then((users) => {
       if (users.length === 0) {
         const newUser = {
           userId: address,
@@ -88,9 +90,12 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
           hasRegistered,
           profile,
         }
-        usersApi.createUsers(newUser).then(() => null ).catch((err) => {
-          console.error(err)
-        })
+        usersApi
+          .createUsers(newUser)
+          .then(() => null)
+          .catch((err) => {
+            console.error(err)
+          })
       }
     })
 

@@ -58,14 +58,11 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
       nft = await getNftByTokenId(nftAddress, tokenId)
 
       // Save the preview image in a cookie so it can be used on the exchange
-      Cookies.set(
-        `profile_${address}`,
-        {
-          username,
-          avatar: getAvatarUrl(nft),
-        },
-        { domain: 'plantswap.finance', secure: true, expires: 30 },
-      )
+      Cookies.set(`profile_${address}`, JSON.stringify({ username, avatar: getAvatarUrl(nft) }), {
+        domain: 'plantswap.finance',
+        secure: true,
+        expires: 30,
+      })
     }
 
     const profile = {

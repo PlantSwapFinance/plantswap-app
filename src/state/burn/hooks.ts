@@ -93,6 +93,9 @@ export function useDerivedBurnInfo(
     }
   }
 
+  // A wallet with no LP tokens has nothing to remove, whatever share of them is asked for.
+  const isRemoving = Boolean(userLiquidity?.greaterThan('0')) && percentToRemove.greaterThan('0')
+
   const parsedAmounts: {
     [Field.LIQUIDITY_PERCENT]: Percent
     [Field.LIQUIDITY]?: CurrencyAmount
@@ -101,15 +104,15 @@ export function useDerivedBurnInfo(
   } = {
     [Field.LIQUIDITY_PERCENT]: percentToRemove,
     [Field.LIQUIDITY]:
-      userLiquidity && percentToRemove && percentToRemove.greaterThan('0')
+      userLiquidity && isRemoving
         ? new CurrencyAmount(userLiquidity.token, percentToRemove.multiply(userLiquidity.raw).quotient)
         : undefined,
     [Field.CURRENCY_A]:
-      tokenA && percentToRemove && percentToRemove.greaterThan('0') && liquidityValueA
+      tokenA && isRemoving && liquidityValueA
         ? new CurrencyAmount(tokenA, percentToRemove.multiply(liquidityValueA.raw).quotient)
         : undefined,
     [Field.CURRENCY_B]:
-      tokenB && percentToRemove && percentToRemove.greaterThan('0') && liquidityValueB
+      tokenB && isRemoving && liquidityValueB
         ? new CurrencyAmount(tokenB, percentToRemove.multiply(liquidityValueB.raw).quotient)
         : undefined,
   }

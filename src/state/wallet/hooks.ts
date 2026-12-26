@@ -1,11 +1,12 @@
-import type { Currency } from '@pancakeswap/sdk'
-import { CurrencyAmount, Token } from '@pancakeswap/sdk'
+import type { Currency, CurrencyAmount } from '@pancakeswap/sdk'
+import { Token } from '@pancakeswap/sdk'
 import { useMemo } from 'react'
 import ERC20_INTERFACE from 'config/abi/erc20'
 import { Ether } from 'constants/ether'
 import { useAllTokens } from 'hooks/Tokens'
 import { useMulticallContract } from 'hooks/useContract'
 import { isAddress } from 'utils'
+import { toCurrencyAmount } from 'utils/toCurrencyAmount'
 import { useSingleContractMultipleData, useMultipleContractSingleData } from '../multicall/hooks'
 import useActiveWeb3React from '../../hooks/useActiveWeb3React'
 
@@ -37,8 +38,8 @@ export function useBNBBalances(uncheckedAddresses?: (string | undefined)[]): {
   return useMemo(
     () =>
       addresses.reduce<{ [address: string]: CurrencyAmount }>((memo, address, i) => {
-        const value = results?.[i]?.result?.[0]
-        if (value) memo[address] = CurrencyAmount.fromRawAmount(Ether, value.toString())
+        const amount = toCurrencyAmount(Ether, results?.[i]?.result?.[0])
+        if (amount) memo[address] = amount
         return memo
       }, {}),
     [addresses, results],
@@ -68,10 +69,8 @@ export function useTokenBalancesWithLoadingIndicator(
       () =>
         address && validatedTokens.length > 0
           ? validatedTokens.reduce<{ [tokenAddress: string]: CurrencyAmount | undefined }>((memo, token, i) => {
-              const value = balances?.[i]?.result?.[0]
-              if (value) {
-                memo[token.address] = CurrencyAmount.fromRawAmount(token, value.toString())
-              }
+              const amount = toCurrencyAmount(token, balances?.[i]?.result?.[0])
+              if (amount) memo[token.address] = amount
               return memo
             }, {})
           : {},

@@ -5,8 +5,8 @@
  * slice, named `redux_localstorage_simple_<stateName>`. Zustand's `persist`
  * middleware wraps the stored value in `{ state, version }`.
  *
- * This helper is called once on app boot, before any persisted store is
- * constructed. For each persisted slice that still has a legacy key but no
+ * `persist.ts` calls this helper when it loads, so before any persisted store
+ * is constructed. For each persisted slice that still has a legacy key but no
  * Zustand-style key, it copies the raw JSON value into the new `plantswap.*`
  * key in the wrapper shape Zustand expects, then deletes the legacy key.
  *

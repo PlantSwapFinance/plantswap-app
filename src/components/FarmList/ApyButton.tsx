@@ -3,7 +3,7 @@ import BigNumber from 'bignumber.js'
 import { IconButton, useModal, CalculateIcon } from '@plantswap/uikit'
 import ApyCalculatorModal from 'components/ApyCalculatorModal'
 import { useTranslation } from 'contexts/Localization'
-import { getFarmTokenUrl } from './farmUrls'
+import { getFarmTokenPath } from './farmUrls'
 import { getDisplayApr } from './helpers'
 import { FarmWithStakedValue } from './types'
 
@@ -21,7 +21,7 @@ const ApyButton: React.FC<ApyButtonProps> = ({ farm, plantPrice }) => {
       tokenPrice={plantPrice.toNumber()}
       apr={farm.apr}
       displayApr={getDisplayApr(farm)}
-      linkHref={getFarmTokenUrl(farm)}
+      linkHref={getFarmTokenPath(farm)}
       // Adds the trading fees of the pair, which a single token does not earn.
       isFarm={!farm.isTokenOnly}
     />,

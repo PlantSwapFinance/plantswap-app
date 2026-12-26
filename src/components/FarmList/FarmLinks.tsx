@@ -3,7 +3,7 @@ import styled from 'styled-components'
 import { LinkExternal } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { Farm } from 'state/types'
-import { getFarmContractUrl, getFarmInfoUrl, getFarmTokenUrl } from './farmUrls'
+import { getFarmContractUrl, getFarmInfoUrl, getFarmTokenPath } from './farmUrls'
 
 const StyledLinkExternal = styled(LinkExternal)`
   font-weight: 400;
@@ -16,7 +16,7 @@ const FarmLinks: React.FC<{ farm: Farm; isLive: boolean }> = ({ farm, isLive }) 
   return (
     <>
       {isLive && (
-        <StyledLinkExternal href={getFarmTokenUrl(farm)}>
+        <StyledLinkExternal href={getFarmTokenPath(farm)}>
           {t('Get %symbol%', { symbol: farm.lpSymbol })}
         </StyledLinkExternal>
       )}

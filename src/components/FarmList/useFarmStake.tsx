@@ -7,7 +7,7 @@ import useUnstakePool from 'hooks/useUnstakePool'
 import { fetchFarmUserDataAsync } from 'state/farms'
 import { Farm } from 'state/types'
 import { getErrorReason, trackEvent } from 'utils/analytics'
-import { getFarmTokenUrl } from './farmUrls'
+import { getFarmTokenPath } from './farmUrls'
 import { getFunnelParams } from './helpers'
 
 /**
@@ -52,7 +52,7 @@ const useFarmStake = (farm: Farm) => {
       max={tokenBalance}
       onConfirm={handleStake}
       tokenName={lpSymbol}
-      addLiquidityUrl={getFarmTokenUrl(farm)}
+      addLiquidityUrl={getFarmTokenPath(farm)}
       depositFee={farm.depositFee}
       featureLabel={isTokenOnly ? 'garden' : 'farm'}
       useLp={!isTokenOnly}

@@ -10,7 +10,7 @@ interface HarvestActionsBaseProps {
   earnings: BigNumber
   rewardToken: Token
   rewardTokenPrice: number
-  isBnbPool: boolean
+  isBnbPool?: boolean
   isCompoundPool: boolean
   isLoading?: boolean
   collectModalNode: React.ReactNode

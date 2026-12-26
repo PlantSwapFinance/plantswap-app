@@ -8,7 +8,12 @@ export interface ExpandableSectionButtonProps {
   expanded?: boolean
 }
 
-const Wrapper = styled.div`
+const Wrapper = styled.button.attrs({ type: 'button' })`
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,21 +24,17 @@ const Wrapper = styled.div`
   }
 `
 
-const ExpandableSectionButton: React.FC<ExpandableSectionButtonProps> = ({ onClick, expanded }) => {
+const ExpandableSectionButton: React.FC<ExpandableSectionButtonProps> = ({ onClick, expanded = false }) => {
   const { t } = useTranslation()
 
   return (
-    <Wrapper aria-label={t('Hide or show expandable content')} role="button" onClick={() => onClick()}>
+    <Wrapper aria-expanded={expanded} onClick={onClick}>
       <Text color="primary" bold>
         {expanded ? t('Hide') : t('Details')}
       </Text>
       {expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
     </Wrapper>
   )
-}
-
-ExpandableSectionButton.defaultProps = {
-  expanded: false,
 }
 
 export default ExpandableSectionButton

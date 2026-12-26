@@ -10,6 +10,7 @@ import { wrappedCurrency } from 'utils/wrappedCurrency'
 import { LightGreyCard } from 'components/Card'
 import QuestionHelper from 'components/QuestionHelper'
 import { useTranslation } from 'contexts/Localization'
+import type { ContextApi } from 'contexts/Localization/types'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { useCombinedActiveList } from '../../state/lists/hooks'
 import { useCurrencyBalance } from '../../state/wallet/hooks'
@@ -111,7 +112,7 @@ type RowProps = {
   setImportToken: (token: Token) => void
   chainId: number
   inactiveTokens: { [address: string]: Token }
-  t: (key: string, options?: Record<string, unknown>) => string
+  t: ContextApi['t']
 }
 
 const rowKey = (index: number, { rows }: RowProps) => currencyKey(rows[index])

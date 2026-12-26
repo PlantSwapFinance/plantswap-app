@@ -1,6 +1,8 @@
 import * as THREE from 'three'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useThree } from '@react-three/fiber'
 import { createFace, loadLogo } from 'components/Scene3D/coinFace'
+import { createStream, createStreamMaterial } from './stream'
 
 const place = new THREE.Object3D()
 /** Places one copy of an instanced mesh. */
@@ -23,6 +25,29 @@ export const useDisposable = <T extends { dispose: () => void }>(create: () => T
   const [resource] = useState(create)
   useEffect(() => () => resource.dispose(), [resource])
   return resource
+}
+
+/** Asks for the render loop, and for a frame while it rests. */
+export const useWake = (onActiveChange: (active: boolean) => void): (() => void) => {
+  const invalidate = useThree((state) => state.invalidate)
+  return useCallback(() => {
+    onActiveChange(true)
+    invalidate()
+  }, [onActiveChange, invalidate])
+}
+
+/** A ribbon of water in the colours of its pond. */
+export const useStream = (color: string, foam: string) => {
+  const streamMaterial = useDisposable(createStreamMaterial)
+  const [stream] = useState(createStream)
+  useEffect(() => () => stream.geometry.dispose(), [stream])
+
+  useEffect(() => {
+    streamMaterial.uniforms.uColor.value.set(color)
+    streamMaterial.uniforms.uFoam.value.set(foam)
+  }, [streamMaterial, color, foam])
+
+  return { stream, streamMaterial }
 }
 
 /** The face of the coin. It turns plain gold until the logo of a new token has loaded. */

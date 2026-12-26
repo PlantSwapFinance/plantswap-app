@@ -91,7 +91,8 @@ const NftList: React.FC<{ variant: NftVariant }> = ({ variant }) => {
           setVisibleCount((count) => count + PAGE_SIZE)
         }
       },
-      { threshold: 1 },
+      // The margin above counts a sentinel scrolled past in one jump (End key, scrollbar) as reached.
+      { rootMargin: '100000px 0px 0px 0px', threshold: 1 },
     )
     observer.observe(loadMoreRef.current)
     return () => observer.disconnect()

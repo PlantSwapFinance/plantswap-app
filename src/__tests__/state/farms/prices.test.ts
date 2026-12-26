@@ -23,6 +23,9 @@ const getPrices = async () => {
     pair(5, 100000, 500), // PLANT at $0.005
     garden(7, 4321),
     garden(9, 777),
+    pair(29, 1000, 5), // CAKE at 0.005 BNB: $3
+    pair(12, 60000, 100), // PLANT at 1/600 CAKE: $0.005
+    garden(10, 99),
   ] as unknown as Farm[])
   return new Map(farms.map(({ pid, token, quoteToken }) => [pid, [token.busdPrice, quoteToken.busdPrice].map(Number)]))
 }
@@ -39,6 +42,24 @@ describe('farm prices', () => {
     const prices = await getPrices()
     expect(prices.get(4).map((price) => price.toFixed(6))).toEqual(['0.005000', '600.000000'])
     expect(prices.get(5).map((price) => price.toFixed(6))).toEqual(['0.005000', '1.000000'])
+  })
+
+  it('prices what is quoted in CAKE from the CAKE-BNB pair', async () => {
+    const prices = await getPrices()
+    expect(prices.get(29).map((price) => price.toFixed(6))).toEqual(['3.000000', '600.000000'])
+    expect(prices.get(12).map((price) => price.toFixed(6))).toEqual(['0.005000', '3.000000'])
+    expect(prices.get(10)).toEqual([3, 3])
+  })
+
+  it('leaves a price it cannot work out at 0, and still prices the other farms', async () => {
+    const [bnb, unread, plantBusd] = await fetchFarmsPrices([
+      pair(28, 60000, 100),
+      farm(4),
+      pair(5, 100000, 500),
+    ] as Farm[])
+    expect(Number(bnb.quoteToken.busdPrice)).toBeCloseTo(600)
+    expect(unread.token.busdPrice).toBe('0')
+    expect(plantBusd.token.busdPrice).toBe('0.005')
   })
 })
 

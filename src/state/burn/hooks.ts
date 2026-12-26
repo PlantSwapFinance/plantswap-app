@@ -1,4 +1,4 @@
-import type { Currency } from '@pancakeswap/sdk'
+import type { Currency, Token } from '@pancakeswap/sdk'
 import { CurrencyAmount, Pair, Percent } from '@pancakeswap/sdk'
 import { useCallback } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
@@ -21,9 +21,9 @@ export function useDerivedBurnInfo(
   pair?: Pair | null
   parsedAmounts: {
     [Field.LIQUIDITY_PERCENT]: Percent
-    [Field.LIQUIDITY]?: CurrencyAmount
-    [Field.CURRENCY_A]?: CurrencyAmount
-    [Field.CURRENCY_B]?: CurrencyAmount
+    [Field.LIQUIDITY]?: CurrencyAmount<Token>
+    [Field.CURRENCY_A]?: CurrencyAmount<Token>
+    [Field.CURRENCY_B]?: CurrencyAmount<Token>
   }
   error?: string
 } {
@@ -36,7 +36,7 @@ export function useDerivedBurnInfo(
 
   // balances
   const relevantTokenBalances = useTokenBalances(account ?? undefined, [pair?.liquidityToken])
-  const userLiquidity: undefined | CurrencyAmount = relevantTokenBalances?.[pair?.liquidityToken?.address ?? '']
+  const userLiquidity: undefined | CurrencyAmount<Token> = relevantTokenBalances?.[pair?.liquidityToken?.address ?? '']
 
   const [tokenA, tokenB] = [wrappedCurrency(currencyA, chainId), wrappedCurrency(currencyB, chainId)]
   const tokens = {
@@ -47,25 +47,14 @@ export function useDerivedBurnInfo(
 
   // liquidity values
   const totalSupply = useTotalSupply(pair?.liquidityToken)
-  const liquidityValueA =
-    pair &&
-    totalSupply &&
-    userLiquidity &&
-    tokenA &&
-    // this condition is a short-circuit in the case where useTokenBalance updates sooner than useTotalSupply
-    totalSupply.quotient >= userLiquidity.quotient
-      ? new CurrencyAmount(tokenA, pair.getLiquidityValue(tokenA, totalSupply, userLiquidity, false).raw)
+  // totalSupply can be behind the balance for a moment, as they are read apart
+  const getLiquidityValue = (token: Token | undefined): CurrencyAmount<Token> | undefined =>
+    pair && totalSupply && userLiquidity && token && totalSupply.quotient >= userLiquidity.quotient
+      ? pair.getLiquidityValue(token, totalSupply, userLiquidity, false)
       : undefined
-  const liquidityValueB =
-    pair &&
-    totalSupply &&
-    userLiquidity &&
-    tokenB &&
-    // this condition is a short-circuit in the case where useTokenBalance updates sooner than useTotalSupply
-    totalSupply.quotient >= userLiquidity.quotient
-      ? new CurrencyAmount(tokenB, pair.getLiquidityValue(tokenB, totalSupply, userLiquidity, false).raw)
-      : undefined
-  const liquidityValues: { [Field.CURRENCY_A]?: CurrencyAmount; [Field.CURRENCY_B]?: CurrencyAmount } = {
+  const liquidityValueA = getLiquidityValue(tokenA)
+  const liquidityValueB = getLiquidityValue(tokenB)
+  const liquidityValues: { [Field.CURRENCY_A]?: CurrencyAmount<Token>; [Field.CURRENCY_B]?: CurrencyAmount<Token> } = {
     [Field.CURRENCY_A]: liquidityValueA,
     [Field.CURRENCY_B]: liquidityValueB,
   }
@@ -80,7 +69,7 @@ export function useDerivedBurnInfo(
     if (pair?.liquidityToken) {
       const independentAmount = tryParseAmount(typedValue, pair.liquidityToken)
       if (independentAmount && userLiquidity && !independentAmount.greaterThan(userLiquidity)) {
-        percentToRemove = new Percent(independentAmount.raw, userLiquidity.raw)
+        percentToRemove = new Percent(independentAmount.quotient, userLiquidity.quotient)
       }
     }
   }
@@ -89,32 +78,23 @@ export function useDerivedBurnInfo(
     const independentAmount = tryParseAmount(typedValue, tokens[independentField])
     const liquidityValue = liquidityValues[independentField]
     if (independentAmount && liquidityValue && !independentAmount.greaterThan(liquidityValue)) {
-      percentToRemove = new Percent(independentAmount.raw, liquidityValue.raw)
+      percentToRemove = new Percent(independentAmount.quotient, liquidityValue.quotient)
     }
   }
 
   // A wallet with no LP tokens has nothing to remove, whatever share of them is asked for.
   const isRemoving = Boolean(userLiquidity?.greaterThan('0')) && percentToRemove.greaterThan('0')
 
-  const parsedAmounts: {
-    [Field.LIQUIDITY_PERCENT]: Percent
-    [Field.LIQUIDITY]?: CurrencyAmount
-    [Field.CURRENCY_A]?: CurrencyAmount
-    [Field.CURRENCY_B]?: CurrencyAmount
-  } = {
+  const getShare = (amount: CurrencyAmount<Token> | undefined): CurrencyAmount<Token> | undefined =>
+    amount && isRemoving
+      ? CurrencyAmount.fromRawAmount(amount.currency, percentToRemove.multiply(amount.quotient).quotient)
+      : undefined
+
+  const parsedAmounts = {
     [Field.LIQUIDITY_PERCENT]: percentToRemove,
-    [Field.LIQUIDITY]:
-      userLiquidity && isRemoving
-        ? new CurrencyAmount(userLiquidity.token, percentToRemove.multiply(userLiquidity.raw).quotient)
-        : undefined,
-    [Field.CURRENCY_A]:
-      tokenA && isRemoving && liquidityValueA
-        ? new CurrencyAmount(tokenA, percentToRemove.multiply(liquidityValueA.raw).quotient)
-        : undefined,
-    [Field.CURRENCY_B]:
-      tokenB && isRemoving && liquidityValueB
-        ? new CurrencyAmount(tokenB, percentToRemove.multiply(liquidityValueB.raw).quotient)
-        : undefined,
+    [Field.LIQUIDITY]: getShare(userLiquidity),
+    [Field.CURRENCY_A]: getShare(liquidityValueA),
+    [Field.CURRENCY_B]: getShare(liquidityValueB),
   }
 
   let error: string | undefined

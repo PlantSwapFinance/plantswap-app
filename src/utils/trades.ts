@@ -1,11 +1,12 @@
-import { Trade, Percent } from '@pancakeswap/sdk'
+import { Percent } from '@pancakeswap/sdk'
 import currencyEquals from './currencyEquals'
+import { SwapTrade } from './types'
 import { ZERO_PERCENT, ONE_HUNDRED_PERCENT } from '../config/constants/index'
 
 // returns whether tradeB is better than tradeA by at least a threshold percentage amount
 export function isTradeBetter(
-  tradeA: Trade | undefined | null,
-  tradeB: Trade | undefined | null,
+  tradeA: SwapTrade | undefined | null,
+  tradeB: SwapTrade | undefined | null,
   minimumDelta: Percent = ZERO_PERCENT,
 ): boolean | undefined {
   if (tradeA && !tradeB) return false

@@ -2,11 +2,12 @@ import { isAddress } from 'ethers'
 import chunk from 'lodash/chunk'
 import erc20ABI from 'config/abi/erc20.json'
 import tokens from 'config/constants/tokens'
+import { Token } from 'config/constants/types'
 import multicall from 'utils/multicall'
 import { describeNetwork } from '../helpers/network'
 
 // BNB is not a BEP-20 token.
-const bep20Tokens = Object.entries(tokens).filter(([, token]) => token.symbol.toLowerCase() !== 'bnb')
+const bep20Tokens = Object.entries<Token>(tokens).filter(([, token]) => token.symbol.toLowerCase() !== 'bnb')
 
 describe('Config tokens', () => {
   it.each(bep20Tokens)('Token %s has a valid address and decimals', (_key, token) => {

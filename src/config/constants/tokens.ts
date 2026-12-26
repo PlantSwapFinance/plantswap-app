@@ -1,4 +1,3 @@
-import type { Currency } from '@pancakeswap/sdk'
 import { ChainId, Token } from '@pancakeswap/sdk'
 export const PLANT: { [chainId: number]: Token } = {
   [ChainId.BSC]: new Token(ChainId.BSC, '0x58BA5Bd8872ec18BD360a9592149daed2fC57c69', 18, 'PLANT', 'PlantSwap Token'),

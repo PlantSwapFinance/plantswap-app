@@ -1,13 +1,10 @@
-import React from 'react'
 import { ToastContainer } from '@plantswap/uikit'
 import useToast from 'hooks/useToast'
 
 const ToastListener = () => {
   const { toasts, remove } = useToast()
 
-  const handleRemove = (id: string) => remove(id)
-
-  return <ToastContainer toasts={toasts} onRemove={handleRemove} />
+  return <ToastContainer toasts={toasts} onRemove={remove} />
 }
 
 export default ToastListener

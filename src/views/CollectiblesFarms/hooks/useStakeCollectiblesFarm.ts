@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
-import { useAppDispatch } from 'state'
-import { updateUserStakedBalance, updateUserBalance } from 'state/actions'
+import { fetchCollectiblesFarmsUserDataAsync } from 'state/actions'
 import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
 import { COLLECTIBLESFARM_GAS_LIMIT } from 'config'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
@@ -17,32 +16,34 @@ const nftDeposit = async (collectiblesFarmContract, tokenId) => {
 }
 
 const useCollectiblesFarmStake = (cfId) => {
-  const dispatch = useAppDispatch()
   const { account } = useActiveWeb3React()
   const collectiblesFarmContract = useCollectiblesFarmingPool(cfId)
 
   const handleStake = useCallback(
     async (tokenId: number) => {
-      nftDeposit(collectiblesFarmContract, tokenId)
+      // Errors (wallet rejection, revert) propagate so the caller can show an error instead of a success toast
+      await nftDeposit(collectiblesFarmContract, tokenId)
 
-      collectiblesFarmsLogsApi.readCollectiblesFarmsLogByAddress(account).then((userFarmCollectibles) => {
-        if (userFarmCollectibles.length === 0) {
-          const newUserFarmCollectibles = {
-            cfId,
-            address: account,
-            tokenId,
-            isApproved: true,
-            isStaked: true,
-            stakedDate: new Date(),
+      collectiblesFarmsLogsApi
+        .readCollectiblesFarmsLogByAddress(account)
+        .then((userFarmCollectibles) => {
+          if (userFarmCollectibles.length === 0) {
+            const newUserFarmCollectibles = {
+              cfId,
+              address: account,
+              tokenId,
+              isApproved: true,
+              isStaked: true,
+              stakedDate: new Date(),
+            }
+            collectiblesFarmsLogsApi.createCollectiblesFarmsLogs(newUserFarmCollectibles)
           }
-          collectiblesFarmsLogsApi.createCollectiblesFarmsLogs(newUserFarmCollectibles)
-        }
-      })
+        })
+        .catch(console.error)
 
-      dispatch(updateUserStakedBalance(cfId, account))
-      dispatch(updateUserBalance(cfId, account))
+      fetchCollectiblesFarmsUserDataAsync(account).catch(console.error)
     },
-    [account, dispatch, collectiblesFarmContract, cfId],
+    [account, collectiblesFarmContract, cfId],
   )
 
   return { onStake: handleStake }

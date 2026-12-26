@@ -56,8 +56,13 @@ const defaultOptions: EasyMde.Options = {
 }
 
 const SimpleMde: React.FC<SimpleMdeProps> = ({ options, onTextChange, ...props }) => {
-  const ref = useRef()
+  const ref = useRef<HTMLTextAreaElement>(null)
   const onTextChangeHandler = useRef(onTextChange)
+
+  // The editor outlives a render: always call the latest handler.
+  useEffect(() => {
+    onTextChangeHandler.current = onTextChange
+  }, [onTextChange])
 
   useEffect(() => {
     let simpleMde = new EasyMde(merge({ element: ref.current }, defaultOptions, options))

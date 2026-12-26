@@ -11,9 +11,10 @@ Package manager is **Yarn 4** (`packageManager` in `package.json`); Node version
 - `yarn build` — production build (`vite build`, then sitemap generation, prerender and `yarn discoverability:check`)
 - `yarn lint` — ESLint over `src/**/*.{js,jsx,ts,tsx}`
 - `yarn format:check` / `yarn format:write` — Prettier check / fix
+- `yarn test` — unit tests with Bun
 - `npx tsc --noEmit` — type-check
 
-There is currently no `test` script in `package.json`, although tests live in `src/__tests__` and `CONTRIBUTING.md` mentions `yarn test`. Check before relying on it.
+Tests live in `src/__tests__` and use no network. The ones that read the chain are skipped, unless `NETWORK_TESTS=1` is set.
 
 ## Where things live
 

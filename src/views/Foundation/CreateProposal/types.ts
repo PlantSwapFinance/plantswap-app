@@ -1,5 +1,4 @@
-import { TeamMember } from './OrganisationTeam'
-import { Address } from './WebsiteAndSocialList'
+import { TextItem } from 'components/Proposal/textItems'
 
 export interface FormState {
   name: string
@@ -7,6 +6,6 @@ export interface FormState {
   donationAddress: string
   teamId: number
   logoUrl: string
-  organisationTeam: TeamMember[]
-  websiteAndSocialList: Address[]
+  organisationTeam: TextItem[]
+  websiteAndSocialList: TextItem[]
 }

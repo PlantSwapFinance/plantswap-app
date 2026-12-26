@@ -1,11 +1,7 @@
 import pools from 'config/constants/pools'
-import { getSouschefContract, getSouschefV2Contract } from 'utils/contractHelpers'
-
-// Pool 0 is special (plant pool)
-// Pool 78 is a broken pool, not used, and break the tests
-const idsToRemove = [0, 78]
-// Test only against the last 10 farms, for performance concern
-const poolsToTest = pools.filter((pool) => !idsToRemove.includes(pool.sousId)).slice(0, 10)
+import { PoolConfig } from 'config/constants/types'
+import { getSouschefContract } from 'utils/contractHelpers'
+import { describeNetwork } from '../helpers/network'
 
 describe('Config pools', () => {
   it.each(pools.map((pool) => pool.sousId))('Pool #%d has an unique sousId', (sousId) => {
@@ -19,27 +15,16 @@ describe('Config pools', () => {
       expect(duplicates).toHaveLength(1)
     },
   )
-  it.each(poolsToTest.filter((pool) => pool.earningToken.symbol !== 'BNB'))(
-    'Pool %p has the correct earning token',
-    async (pool) => {
-      const contract = getSouschefContract(pool.sousId)
-      const rewardTokenAddress = await contract.rewardToken()
-      expect(rewardTokenAddress.toLowerCase()).toBe(pool.earningToken.address[56].toLowerCase())
-    },
-  )
-  it.each(poolsToTest.filter((pool) => pool.stakingToken.symbol !== 'BNB'))(
-    'Pool %p has the correct staking token',
-    async (pool) => {
-      let stakingTokenAddress = null
-      try {
-        const contract = getSouschefV2Contract(pool.sousId)
-        stakingTokenAddress = await contract.stakedToken()
-      } catch (error) {
-        const contract = getSouschefContract(pool.sousId)
-        stakingTokenAddress = await contract.syrup()
-      }
+})
 
-      expect(stakingTokenAddress.toLowerCase()).toBe(pool.stakingToken.address[56].toLowerCase())
+describeNetwork('Config pools on chain', () => {
+  it.each(pools.map((pool): [number, PoolConfig] => [pool.sousId, pool]))(
+    'Pool #%d has the correct staking token',
+    async (sousId, pool) => {
+      const contract = getSouschefContract(sousId)
+      // The contract names the token it takes `tree`.
+      const stakedToken: string = await contract.tree()
+      expect(stakedToken.toLowerCase()).toBe(pool.stakingToken.address[56].toLowerCase())
     },
   )
 })

@@ -5,7 +5,7 @@ import styled from 'styled-components'
 import { Proposal } from 'state/types'
 import { isCoreProposal } from '../../helpers'
 import TimeFrame from './TimeFrame'
-import { ProposalStateTag, ProposalTypeTag } from './tags'
+import { ProposalStateTag, ProposalTypeTag } from 'components/Proposal/tags'
 
 interface ProposalRowProps {
   proposal: Proposal

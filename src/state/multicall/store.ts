@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
-import { toCallKey } from './actions'
+import { Call, ListenerOptions, toCallKey } from './actions'
 
 export interface MulticallState {
   callListeners?: {
@@ -26,156 +26,114 @@ export const initialState: MulticallState = {
   callResults: {},
 }
 
-export const useMulticallStore = create<MulticallState>()(
-  devtools(
-    () => initialState,
-    { name: 'multicall' },
-  ),
-)
+export const useMulticallStore = create<MulticallState>()(devtools(() => initialState, { name: 'multicall' }))
 
-/**
- * Pure reducer for the multicall slice. Mirrors the legacy
- * `createReducer` behaviour 1:1, including ref counting for active
- * listeners and stale-update protection on fetching/results.
- */
-export const multicallReducer = (state: MulticallState, action: MulticallAction): MulticallState => {
-  switch (action.type) {
-    case 'multicall/addMulticallListeners': {
-      const { calls, chainId, options } = action.payload
-      const blocksPerFetch = options?.blocksPerFetch ?? 1
-      const listeners: MulticallState['callListeners'] = state.callListeners
-        ? { ...state.callListeners }
-        : {}
-      const chainListeners: MulticallState['callListeners'][number] = { ...(listeners[chainId] ?? {}) }
-      calls.forEach((call) => {
-        const callKey = toCallKey(call)
-        const bucket: { [k: number]: number } = { ...(chainListeners[callKey] ?? {}) }
-        bucket[blocksPerFetch] = (bucket[blocksPerFetch] ?? 0) + 1
-        chainListeners[callKey] = bucket
-      })
-      listeners[chainId] = chainListeners
-      return { ...state, callListeners: listeners }
-    }
-    case 'multicall/removeMulticallListeners': {
-      const { chainId, calls, options } = action.payload
-      const blocksPerFetch = options?.blocksPerFetch ?? 1
-      const listeners = state.callListeners
-      if (!listeners || !listeners[chainId]) return state
-      const chainListeners: { [callKey: string]: { [k: number]: number } } = { ...listeners[chainId] }
-      calls.forEach((call) => {
-        const callKey = toCallKey(call)
-        const bucket = chainListeners[callKey]
-        if (!bucket) return
-        const updated: { [k: number]: number } = { ...bucket }
-        if (!updated[blocksPerFetch]) return
-        if (updated[blocksPerFetch] === 1) {
-          delete updated[blocksPerFetch]
-        } else {
-          updated[blocksPerFetch]--
+/* eslint-disable no-param-reassign -- the callbacks change a copy, as immer does */
+
+type ListenersPayload = { chainId: number; calls: Call[]; options?: ListenerOptions }
+type FetchPayload = { chainId: number; calls: Call[]; fetchingBlockNumber: number }
+type CallListeners = MulticallState['callListeners'][number]
+type CallResults = MulticallState['callResults'][number]
+
+/** Changes a copy of the listeners of a chain. */
+const updateListeners = (chainId: number, change: (listeners: CallListeners) => void, actionName: string): void => {
+  useMulticallStore.setState(
+    ({ callListeners }) => {
+      const listeners = { ...callListeners?.[chainId] }
+      change(listeners)
+      return { callListeners: { ...callListeners, [chainId]: listeners } }
+    },
+    false,
+    actionName,
+  )
+}
+
+/** Changes a copy of the results of a chain. */
+const updateResults = (chainId: number, change: (results: CallResults) => void, actionName: string): void => {
+  useMulticallStore.setState(
+    ({ callResults }) => {
+      const results = { ...callResults[chainId] }
+      change(results)
+      return { callResults: { ...callResults, [chainId]: results } }
+    },
+    false,
+    actionName,
+  )
+}
+
+/** Counts one more listener for each call, by how many blocks old its data can be. */
+export const addMulticallListeners = ({ chainId, calls, options }: ListenersPayload): void => {
+  const blocksPerFetch = options?.blocksPerFetch ?? 1
+  updateListeners(
+    chainId,
+    (listeners) =>
+      calls.map(toCallKey).forEach((callKey) => {
+        const counts = listeners[callKey]
+        listeners[callKey] = { ...counts, [blocksPerFetch]: (counts?.[blocksPerFetch] ?? 0) + 1 }
+      }),
+    'multicall/addMulticallListeners',
+  )
+}
+
+export const removeMulticallListeners = ({ chainId, calls, options }: ListenersPayload): void => {
+  const blocksPerFetch = options?.blocksPerFetch ?? 1
+  updateListeners(
+    chainId,
+    (listeners) =>
+      calls.map(toCallKey).forEach((callKey) => {
+        if (!listeners[callKey]?.[blocksPerFetch]) return
+        const counts = { ...listeners[callKey], [blocksPerFetch]: listeners[callKey][blocksPerFetch] - 1 }
+        if (counts[blocksPerFetch] === 0) delete counts[blocksPerFetch]
+        if (Object.keys(counts).length === 0) delete listeners[callKey]
+        else listeners[callKey] = counts
+      }),
+    'multicall/removeMulticallListeners',
+  )
+}
+
+export const fetchingMulticallResults = ({ chainId, calls, fetchingBlockNumber }: FetchPayload): void => {
+  updateResults(
+    chainId,
+    (results) =>
+      calls.map(toCallKey).forEach((callKey) => {
+        if ((results[callKey]?.fetchingBlockNumber ?? 0) < fetchingBlockNumber) {
+          results[callKey] = { ...results[callKey], fetchingBlockNumber }
         }
-        if (Object.keys(updated).length === 0) {
-          delete chainListeners[callKey]
-        } else {
-          chainListeners[callKey] = updated
+      }),
+    'multicall/fetchingMulticallResults',
+  )
+}
+
+/** Marks the calls as failed, except those a later block is being fetched for. */
+export const errorFetchingMulticallResults = ({ chainId, calls, fetchingBlockNumber }: FetchPayload): void => {
+  updateResults(
+    chainId,
+    (results) =>
+      calls.map(toCallKey).forEach((callKey) => {
+        if (results[callKey]?.fetchingBlockNumber === fetchingBlockNumber) {
+          results[callKey] = { data: null, blockNumber: fetchingBlockNumber }
         }
-      })
-      return { ...state, callListeners: { ...listeners, [chainId]: chainListeners } }
-    }
-    case 'multicall/fetchingMulticallResults': {
-      const { chainId, fetchingBlockNumber, calls } = action.payload
-      const chainResults: MulticallState['callResults'][number] = { ...(state.callResults[chainId] ?? {}) }
-      calls.forEach((call) => {
-        const callKey = toCallKey(call)
-        const current = chainResults[callKey]
-        if (!current) {
-          chainResults[callKey] = { fetchingBlockNumber }
-        } else if ((current.fetchingBlockNumber ?? 0) < fetchingBlockNumber) {
-          chainResults[callKey] = { ...current, fetchingBlockNumber }
-        }
-      })
-      return { ...state, callResults: { ...state.callResults, [chainId]: chainResults } }
-    }
-    case 'multicall/errorFetchingMulticallResults': {
-      const { fetchingBlockNumber, chainId, calls } = action.payload
-      const chainResults = state.callResults[chainId]
-      if (!chainResults) return state
-      const updatedChain: MulticallState['callResults'][number] = { ...chainResults }
-      calls.forEach((call) => {
-        const callKey = toCallKey(call)
-        const current = updatedChain[callKey]
-        if (!current) return
-        if (current.fetchingBlockNumber === fetchingBlockNumber) {
-          updatedChain[callKey] = {
-            data: null,
-            blockNumber: fetchingBlockNumber,
-          }
-        }
-      })
-      return { ...state, callResults: { ...state.callResults, [chainId]: updatedChain } }
-    }
-    case 'multicall/updateMulticallResults': {
-      const { chainId, results, blockNumber } = action.payload
-      const chainResults: MulticallState['callResults'][number] = { ...(state.callResults[chainId] ?? {}) }
-      Object.keys(results).forEach((callKey) => {
-        const current = chainResults[callKey]
-        if ((current?.blockNumber ?? 0) > blockNumber) return
-        chainResults[callKey] = { data: results[callKey], blockNumber }
-      })
-      return { ...state, callResults: { ...state.callResults, [chainId]: chainResults } }
-    }
-    default:
-      return state
-  }
+      }),
+    'multicall/errorFetchingMulticallResults',
+  )
 }
 
-export type MulticallAction =
-  | {
-      type: 'multicall/addMulticallListeners'
-      payload: {
-        chainId: number
-        calls: { address: string; callData: string }[]
-        options?: { blocksPerFetch?: number }
-      }
-    }
-  | {
-      type: 'multicall/removeMulticallListeners'
-      payload: {
-        chainId: number
-        calls: { address: string; callData: string }[]
-        options?: { blocksPerFetch?: number }
-      }
-    }
-  | {
-      type: 'multicall/fetchingMulticallResults'
-      payload: { chainId: number; fetchingBlockNumber: number; calls: { address: string; callData: string }[] }
-    }
-  | {
-      type: 'multicall/errorFetchingMulticallResults'
-      payload: { chainId: number; fetchingBlockNumber: number; calls: { address: string; callData: string }[] }
-    }
-  | {
-      type: 'multicall/updateMulticallResults'
-      payload: { chainId: number; blockNumber: number; results: { [callKey: string]: string | null } }
-    }
-
-// Action functions
-
-export const addMulticallListeners = (payload: MulticallAction extends { type: 'multicall/addMulticallListeners'; payload: infer P } ? P : never): void => {
-  useMulticallStore.setState((state) => multicallReducer(state, { type: 'multicall/addMulticallListeners', payload }), false, 'multicall/addMulticallListeners')
-}
-
-export const removeMulticallListeners = (payload: MulticallAction extends { type: 'multicall/removeMulticallListeners'; payload: infer P } ? P : never): void => {
-  useMulticallStore.setState((state) => multicallReducer(state, { type: 'multicall/removeMulticallListeners', payload }), false, 'multicall/removeMulticallListeners')
-}
-
-export const fetchingMulticallResults = (payload: MulticallAction extends { type: 'multicall/fetchingMulticallResults'; payload: infer P } ? P : never): void => {
-  useMulticallStore.setState((state) => multicallReducer(state, { type: 'multicall/fetchingMulticallResults', payload }), false, 'multicall/fetchingMulticallResults')
-}
-
-export const errorFetchingMulticallResults = (payload: MulticallAction extends { type: 'multicall/errorFetchingMulticallResults'; payload: infer P } ? P : never): void => {
-  useMulticallStore.setState((state) => multicallReducer(state, { type: 'multicall/errorFetchingMulticallResults', payload }), false, 'multicall/errorFetchingMulticallResults')
-}
-
-export const updateMulticallResults = (payload: MulticallAction extends { type: 'multicall/updateMulticallResults'; payload: infer P } ? P : never): void => {
-  useMulticallStore.setState((state) => multicallReducer(state, { type: 'multicall/updateMulticallResults', payload }), false, 'multicall/updateMulticallResults')
+/** Stores the results, except where one of a later block is already there. */
+export const updateMulticallResults = ({
+  chainId,
+  blockNumber,
+  results: newResults,
+}: {
+  chainId: number
+  blockNumber: number
+  results: { [callKey: string]: string | null }
+}): void => {
+  updateResults(
+    chainId,
+    (results) =>
+      Object.entries(newResults).forEach(([callKey, data]) => {
+        if ((results[callKey]?.blockNumber ?? 0) <= blockNumber) results[callKey] = { data, blockNumber }
+      }),
+    'multicall/updateMulticallResults',
+  )
 }

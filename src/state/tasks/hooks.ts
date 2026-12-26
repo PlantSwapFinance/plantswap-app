@@ -1,18 +1,5 @@
-import { useEffect } from 'react'
-import { Task } from '../types'
-import { fetchTasks, useTasksStore } from './store'
-import useActiveWeb3React from '../../hooks/useActiveWeb3React'
-
-export const useFetchTasks = () => {
-  const { account } = useActiveWeb3React()
-
-  useEffect(() => {
-    if (account) {
-      fetchTasks(account)
-    }
-  }, [account])
-}
-
-export const useTasks = (): Task[] => {
-  return useTasksStore((state) => state.data)
-}
+/**
+ * Tasks have no campaigns of their own on chain yet (`config/constants/tasks.ts` is a draft of them), so they
+ * are the achievements of the wallet.
+ */
+export { useFetchAchievements as useFetchTasks, useAchievements as useTasks } from '../achievements/hooks'

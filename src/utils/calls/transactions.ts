@@ -2,56 +2,25 @@
 //
 // Logs the on-chain transactions sent from the app. Logging must never break the app,
 // so every call swallows errors (including the 404 in dev, where Netlify functions don't run)
-// and resolves to null.
+// and resolves to null, or to no rows.
 
-const safeJson = (response, fallback) => {
-  if (!response.ok) return Promise.resolve(fallback)
-  return response.text().then((text) => {
-    if (!text) return fallback
-    try {
-      return JSON.parse(text)
-    } catch {
-      return fallback
-    }
-  })
-}
+import { FunctionRow, functionTable, postJson } from './netlifyFunctions'
 
-const createTransaction = (data) => {
-  return fetch('/.netlify/functions/transactions-create', {
-    body: JSON.stringify(data),
-    method: 'POST',
-  })
-    .then((response) => safeJson(response, null))
-    .catch(() => null)
-}
+const transactions = functionTable<object>('transactions')
+
+const createTransaction = (data: object) => transactions.create(data).catch((): FunctionRow => null)
 
 // Events of one transaction, sent as one array (created in order by the function).
-const createEvents = (events) => {
-  return fetch('/.netlify/functions/events-create', {
-    body: JSON.stringify(events),
-    method: 'POST',
-  })
-    .then((response) => safeJson(response, null))
-    .catch(() => null)
-}
+const createEvents = (events: object[]) =>
+  postJson<FunctionRow[]>('events-create', events).catch((): FunctionRow[] => null)
 
-const readTransaction = (refId) => {
-  return fetch(`/.netlify/functions/transactions-read/${refId}`)
-    .then((response) => safeJson(response, null))
-    .catch(() => null)
-}
+const readTransaction = (refId: string) => transactions.read(refId).catch((): FunctionRow => null)
 
-const readTransactionsByUserId = (userId) => {
-  return fetch(`/.netlify/functions/transactions-read-by-userId/${userId}`)
-    .then((response) => safeJson(response, []))
-    .catch(() => [])
-}
+const readTransactionsByUserId = (userId: string) =>
+  transactions.readBy('userId', userId).catch((): FunctionRow[] => [])
 
-const readTransactionsByTxHash = (txHash) => {
-  return fetch(`/.netlify/functions/transactions-read-by-txHash/${txHash}`)
-    .then((response) => safeJson(response, []))
-    .catch(() => [])
-}
+const readTransactionsByTxHash = (txHash: string) =>
+  transactions.readBy('txHash', txHash).catch((): FunctionRow[] => [])
 
 export default {
   createTransaction,

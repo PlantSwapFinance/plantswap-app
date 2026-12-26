@@ -6,6 +6,7 @@ import useToast from 'hooks/useToast'
 import { useProfile } from 'state/profile/hooks'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
 import { getFullDisplayBalance } from 'utils/formatBalance'
+import { getTxErrorToast } from 'utils/txError'
 import useGetProfileCosts from 'views/Profile/hooks/useGetProfileCosts'
 import { UseEditProfileResponse } from './reducer'
 
@@ -20,16 +21,17 @@ const ApprovePlantPage: React.FC<ApprovePlantPageProps> = ({ goToChange, onDismi
   const { numberPlantToUpdate, numberPlantToReactivate } = useGetProfileCosts()
   const plantContract = usePlant()
   const { toastError } = useToast()
-  const cost = profile.isActive ? numberPlantToUpdate : numberPlantToReactivate
+  const cost = profile?.isActive ? numberPlantToUpdate : numberPlantToReactivate
 
   const handleApprove = async () => {
-    const tx = await plantContract.approve(getPlantProfileAddress(), cost.times(2).toJSON())
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
+    try {
+      const tx = await plantContract.approve(getPlantProfileAddress(), cost.times(2).toJSON())
+      await tx.wait()
       goToChange()
-    } else {
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+    } catch (error) {
+      const { title, description } = getTxErrorToast(error)
+      toastError(t(title), t(description))
       setIsApproving(false)
     }
   }

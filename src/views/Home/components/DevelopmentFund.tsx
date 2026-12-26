@@ -1,7 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Link as RouterLink } from 'react-router-dom'
-import { Heading, Link, Text } from '@plantswap/uikit'
+import { Heading, Text } from '@plantswap/uikit'
+import TextLink from 'components/Links/TextLink'
 import { DEVELOPMENT_FUND_SPLIT } from 'config/constants/fundWallets'
 import { useTranslation } from 'contexts/Localization'
 import { JOURNEY_LINK_CLASS, JOURNEY_SIZED, JourneyScrim } from '../scene/journeyStyles'
@@ -84,9 +84,9 @@ const DevelopmentFund: React.FC = () => {
           'PLANT holders vote on Snapshot on which causes to support, what goals to focus on, and how the economic incentives are set.',
         )}
       </Text>
-      <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to="/vote">
+      <TextLink className={JOURNEY_LINK_CLASS} to="/vote">
         {t('Vote on proposals')}
-      </Link>
+      </TextLink>
     </Words>
   )
 }

@@ -1,9 +1,11 @@
-import { Token, CurrencyAmount } from '@pancakeswap/sdk'
+import type { Currency, CurrencyAmount, Token } from '@pancakeswap/sdk'
 import { useMemo } from 'react'
 import { useAllTokenBalances } from '../../state/wallet/hooks'
 
+type TokenComparator = (tokenA: Token, tokenB: Token) => number
+
 // compare two token amounts with highest one coming first
-function balanceComparator(balanceA?: CurrencyAmount, balanceB?: CurrencyAmount) {
+function balanceComparator(balanceA?: CurrencyAmount<Currency>, balanceB?: CurrencyAmount<Currency>) {
   if (balanceA && balanceB) {
     return balanceA.greaterThan(balanceB) ? -1 : balanceA.equalTo(balanceB) ? 0 : 1
   }
@@ -16,37 +18,25 @@ function balanceComparator(balanceA?: CurrencyAmount, balanceB?: CurrencyAmount)
   return 0
 }
 
-function getTokenComparator(balances: {
-  [tokenAddress: string]: CurrencyAmount | undefined
-}): (tokenA: Token, tokenB: Token) => number {
-  return function sortTokens(tokenA: Token, tokenB: Token): number {
-    // -1 = a is first
-    // 1 = b is first
-
-    // sort by balances
-    const balanceA = balances[tokenA.address]
-    const balanceB = balances[tokenB.address]
-
-    const balanceComp = balanceComparator(balanceA, balanceB)
+/** Highest balance first, then by symbol, with tokens that have none at the end. */
+export function getTokenComparator(balances: {
+  [tokenAddress: string]: CurrencyAmount<Currency> | undefined
+}): TokenComparator {
+  return function sortTokens(tokenA, tokenB) {
+    const balanceComp = balanceComparator(balances[tokenA.address], balances[tokenB.address])
     if (balanceComp !== 0) return balanceComp
 
-    if (tokenA.symbol && tokenB.symbol) {
-      // sort by symbol
-      return tokenA.symbol.toLowerCase() < tokenB.symbol.toLowerCase() ? -1 : 1
-    }
-    return tokenA.symbol ? -1 : tokenB.symbol ? -1 : 0
+    const [symbolA, symbolB] = [tokenA.symbol?.toLowerCase(), tokenB.symbol?.toLowerCase()]
+    if (symbolA === symbolB) return 0
+    if (!symbolA) return 1
+    if (!symbolB) return -1
+    return symbolA < symbolB ? -1 : 1
   }
 }
 
-function useTokenComparator(inverted: boolean): (tokenA: Token, tokenB: Token) => number {
+function useTokenComparator(): TokenComparator {
   const balances = useAllTokenBalances()
-  const comparator = useMemo(() => getTokenComparator(balances ?? {}), [balances])
-  return useMemo(() => {
-    if (inverted) {
-      return (tokenA: Token, tokenB: Token) => comparator(tokenA, tokenB) * -1
-    }
-    return comparator
-  }, [inverted, comparator])
+  return useMemo(() => getTokenComparator(balances ?? {}), [balances])
 }
 
 export default useTokenComparator

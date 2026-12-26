@@ -8,9 +8,9 @@ import { BASE_BSC_SCAN_URLS } from '../config'
 import { TokenAddressMap } from '../state/lists/hooks'
 
 // returns the checksummed address if the address is valid, otherwise returns false
-export function isAddress(value: any): string | false {
+export function isAddress(value: any): `0x${string}` | false {
   try {
-    return getAddress(value)
+    return getAddress(value) as `0x${string}`
   } catch {
     return false
   }
@@ -61,7 +61,7 @@ export function basisPointsToPercent(num: number): Percent {
 }
 
 // SDK v5 amounts hold native bigints (`quotient`), which JSBI arithmetic cannot take.
-export function calculateSlippageAmount(value: CurrencyAmount, slippage: number): [bigint, bigint] {
+export function calculateSlippageAmount(value: CurrencyAmount<Currency>, slippage: number): [bigint, bigint] {
   if (slippage < 0 || slippage > 10000) {
     throw Error(`Unexpected slippage value: ${slippage}`)
   }
@@ -107,11 +107,7 @@ export async function getContract(
 }
 
 // account is optional
-export async function getRouterContract(
-  _: number,
-  library: BrowserProvider,
-  account?: string,
-): Promise<Contract> {
+export async function getRouterContract(_: number, library: BrowserProvider, account?: string): Promise<Contract> {
   return getContract(ROUTER_ADDRESS, IUniswapV2Router02ABI, library, account)
 }
 

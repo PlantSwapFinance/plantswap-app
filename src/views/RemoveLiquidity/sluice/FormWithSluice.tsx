@@ -1,28 +1,17 @@
-import React, { lazy, useCallback, useMemo, useRef, useState } from 'react'
+import React, { lazy, useMemo } from 'react'
 import type { Currency, Pair, Percent } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
-import use3DCapability from 'hooks/use3DCapability'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import useTheme from 'hooks/useTheme'
 import useCoinLogoPair from 'components/Logo/useCoinLogoPair'
-import {
-  Beside,
-  Facts,
-  Rail,
-  Stage,
-  StickyPanel,
-  Swatch,
-  formatShare,
-  sceneBoxStyle,
-  useIdle,
-} from 'components/Pond/panel'
+import { Facts, Rail, Stage, StickyPanel, Swatch, formatShare, sceneBoxStyle, useIdle } from 'components/Pond/panel'
 import { getSharePondRadius } from 'components/Pond/lilies'
 import { FIRST_WATER, SECOND_WATER } from 'components/Pond/waterColors'
 import usePoolShare from 'components/Pond/usePoolShare'
 import usePoolUsd from 'components/Pond/usePoolUsd'
-import useRoomBeside from 'components/Pond/useRoomBeside'
+import SceneBeside from 'components/Pond/SceneBeside'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { getRemainingShare, getSluiceTarget } from './sluiceModel'
 
@@ -133,33 +122,23 @@ const SluicePanel: React.FC<PanelProps & { onFail: () => void }> = ({
   )
 }
 
-/** Without 3D the page is what it was before the pond, and reads nothing for it. */
-const SluiceWith3D: React.FC<PanelProps> = (props) => {
-  const capability = use3DCapability()
-  const [failed, setFailed] = useState(false)
-  const onFail = useCallback(() => setFailed(true), [])
-
-  return capability === 'off' || failed ? null : (
-    <Rail>
-      <SluicePanel {...props} onFail={onFail} />
-    </Rail>
-  )
-}
-
 /**
  * The form to remove liquidity, with a pond on its right whose sluice opens with the slider, where the
  * window has room for both. Everywhere else, and without 3D, only the form.
  */
-const FormWithSluice: React.FC<{ sluice: SluiceProps; children: React.ReactNode }> = ({ sluice, children }) => {
-  const box = useRef<HTMLDivElement>(null)
-  const room = useRoomBeside(box)
-
-  return (
-    <Beside ref={box}>
-      {children}
-      {EFFECTS_3D.sluice && room !== null && <SluiceWith3D {...sluice} width={room} />}
-    </Beside>
-  )
-}
+const FormWithSluice: React.FC<{ sluice: SluiceProps; children: React.ReactNode }> = ({ sluice, children }) => (
+  <SceneBeside
+    renderPanel={
+      EFFECTS_3D.sluice &&
+      ((room) => (
+        <Rail>
+          <SluicePanel {...sluice} {...room} />
+        </Rail>
+      ))
+    }
+  >
+    {children}
+  </SceneBeside>
+)
 
 export default FormWithSluice

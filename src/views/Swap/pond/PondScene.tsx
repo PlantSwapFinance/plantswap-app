@@ -1,12 +1,14 @@
 import * as THREE from 'three'
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { COIN_GOLD } from 'components/Effects3D/stage'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { useScene3D } from 'components/Scene3D'
+import CoinMaterials from 'components/Scene3D/CoinMaterials'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { PAINTED, createTreeGeometry } from 'views/Home/scene/geometry'
 import { getPalette } from 'views/Home/scene/palette'
+import PondLights from 'components/Pond/PondLights'
+import { placeCoin, placeDrops } from 'components/Pond/dropCoin'
 import {
   ISLAND_RADIUS,
   createGround,
@@ -17,14 +19,12 @@ import {
   getWaterHeight,
 } from 'components/Pond/pondGeometry'
 import { MAX_DROPS } from 'components/Pond/pondModel'
-import { PondTarget, createPondClock, getDropPosition, getWaveHeight } from 'components/Pond/pondMotion'
-import { setInstance, useCoinFace, useDisposable } from 'components/Pond/sceneTools'
+import { PondTarget, createPondClock, getWaveHeight } from 'components/Pond/pondMotion'
+import { setInstance, useCoinFace, useDisposable, useWake } from 'components/Pond/sceneTools'
 import { createWaterMaterial } from 'components/Pond/water'
 import { FIRST_WATER } from 'components/Pond/waterColors'
 
 const CAMERA = { position: [0, 4.3, 7.6] as [number, number, number], fov: 30, near: 0.1, far: 30 }
-/** Height of the coin's middle over the water while it hangs there, without its own radius. */
-const HANG_HEIGHT = 0.95
 
 const REED_ANGLES = [3.5, 3.85, 4.35, 5.55, 5.9, 0.35]
 const STONES = Array.from({ length: 13 }, (_, i) => ({
@@ -58,7 +58,6 @@ interface PondProps {
 
 const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) => {
   const { reducedMotion } = useScene3D()
-  const invalidate = useThree((state) => state.invalidate)
   const palette = getPalette(isDark)
 
   const ground = useMemo(() => createGround(palette.ground), [palette.ground])
@@ -82,10 +81,7 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
   const [clock] = useState(() => createPondClock(target))
   const drawnRadius = useRef<{ ground: unknown; radius: number }>({ ground: null, radius: 0 })
 
-  const wake = useCallback(() => {
-    onActiveChange(true)
-    invalidate()
-  }, [onActiveChange, invalidate])
+  const wake = useWake(onActiveChange)
   const face = useCoinFace(logos, wake)
 
   // The trade or the theme changed: draw it, also when the render loop is resting.
@@ -137,7 +133,7 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
     else moving = clock.step(target, delta)
     const { motion } = clock
 
-    const { radius, level, waves, splash } = motion
+    const { radius, level, waves } = motion
     const surface = getWaterHeight(level, radius)
     drawShore(radius)
 
@@ -151,13 +147,7 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
     uniforms.uCoin.value = motion.coinRadius
     uniforms.uShade.value = motion.coinHeight > 0 ? 0.3 * (1 - 0.4 * motion.coinHeight) : 0
 
-    coin.current.visible = motion.coinRadius > 0.01
-    coin.current.scale.setScalar(Math.max(motion.coinRadius, 0.001))
-    // The full height is where a full pond would hold it, so a falling water level leaves the coin where it is.
-    const hanging = getWaterHeight(1, radius) + HANG_HEIGHT + motion.coinRadius
-    const { coinHeight } = motion
-    coin.current.position.y = coinHeight > 0 ? surface + (hanging - surface) * coinHeight : surface + coinHeight * 1.6
-    coin.current.rotation.set(-0.3 + motion.coinTurn * Math.PI * 2, 0.35, 0)
+    placeCoin(coin, motion, surface)
 
     const padMesh = pads.current
     PADS.forEach(({ angle, part, size }, i) => {
@@ -168,27 +158,14 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
     padMesh.visible = level > 0.01
     padMesh.instanceMatrix.needsUpdate = true
 
-    const dropMesh = drops.current
-    dropMesh.visible = splash !== null
-    if (splash) {
-      for (let i = 0; i < MAX_DROPS; i++) {
-        const [x, y, z] = getDropPosition(i, splash, motion.coinRadius)
-        const shown = i < splash.drops && y > -0.1
-        setInstance(dropMesh, i, [x, surface + y, z], shown ? 0.035 + 0.03 * ((i * 7) % 5) * 0.4 : 0)
-      }
-      dropMesh.instanceMatrix.needsUpdate = true
-    }
+    placeDrops(drops, motion, surface)
 
     if (!moving) onActiveChange(false)
   })
 
   return (
     <>
-      <hemisphereLight
-        args={[palette.hemisphereSky, palette.hemisphereGround]}
-        intensity={palette.hemisphereIntensity}
-      />
-      <directionalLight position={[-4, 8, 5]} color={palette.sun} intensity={palette.sunIntensity} />
+      <PondLights isDark={isDark} />
       <mesh geometry={ground.geometry}>
         <meshLambertMaterial vertexColors flatShading side={THREE.DoubleSide} />
       </mesh>
@@ -211,9 +188,7 @@ const Pond: React.FC<PondProps> = ({ target, logos, isDark, onActiveChange }) =>
         <meshLambertMaterial color={isDark ? '#8fd3e0' : '#8fdcea'} flatShading />
       </instancedMesh>
       <mesh ref={coin} geometry={coinGeometry}>
-        <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-1" map={face} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-2" map={face} roughness={0.5} toneMapped={false} />
+        <CoinMaterials front={face} />
       </mesh>
     </>
   )

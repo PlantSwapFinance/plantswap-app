@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import PondBody, { PondLook } from 'components/Pond/PondBody'
+import PondLights from 'components/Pond/PondLights'
 import { MAX_FRAME_SECONDS, approach } from 'components/Pond/pondMotion'
+import { useWake } from 'components/Pond/sceneTools'
 import { useScene3D } from 'components/Scene3D'
 import Scene3D from 'components/Scene3D/Scene3D'
-import { getPalette } from 'views/Home/scene/palette'
 import { CELL, getCellPlace, getGrid } from './pondsModel'
 
 const ISLAND = 2.65
@@ -98,14 +99,10 @@ interface PondsProps extends PondsSceneProps {
 
 const Ponds: React.FC<PondsProps> = ({ ponds, activeId, isDark, onActiveChange }) => {
   const { reducedMotion } = useScene3D()
-  const invalidate = useThree((state) => state.invalidate)
-  const palette = getPalette(isDark)
+  const wake = useWake(onActiveChange)
   const moving = useRef(false)
 
-  useEffect(() => {
-    onActiveChange(true)
-    invalidate()
-  }, [onActiveChange, invalidate, ponds, activeId, isDark, reducedMotion])
+  useEffect(() => wake(), [wake, ponds, activeId, isDark, reducedMotion])
 
   const onFrame = useCallback((isMoving: boolean) => {
     moving.current = moving.current || isMoving
@@ -118,11 +115,7 @@ const Ponds: React.FC<PondsProps> = ({ ponds, activeId, isDark, onActiveChange }
 
   return (
     <>
-      <hemisphereLight
-        args={[palette.hemisphereSky, palette.hemisphereGround]}
-        intensity={palette.hemisphereIntensity}
-      />
-      <directionalLight position={[-4, 8, 5]} color={palette.sun} intensity={palette.sunIntensity} />
+      <PondLights isDark={isDark} />
       {ponds.map((pond, index) => (
         <Island
           key={pond.id}

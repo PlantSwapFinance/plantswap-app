@@ -26,14 +26,11 @@ export const initialState: PoolsState = {
   userDataLoaded: false,
 }
 
-export const usePoolsStore = create<PoolsState>()(
-  devtools(
-    () => initialState,
-    { name: 'pools' },
-  ),
-)
+export const usePoolsStore = create<PoolsState>()(devtools(() => initialState, { name: 'pools' }))
 
-export const setPoolsPublicData = (payload: Pool[]): void => {
+type PoolPublicData = Pick<Pool, 'sousId' | 'startBlock' | 'endBlock' | 'totalStaked' | 'isFinished' | 'apr'>
+
+export const setPoolsPublicData = (payload: PoolPublicData[]): void => {
   usePoolsStore.setState(
     (state) => ({
       data: state.data.map((pool) => {
@@ -81,17 +78,14 @@ export const updatePoolsUserData = (payload: { sousId: number; field: string; va
 // Async thunks (Zustand-flavoured replacements for the legacy Redux thunks).
 
 export const fetchPoolsPublicData = async (currentBlock: number): Promise<void> => {
-  const [blockLimits, totalStakings] = await Promise.all([
-    fetchPoolsBlockLimits(),
-    fetchPoolsTotalStaking(),
-  ])
+  const [blockLimits, totalStakings] = await Promise.all([fetchPoolsBlockLimits(), fetchPoolsTotalStaking()])
 
   const blocksPerYear = getBlocksPerYear(useBlockStore.getState().secondsPerBlock)
 
   const liveData = poolsConfig.map((poolConfig) => {
     const blockLimit = blockLimits.find((entry) => entry.sousId === poolConfig.sousId)
     const totalStaking = totalStakings.find((entry) => entry.sousId === poolConfig.sousId)
-    const isPoolEndBlockExceeded = currentBlock > 0 && blockLimit ? currentBlock > Number(blockLimit.endBlock) : false
+    const isPoolEndBlockExceeded = currentBlock > 0 && blockLimit ? currentBlock > blockLimit.endBlock : false
     const isPoolFinished = poolConfig.isFinished || isPoolEndBlockExceeded
 
     const stakingTokenAddress = getAddress(poolConfig.stakingToken.address)
@@ -109,10 +103,12 @@ export const fetchPoolsPublicData = async (currentBlock: number): Promise<void> 
         : 0
     return {
       ...blockLimit,
-      ...totalStaking,
+      // Left out when it could not be read, so that the last known amount stays.
+      ...(totalStaking && { totalStaked }),
+      sousId: poolConfig.sousId,
       isFinished: isPoolFinished,
       apr,
-    } as Pool
+    }
   })
 
   setPoolsPublicData(liveData)

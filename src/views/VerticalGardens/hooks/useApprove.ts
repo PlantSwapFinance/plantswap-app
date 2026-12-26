@@ -5,10 +5,8 @@ import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { submitAndWait } from 'utils/calls'
+import { isUserRejected } from 'utils/txError'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
-
-const isUserRejection = (e: any): boolean =>
-  e?.code === 'ACTION_REJECTED' || e?.code === 4001 || e?.info?.error?.code === 4001
 
 /**
  * Approves the vertical garden contract to spend the user's staking token.
@@ -45,7 +43,7 @@ export const useApproveVerticalGarden = (
       toastSuccess(t('Contract Enabled'), t('You can now stake in the %symbol% vertical Garden!', { symbol }))
     } catch (e) {
       console.error(e)
-      if (isUserRejection(e)) {
+      if (isUserRejected(e)) {
         toastInfo(t('Approval cancelled'), t('You cancelled the request in your wallet.'))
       } else {
         toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))

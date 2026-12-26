@@ -1,7 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Link as RouterLink } from 'react-router-dom'
-import { Flex, Heading, Link, Text } from '@plantswap/uikit'
+import { Flex, Heading, Text } from '@plantswap/uikit'
+import TextLink from 'components/Links/TextLink'
 import { useTranslation } from 'contexts/Localization'
 import { JOURNEY_LINK_CLASS, JOURNEY_ON, JOURNEY_SIZED, JourneyScrim } from '../scene/journeyStyles'
 import { reveal } from './reveal'
@@ -135,9 +135,9 @@ const StorySection: React.FC = () => {
             <Text mb="16px">{t(body)}</Text>
             <Flex style={{ gap: 24 }}>
               {links.map(({ to, text }) => (
-                <Link key={to} className={JOURNEY_LINK_CLASS} as={RouterLink} to={to}>
+                <TextLink key={to} className={JOURNEY_LINK_CLASS} to={to}>
                   {t(text)}
-                </Link>
+                </TextLink>
               ))}
             </Flex>
           </StepText>

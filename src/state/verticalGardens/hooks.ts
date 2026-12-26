@@ -1,17 +1,13 @@
 import { useEffect } from 'react'
 import useRefresh from 'hooks/useRefresh'
-import {
-  fetchVerticalGardensPublicData,
-  fetchVerticalGardensUserData,
-  useVerticalGardensStore,
-} from './store'
+import { fetchVerticalGardensPublicData, fetchVerticalGardensUserData, useVerticalGardensStore } from './store'
 import { VerticalGarden } from '../types'
 
 export const useFetchPubliVerticalGardensData = () => {
   const { slowRefresh } = useRefresh()
 
   useEffect(() => {
-    fetchVerticalGardensPublicData()
+    fetchVerticalGardensPublicData().catch(console.error)
   }, [slowRefresh])
 }
 
@@ -19,7 +15,7 @@ export const useVerticalGardens = (account): { verticalGardens: VerticalGarden[]
   const { fastRefresh } = useRefresh()
   useEffect(() => {
     if (account) {
-      fetchVerticalGardensUserData(account)
+      fetchVerticalGardensUserData(account).catch(console.error)
     }
   }, [account, fastRefresh])
 

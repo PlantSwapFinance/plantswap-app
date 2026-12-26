@@ -1,5 +1,13 @@
 import BigNumber from 'bignumber.js'
-import { CampaignType, FarmConfig, VerticalGardenConfig, CollectiblesFarmConfig, Nft, PoolConfig, Team } from 'config/constants/types'
+import {
+  CampaignType,
+  FarmConfig,
+  VerticalGardenConfig,
+  CollectiblesFarmConfig,
+  Nft,
+  PoolConfig,
+  Team,
+} from 'config/constants/types'
 
 export interface BigNumberToJson {
   type: 'BigNumber'
@@ -131,23 +139,6 @@ export interface Pool extends PoolConfig {
   }
 }
 
-export interface BarnPancakeswapFarm extends FarmConfig {
-  tokenAmountMc?: SerializedBigNumber
-  quoteTokenAmountMc?: SerializedBigNumber
-  tokenAmountTotal?: SerializedBigNumber
-  quoteTokenAmountTotal?: SerializedBigNumber
-  lpTotalSupply?: SerializedBigNumber
-  lpTotalInQuoteToken?: SerializedBigNumber
-  tokenPriceVsQuote?: SerializedBigNumber
-  poolWeight?: SerializedBigNumber
-  userData?: {
-    allowance: string
-    tokenBalance: string
-    stakedBalance: string
-    earnings: string
-  }
-}
-
 export interface Profile {
   userId: number
   points: number
@@ -262,12 +253,6 @@ export interface PoolsState {
   userDataLoaded: boolean
 }
 
-export interface BarnPancakeswapFarmsState {
-  data: BarnPancakeswapFarm[]
-  loadArchivedFarmsData: boolean
-  userDataLoaded: boolean
-}
-
 export interface ProfileState {
   isInitialized: boolean
   isLoading: boolean
@@ -318,19 +303,7 @@ export interface AchievementState {
   data: Achievement[]
 }
 
-export interface Task {
-  id: string
-  type: CampaignType
-  address: string
-  title: TranslatableText
-  description?: TranslatableText
-  badge: string
-  points: number
-}
-
-export interface TaskState {
-  data: Task[]
-}
+export type Task = Achievement
 
 // Block
 
@@ -406,28 +379,8 @@ export interface FoundationVote {
   _inValid?: boolean
 }
 
-export enum FoundationVotingStateLoadingStatus {
-  INITIAL = 'initial',
-  IDLE = 'idle',
-  LOADING = 'loading',
-  ERROR = 'error',
-}
-
-export interface FoundationVotingState {
-  foundationProposalLoadingStatus: FoundationVotingStateLoadingStatus
-  foundationProposals: {
-    [key: string]: FoundationProposal
-  }
-  foundationVoteLoadingStatus: FoundationVotingStateLoadingStatus
-  foundationVotes: {
-    [key: string]: FoundationVote[]
-  }
-  fondationGeneral: FoundationGeneral
-}
-
 // Voting
 
-/* eslint-disable camelcase */
 /**
  * @see https://hub.snapshot.page/graphql
  */
@@ -510,23 +463,3 @@ export interface VotingState {
 }
 
 export type UserTicketsResponse = [bigint[], number[], boolean[]]
-
-// Global state
-
-export interface State {
-  achievements: AchievementState
-  tasks: TaskState
-  block: BlockState
-  farms: FarmsState
-  verticalGardens: VerticalGardensState
-  collectiblesFarms: CollectiblesFarmsState
-  pools: PoolsState
-  profile: ProfileState
-  teams: TeamsState
-  collectibles: CollectiblesState
-  market: MarketState
-  listings: ListingsState
-  voting: VotingState
-  foundationVoting: FoundationVotingState
-  barnPancakeswapFarms: BarnPancakeswapFarmsState
-}

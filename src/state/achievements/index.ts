@@ -1,2 +1,0 @@
-// Backwards-compatible re-export of the achievements action surface.
-export { addAchievement, addAchievements, setAchievements, clearAchievements, fetchAchievements, useAchievementsStore } from './store'

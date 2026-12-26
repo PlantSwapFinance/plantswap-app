@@ -1,54 +1,65 @@
-import BigNumber from 'bignumber.js'
 import React from 'react'
-import { CardBody, Flex, Text, CardRibbon } from '@plantswap/uikit'
-import ConnectWalletButton from 'components/ConnectWalletButton'
 import { useTranslation } from 'contexts/Localization'
-import { BIG_ZERO } from 'utils/bigNumber'
+import CategoryTag from 'components/PoolList/CategoryTag'
+import PoolCard from 'components/PoolList/PoolCard'
+import { CardStake } from 'components/PoolList/staking'
+import { AprRow } from 'components/PoolList/TokenApr'
 import { VerticalGarden } from 'state/types'
-import AprRow from './AprRow'
-import { StyledCard, StyledCardInner } from './StyledCard'
-import CardFooter from './CardFooter'
-import StyledCardHeader from './StyledCardHeader'
-import CardActions from './CardActions'
+import { earnsPlant, getTitles, isStaked } from '../../helpers'
+import useVerticalGardenStaking from '../../hooks/useVerticalGardenStaking'
+import { PlantApr, RewardApr } from '../GardenApr'
+import GardenDetails from '../GardenDetails'
+import GardenHarvest from '../GardenHarvest'
+import GardenImage from '../GardenImage'
 
-const VerticalGardenCard: React.FC<{ verticalGarden: VerticalGarden; account: string }> = ({ verticalGarden, account }) => {
-  const { stakingToken, stakingRewardToken, verticalEarningToken, verticalGardenMasterGardenerAllocPt, isFinished, userData } = verticalGarden
+interface VerticalGardenProps {
+  verticalGarden: VerticalGarden
+}
+
+const CardActions: React.FC<VerticalGardenProps> = ({ verticalGarden }) => {
+  const staking = useVerticalGardenStaking(verticalGarden)
+  return (
+    <>
+      {verticalGarden.harvest && <GardenHarvest verticalGarden={verticalGarden} />}
+      <CardStake staking={staking} />
+    </>
+  )
+}
+
+const CardAprs: React.FC<VerticalGardenProps> = ({ verticalGarden }) => {
   const { t } = useTranslation()
-  const stakedBalance = userData?.stakedBalance ? new BigNumber(userData.stakedBalance) : BIG_ZERO
-  const accountHasStakedBalance = stakedBalance.gt(0)
+  const { stakingRewardToken, verticalEarningToken } = verticalGarden
+  const tooltip = t('This pool’s rewards aren’t compounded automatically, so we show APR')
 
   return (
-    <StyledCard
-      isFinished={isFinished}
-      ribbon={isFinished && <CardRibbon variantColor="textDisabled" text={t('Finished')} />}
-    >
-      <StyledCardInner>
-        <StyledCardHeader
-          isStaking={accountHasStakedBalance}
-          verticalEarningToken={verticalEarningToken}
-          stakingRewardToken={stakingRewardToken}
-          stakingToken={stakingToken}
-          verticalGardenMasterGardenerAllocPt={verticalGardenMasterGardenerAllocPt}
-          isFinished={isFinished}
-        />
-        <CardBody>
-          <AprRow verticalGarden={verticalGarden} />
-          <Flex mt="24px" flexDirection="column">
-            {account ? (
-              <CardActions verticalGarden={verticalGarden} stakedBalance={stakedBalance} />
-            ) : (
-              <>
-                <Text mb="10px" textTransform="uppercase" fontSize="12px" color="textSubtle" bold>
-                  {t('Start earning')}
-                </Text>
-                <ConnectWalletButton />
-              </>
-            )}
-          </Flex>
-        </CardBody>
-        <CardFooter verticalGarden={verticalGarden} account={account} />
-      </StyledCardInner>
-    </StyledCard>
+    <>
+      {earnsPlant(verticalGarden) && (
+        <AprRow label={`${verticalEarningToken.symbol} ${t('APR')}`} tooltip={tooltip}>
+          <PlantApr verticalGarden={verticalGarden} bold />
+        </AprRow>
+      )}
+      <AprRow label={`${stakingRewardToken.symbol} ${t('APR')}`} tooltip={tooltip}>
+        <RewardApr verticalGarden={verticalGarden} bold />
+      </AprRow>
+    </>
+  )
+}
+
+const VerticalGardenCard: React.FC<VerticalGardenProps & { account: string }> = ({ verticalGarden, account }) => {
+  const { t } = useTranslation()
+
+  return (
+    <PoolCard
+      account={account}
+      isFinished={verticalGarden.isFinished}
+      {...getTitles(verticalGarden, t)}
+      image={<GardenImage verticalGarden={verticalGarden} size={64} />}
+      headerBackground={isStaked(verticalGarden) ? 'newTrees' : 'bubblegum'}
+      apr={<CardAprs verticalGarden={verticalGarden} />}
+      actions={<CardActions verticalGarden={verticalGarden} />}
+      tag={<CategoryTag category={verticalGarden.verticalGardenCategory} />}
+      details={<GardenDetails verticalGarden={verticalGarden} account={account} />}
+    />
   )
 }
 

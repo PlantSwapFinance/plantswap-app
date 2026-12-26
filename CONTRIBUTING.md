@@ -35,7 +35,7 @@ Don't forget to setup your IDE with `eslint` and `prettier`.
 
 ## Tests
 
-Run tests with `yarn test`.
+Run tests with `yarn test`. They run on [Bun](https://bun.sh), which has to be installed.
 
 ## 3D scenes
 

@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react'
-import { Trade, TradeType } from '@pancakeswap/sdk'
+import { useMemo } from 'react'
+import { TradeType } from '@pancakeswap/sdk'
 import { Button, Text, ErrorIcon, ArrowDownIcon } from '@plantswap/uikit'
 import { Field } from 'state/swap/actions'
 import { isAddress, shortenAddress } from 'utils'
@@ -7,6 +7,7 @@ import { computeSlippageAdjustedAmounts, computeTradePriceBreakdown, warningSeve
 import { AutoColumn } from 'components/Layout/Column'
 import { CurrencyLogo } from 'components/Logo'
 import { RowBetween, RowFixed } from 'components/Layout/Row'
+import type { AnyTrade } from '../pond/pondModel'
 import { TruncatedText, SwapShowAcceptChanges } from './styleds'
 
 export default function SwapModalHeader({
@@ -16,7 +17,7 @@ export default function SwapModalHeader({
   showAcceptChanges,
   onAcceptChanges,
 }: {
-  trade: Trade
+  trade: AnyTrade
   allowedSlippage: number
   recipient: string | null
   showAcceptChanges: boolean
@@ -59,8 +60,8 @@ export default function SwapModalHeader({
               priceImpactSeverity > 2
                 ? 'failure'
                 : showAcceptChanges && trade.tradeType === TradeType.EXACT_INPUT
-                ? 'primary'
-                : 'text'
+                  ? 'primary'
+                  : 'text'
             }
           >
             {trade.outputAmount.toSignificant(6)}

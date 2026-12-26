@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { useWeb3React } from '@web3-react/core'
-import type { Connector } from '@web3-react/types'
+import type { AbstractConnector } from '@web3-react/abstract-connector'
 import { BrowserProvider } from 'ethers'
 import { simpleRpcProvider } from 'utils/providers'
 
@@ -26,8 +26,7 @@ const useActiveWeb3React = () => {
   const context = useWeb3React()
   const refEth = useRef(context.library)
   const [provider, setProvider] = useState<BrowserProvider>(
-    ((context.library as unknown as BrowserProvider | undefined) ||
-      (simpleRpcProvider as unknown as BrowserProvider)),
+    (context.library as unknown as BrowserProvider | undefined) || (simpleRpcProvider as unknown as BrowserProvider),
   )
 
   useEffect(() => {
@@ -50,7 +49,7 @@ const useActiveWeb3React = () => {
   connectorRef.current = context.connector
 
   const activate = useCallback(
-    async (connector?: Connector, callback?: (error: Error) => void) => {
+    async (connector?: AbstractConnector, callback?: (error: Error) => void) => {
       const target = connector ?? connectorRef.current
       if (!target) throw new Error('No active connector to activate')
       await contextActivate(target, callback)

@@ -33,14 +33,19 @@ const StyledPage = styled.div`
   }
 `
 
-const Page: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, ...props }) => {
+interface PageProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** The tabs between buying, swapping and liquidity. */
+  hasSubNav?: boolean
+}
+
+const Page: React.FC<PageProps> = ({ hasSubNav = true, children, ...props }) => {
   const ref = useRef<HTMLDivElement>(null)
   useWorldOpening(ref)
   const inValley = useInValley()
 
   return (
     <StyledPage ref={ref} data-valley={inValley || undefined} {...props}>
-      <SubNav />
+      {hasSubNav && <SubNav />}
       {children}
       <Flex flexGrow={1} />
     </StyledPage>

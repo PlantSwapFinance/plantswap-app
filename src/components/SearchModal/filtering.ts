@@ -35,36 +35,29 @@ export function filterTokens(tokens: Token[], search: string): Token[] {
   })
 }
 
+/** Exact symbol matches first, then symbols that start with the search, then the rest. */
+export function sortTokensByQuery(tokens: Token[], searchQuery: string): Token[] {
+  const words = searchQuery
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((s) => s.length > 0)
+
+  if (words.length > 1) return tokens
+
+  const exactMatches: Token[] = []
+  const symbolSubstrings: Token[] = []
+  const rest: Token[] = []
+
+  tokens.forEach((token) => {
+    const symbol = token.symbol?.toLowerCase()
+    if (symbol === words[0]) exactMatches.push(token)
+    else if (symbol?.startsWith(words[0] ?? '')) symbolSubstrings.push(token)
+    else rest.push(token)
+  })
+
+  return [...exactMatches, ...symbolSubstrings, ...rest]
+}
+
 export function useSortedTokensByQuery(tokens: Token[] | undefined, searchQuery: string): Token[] {
-  return useMemo(() => {
-    if (!tokens) {
-      return []
-    }
-
-    const symbolMatch = searchQuery
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((s) => s.length > 0)
-
-    if (symbolMatch.length > 1) {
-      return tokens
-    }
-
-    const exactMatches: Token[] = []
-    const symbolSubtrings: Token[] = []
-    const rest: Token[] = []
-
-    // sort tokens by exact match -> subtring on symbol match -> rest
-    tokens.map((token) => {
-      if (token.symbol?.toLowerCase() === symbolMatch[0]) {
-        return exactMatches.push(token)
-      }
-      if (token.symbol?.toLowerCase().startsWith(searchQuery.toLowerCase().trim())) {
-        return symbolSubtrings.push(token)
-      }
-      return rest.push(token)
-    })
-
-    return [...exactMatches, ...symbolSubtrings, ...rest]
-  }, [tokens, searchQuery])
+  return useMemo(() => (tokens ? sortTokensByQuery(tokens, searchQuery) : []), [tokens, searchQuery])
 }

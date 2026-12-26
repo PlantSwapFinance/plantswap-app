@@ -6,6 +6,7 @@ import { useProfile } from 'state/profile/hooks'
 import { fetchProfile } from 'state/profile/store'
 import useToast from 'hooks/useToast'
 import { getBalanceNumber } from 'utils/formatBalance'
+import { getTxErrorToast } from 'utils/txError'
 import { useProfile as useProfileContract } from 'hooks/useContract'
 import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
 
@@ -24,18 +25,20 @@ const PauseProfilePage: React.FC<PauseProfilePageProps> = ({ onDismiss }) => {
   const handleChange = () => setIsAcknowledged(!isAcknowledged)
 
   const handleDeactivateProfile = async () => {
-    const tx = await plantswapProfileContract.pauseProfile()
     setIsConfirming(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      // Re-fetch profile
-      await fetchProfile(account)
-      toastSuccess(t('Profile Paused!'))
-      onDismiss()
-    } else {
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+    try {
+      const tx = await plantswapProfileContract.pauseProfile()
+      await tx.wait()
+    } catch (error) {
+      const { title, description } = getTxErrorToast(error)
+      toastError(t(title), t(description))
       setIsConfirming(false)
+      return
     }
+    // Re-fetch profile
+    await fetchProfile(account)
+    toastSuccess(t('Profile Paused!'))
+    onDismiss()
   }
 
   if (!profile) {

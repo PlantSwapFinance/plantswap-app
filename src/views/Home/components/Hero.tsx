@@ -3,14 +3,14 @@ import { Link as RouterLink } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 import { Flex, Heading, Button } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import HeroSlide from 'components/HeroSlide'
+import { getImageUrl, getSrcSet } from 'utils/imageSrcSet'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import { HERO_PLANT_PROPS } from 'components/Effects3D'
 import { Scene3DBoundary } from 'components/Scene3D'
 import use3DCapability from 'hooks/use3DCapability'
 import useIdleAfterLoad from 'hooks/useIdleAfterLoad'
 import useTheme from 'hooks/useTheme'
-import { SlideSvgDark, SlideSvgLight } from './SlideSvg'
-import { getSrcSet } from './CompositeImage'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 import BurnCaption from '../land/BurnCaption'
 import DemoLabel from '../land/DemoLabel'
@@ -36,24 +36,10 @@ const flyingAnim = () => keyframes`
   }  
 `
 
-const BgWrapper = styled.div`
-  z-index: -1;
-  overflow: hidden;
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  bottom: 0px;
-  left: 0px;
-
+const Slide = styled(HeroSlide)`
   ${JOURNEY_ON} {
     display: none;
   }
-`
-
-const InnerWrapper = styled.div`
-  position: absolute;
-  width: 100%;
-  bottom: -3px;
 `
 
 const BunnyWrapper = styled.div<{ $replaced: boolean }>`
@@ -131,9 +117,7 @@ const Hero: React.FC<HeroProps> = ({ land, hotspots, journey, burned }) => {
 
   return (
     <>
-      <BgWrapper>
-        <InnerWrapper>{theme.isDark ? <SlideSvgDark width="100%" /> : <SlideSvgLight width="100%" />}</InnerWrapper>
-      </BgWrapper>
+      <Slide />
       <Flex
         position="relative"
         flexDirection={['column-reverse', null, null, 'row']}
@@ -167,7 +151,7 @@ const Hero: React.FC<HeroProps> = ({ land, hotspots, journey, burned }) => {
         >
           <BunnyWrapper $replaced={sprout.shown}>
             <img
-              src={`${imagePath}${imageSrc}.png`}
+              src={getImageUrl(imagePath, imageSrc)}
               srcSet={getSrcSet(imagePath, imageSrc)}
               alt={t('Plantswap.finance')}
               // Keeps its room while it loads. The box decides the size on screen.

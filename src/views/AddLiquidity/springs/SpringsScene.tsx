@@ -1,18 +1,18 @@
 import * as THREE from 'three'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { COIN_GOLD } from 'components/Effects3D/stage'
+import { useFrame } from '@react-three/fiber'
 import { useScene3D } from 'components/Scene3D'
+import CoinMaterials from 'components/Scene3D/CoinMaterials'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { PAINTED } from 'views/Home/scene/geometry'
-import { getPalette } from 'views/Home/scene/palette'
 import PondBody, { PondLook } from 'components/Pond/PondBody'
+import PondLights from 'components/Pond/PondLights'
+import { placeCoin, placeDrops } from 'components/Pond/dropCoin'
 import { getShore, getWaterHeight } from 'components/Pond/pondGeometry'
 import { MAX_DROPS } from 'components/Pond/pondModel'
-import { getDropPosition } from 'components/Pond/pondMotion'
-import { setInstance, useCoinFace, useDisposable } from 'components/Pond/sceneTools'
-import { createChannelGeometry, createStream, createStreamMaterial } from 'components/Pond/stream'
+import { useCoinFace, useDisposable, useStream, useWake } from 'components/Pond/sceneTools'
+import { createChannelGeometry } from 'components/Pond/stream'
 import { FIRST_WATER, SECOND_WATER } from 'components/Pond/waterColors'
 import { BASIN, createCloudGeometry, createGateGeometry, createSpringGeometry } from './springsGeometry'
 import {
@@ -27,7 +27,6 @@ import {
 } from './springsLayout'
 import { SpringsMotion, SpringsTarget, TestPhase, createSpringsClock } from './springsMotion'
 
-const HANG_HEIGHT = 0.95
 const SPRINGS = [0, 1] as const
 
 const REED_ANGLES = [4.15, 4.55, 5.1, 3.0, 0.15, 2.2]
@@ -54,19 +53,12 @@ const Spring: React.FC<SpringProps> = ({ index, logos, color, foam, motion, wake
   const gateGeometry = useDisposable(createGateGeometry)
   const channelGeometry = useDisposable(createChannelGeometry)
   const coinGeometry = useDisposable(createCoinGeometry)
-  const streamMaterial = useDisposable(createStreamMaterial)
-  const [stream] = useState(createStream)
-  useEffect(() => () => stream.geometry.dispose(), [stream])
+  const { stream, streamMaterial } = useStream(color, foam)
   const face = useCoinFace(logos, wake)
 
   const gate = useRef<THREE.Mesh>(null)
   const channel = useRef<THREE.Mesh>(null)
   const water = useRef<THREE.Mesh>(null)
-
-  useEffect(() => {
-    streamMaterial.uniforms.uColor.value.set(color)
-    streamMaterial.uniforms.uFoam.value.set(foam)
-  }, [streamMaterial, color, foam])
 
   const angle = SPRING_ANGLES[index]
   const [x, z] = getSpringPlace(index, GATE_REACH)
@@ -111,9 +103,7 @@ const Spring: React.FC<SpringProps> = ({ index, logos, color, foam, motion, wake
       </mesh>
       <mesh ref={water} geometry={stream.geometry} material={streamMaterial} frustumCulled={false} />
       <mesh geometry={coinGeometry} position={[0, 2.32, 0]} rotation={[0, angle, 0]} scale={0.34}>
-        <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-1" map={face} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-2" map={face} roughness={0.5} toneMapped={false} />
+        <CoinMaterials front={face} />
       </mesh>
     </group>
   )
@@ -129,8 +119,6 @@ interface SpringsProps {
 
 const Springs: React.FC<SpringsProps> = ({ target, logos, isDark, onActiveChange, onPhase }) => {
   const { reducedMotion } = useScene3D()
-  const invalidate = useThree((state) => state.invalidate)
-  const palette = getPalette(isDark)
 
   const cloudGeometry = useDisposable(createCloudGeometry)
   const coinGeometry = useDisposable(createCoinGeometry)
@@ -145,10 +133,7 @@ const Springs: React.FC<SpringsProps> = ({ target, logos, isDark, onActiveChange
   const [clock] = useState(() => createSpringsClock(target))
   const reportedPhase = useRef<TestPhase>(null)
 
-  const wake = useCallback(() => {
-    onActiveChange(true)
-    invalidate()
-  }, [onActiveChange, invalidate])
+  const wake = useWake(onActiveChange)
   const face = useCoinFace(logos[0], wake)
 
   // The deposit, the price or the theme changed: draw it, also when the render loop is resting.
@@ -168,25 +153,12 @@ const Springs: React.FC<SpringsProps> = ({ target, logos, isDark, onActiveChange
     if (reducedMotion) clock.settle(target)
     else moving = clock.step(target, delta)
     const { motion } = clock
-    const { radius, splash, coinRadius, coinHeight, coinTurn } = motion.pond
+    const { radius } = motion.pond
     const surface = getWaterHeight(motion.level, radius)
 
-    coin.current.visible = coinRadius > 0.01
-    coin.current.scale.setScalar(Math.max(coinRadius, 0.001))
-    const hanging = getWaterHeight(1, radius) + HANG_HEIGHT + coinRadius
-    coin.current.position.y = coinHeight > 0 ? surface + (hanging - surface) * coinHeight : surface + coinHeight * 1.6
-    coin.current.rotation.set(-0.3 + coinTurn * Math.PI * 2, 0.35, 0)
+    placeCoin(coin, motion.pond, surface)
 
-    const dropMesh = drops.current
-    dropMesh.visible = splash !== null
-    if (splash) {
-      for (let i = 0; i < MAX_DROPS; i++) {
-        const [x, y, z] = getDropPosition(i, splash, coinRadius)
-        const shown = i < splash.drops && y > -0.1
-        setInstance(dropMesh, i, [x, surface + y, z], shown ? 0.035 + 0.03 * ((i * 7) % 5) * 0.4 : 0)
-      }
-      dropMesh.instanceMatrix.needsUpdate = true
-    }
+    placeDrops(drops, motion.pond, surface)
 
     if (post.current && mark.current) {
       const reach = radius * getShore(POST.angle) * POST.part
@@ -216,11 +188,7 @@ const Springs: React.FC<SpringsProps> = ({ target, logos, isDark, onActiveChange
   const waters = [FIRST_WATER[theme].shallow, SECOND_WATER[theme].shallow]
   return (
     <group position={[0, SCENE_Y, 0]}>
-      <hemisphereLight
-        args={[palette.hemisphereSky, palette.hemisphereGround]}
-        intensity={palette.hemisphereIntensity}
-      />
-      <directionalLight position={[-4, 8, 5]} color={palette.sun} intensity={palette.sunIntensity} />
+      <PondLights isDark={isDark} />
       <PondBody getLook={getLook} isDark={isDark} island={SPRINGS_ISLAND} reedAngles={REED_ANGLES} trees={TREES} />
       {SPRINGS.map((index) => (
         <Spring
@@ -255,9 +223,7 @@ const Springs: React.FC<SpringsProps> = ({ target, logos, isDark, onActiveChange
         <meshLambertMaterial {...PAINTED} />
       </mesh>
       <mesh ref={coin} geometry={coinGeometry} visible={false}>
-        <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-1" map={face} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-2" map={face} roughness={0.5} toneMapped={false} />
+        <CoinMaterials front={face} />
       </mesh>
     </group>
   )

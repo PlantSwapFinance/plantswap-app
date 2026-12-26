@@ -19,7 +19,7 @@ import {
 import { parseISO, formatDistance } from 'date-fns'
 import useToast from 'hooks/useToast'
 import { signMessage } from 'utils/web3React'
-import useWeb3Provider from 'hooks/useActiveWeb3React'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { useTranslation } from 'contexts/Localization'
 import useHasPlantBalance from 'hooks/useHasPlantBalance'
 import { DEFAULT_TOKEN_DECIMAL } from 'config'
@@ -61,9 +61,8 @@ const UserName: React.FC = () => {
   const [isAcknowledged, setIsAcknowledged] = useState(false)
   const { teamId, selectedNft, userName, actions, minimumPlantRequired, allowance } = useProfileCreation()
   const { t } = useTranslation()
-  const { account } = useActiveWeb3React()
+  const { account, library } = useActiveWeb3React()
   const { toastError } = useToast()
-  const { library } = useWeb3Provider()
   const [existingUserState, setExistingUserState] = useState<ExistingUserState>(ExistingUserState.IDLE)
   const [isValid, setIsValid] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -130,7 +129,7 @@ const UserName: React.FC = () => {
         toastError(t('Error'), data?.error?.message)
       }
     } catch (error) {
-      toastError(error?.message ? error.message : JSON.stringify(error))
+      toastError(error instanceof Error ? error.message : JSON.stringify(error))
     } finally {
       setIsLoading(false)
     }

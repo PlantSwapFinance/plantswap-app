@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import styled from 'styled-components'
-import { Trade, TradeType } from '@pancakeswap/sdk'
+import { TradeType } from '@pancakeswap/sdk'
 import { Button, Text, AutoRenewIcon } from '@plantswap/uikit'
 import { Field } from 'state/swap/actions'
 import {
@@ -12,7 +12,9 @@ import {
 import { AutoColumn } from 'components/Layout/Column'
 import QuestionHelper from 'components/QuestionHelper'
 import { AutoRow, RowBetween, RowFixed } from 'components/Layout/Row'
+import type { AnyTrade } from '../pond/pondModel'
 import FormattedPriceImpact from './FormattedPriceImpact'
+import LiquidityProviderFeeHelp from './LiquidityProviderFeeHelp'
 import { StyledBalanceMaxMini, SwapCallbackError } from './styleds'
 
 const SwapModalFooterContainer = styled(AutoColumn)`
@@ -30,7 +32,7 @@ export default function SwapModalFooter({
   swapErrorMessage,
   disabledConfirm,
 }: {
-  trade: Trade
+  trade: AnyTrade
   allowedSlippage: number
   onConfirm: () => void
   swapErrorMessage: string | undefined
@@ -79,8 +81,8 @@ export default function SwapModalFooter({
           <RowFixed>
             <Text fontSize="14px">
               {trade.tradeType === TradeType.EXACT_INPUT
-                ? slippageAdjustedAmounts[Field.OUTPUT]?.toSignificant(4) ?? '-'
-                : slippageAdjustedAmounts[Field.INPUT]?.toSignificant(4) ?? '-'}
+                ? (slippageAdjustedAmounts[Field.OUTPUT]?.toSignificant(4) ?? '-')
+                : (slippageAdjustedAmounts[Field.INPUT]?.toSignificant(4) ?? '-')}
             </Text>
             <Text fontSize="14px" marginLeft="4px">
               {trade.tradeType === TradeType.EXACT_INPUT
@@ -99,17 +101,7 @@ export default function SwapModalFooter({
         <RowBetween>
           <RowFixed>
             <Text fontSize="14px">Liquidity Provider Fee</Text>
-            <QuestionHelper
-              text={
-                <>
-                  <Text mb="12px">For each trade a 0.25% fee is paid</Text>
-                  <Text>- 0.17% to LP token holders</Text>
-                  <Text>- 0.03% to the Treasury</Text>
-                  <Text>- 0.05% towards PLANT buyback and burn</Text>
-                </>
-              }
-              ml="4px"
-            />
+            <QuestionHelper text={<LiquidityProviderFeeHelp />} ml="4px" />
           </RowFixed>
           <Text fontSize="14px">
             {realizedLPFee ? `${realizedLPFee?.toSignificant(6)} ${trade.inputAmount.currency.symbol}` : '-'}

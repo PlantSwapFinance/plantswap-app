@@ -1,6 +1,7 @@
 import farms from 'config/constants/farms'
 import { Farm } from 'state/types'
 import { getBep20Contract, getLpContract } from 'utils/contractHelpers'
+import { describeNetwork } from '../helpers/network'
 
 // Test only against the last 10 farms, for performance concern
 const farmsToTest: [number, Farm][] = farms
@@ -18,8 +19,13 @@ describe('Config farms', () => {
     const duplicates = farms.filter((f) => farm.lpAddresses[56] === f.lpAddresses[56])
     expect(duplicates).toHaveLength(1)
   })
+})
 
-  it.each(farmsToTest)('Farm %d has the correct token addresses', async (pid, farm) => {
+// A token farm stakes the token itself: its `lpAddresses` is not a pair.
+const lpFarmsToTest = farmsToTest.filter(([, farm]) => !farm.isTokenOnly)
+
+describeNetwork('Config farms on chain', () => {
+  it.each(lpFarmsToTest)('Farm %d has the correct token addresses', async (pid, farm) => {
     const tokenAddress = farm.token.address[56]
     const quoteTokenAddress = farm.quoteToken.address[56]
     const lpContract = getLpContract(farm.lpAddresses[56])
@@ -35,7 +41,7 @@ describe('Config farms', () => {
     ).toBeTruthy()
   })
 
-  it.each(farmsToTest)('Farm %d has non 0 tokens amount', async (pid, farm) => {
+  it.each(lpFarmsToTest)('Farm %d has non 0 tokens amount', async (pid, farm) => {
     const tokenContract = getBep20Contract(farm.token.address[56])
     const quoteTokenContract = getBep20Contract(farm.quoteToken.address[56])
 
@@ -49,7 +55,7 @@ describe('Config farms', () => {
   // The first pid using the new factory
   const START_PID = 365
   const FACTORY_ADDRESS = '0xca143ce32fe78f1f7019d7d551a6402fc5350c73'
-  const newFarmsToTest = farmsToTest.filter((farmSet) => farmSet[0] >= START_PID)
+  const newFarmsToTest = lpFarmsToTest.filter((farmSet) => farmSet[0] >= START_PID)
 
   it.each(newFarmsToTest)('farm %d is using correct factory address', async (pid, farm) => {
     const lpContract = getLpContract(farm.lpAddresses[56])

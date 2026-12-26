@@ -4,14 +4,11 @@ import { VerticalGarden } from 'state/types'
 import { formatAmount, isPositive, toAmount, toFarmToken } from 'components/FarmView/helpers'
 import { getTowerSize } from 'components/FarmView/layout'
 import { FarmViewItem } from 'components/FarmView/types'
-import { VerticalGardenAprs } from './helpers'
+import { VerticalGardenAprs, earnsPlant, getTitles, getTokenPrices } from './helpers'
 
-/** The garden pays PLANT on top of its reward token when it has an allocation in the MasterGardener. */
-export const earnsPlant = (verticalGarden: VerticalGarden): boolean =>
-  (verticalGarden.verticalGardenMasterGardenerAllocPt ?? 0) > 0
-
-export const getTotalStakedUsd = (verticalGarden: VerticalGarden): number =>
-  toAmount(verticalGarden.totalStaked, verticalGarden.stakingToken.decimals) * (verticalGarden.stakingTokenPrice ?? 0)
+export const getTotalStakedUsd = (verticalGarden: VerticalGarden, cakePrice: BigNumber): number =>
+  toAmount(verticalGarden.totalStaked, verticalGarden.stakingToken.decimals) *
+  getTokenPrices(verticalGarden, cakePrice).stakingTokenPrice
 
 const formatPercent = (value: BigNumber, maximumFractionDigits = 2) =>
   `${formatAmount(value.toNumber(), maximumFractionDigits)}%`
@@ -20,6 +17,7 @@ const formatPercent = (value: BigNumber, maximumFractionDigits = 2) =>
 export const toFarmViewItem = (
   verticalGarden: VerticalGarden,
   { rewardTokenApr, plantTokenApr }: VerticalGardenAprs,
+  cakePrice: BigNumber,
   t: ContextApi['t'],
 ): FarmViewItem => {
   const {
@@ -33,16 +31,14 @@ export const toFarmViewItem = (
     userData,
   } = verticalGarden
   const withPlant = earnsPlant(verticalGarden)
+  const { title, subtitle } = getTitles(verticalGarden, t)
 
   const rewardTokens = [toFarmToken(stakingRewardToken)]
   if (withPlant) rewardTokens.unshift(toFarmToken(verticalEarningToken))
 
-  const earnSymbols = withPlant
-    ? `🌱${verticalEarningToken.symbol} + ${stakingRewardToken.symbol}`
-    : stakingRewardToken.symbol
   const stakedBalance = toAmount(userData?.stakedBalance, stakingToken.decimals)
-  const pendingReward = toAmount(userData?.pendingReward, stakingRewardToken.decimals)
-  const pendingPlantReward = toAmount(userData?.pendingPlantReward, verticalEarningToken.decimals)
+  const pendingReward = toAmount(userData?.estimateReward, stakingRewardToken.decimals)
+  const pendingPlantReward = toAmount(userData?.estimatePlantReward, verticalEarningToken.decimals)
 
   let aprText = t('Finished')
   if (!isFinished) {
@@ -74,11 +70,11 @@ export const toFarmViewItem = (
       rewardTokens,
       isFinished: Boolean(isFinished),
       isStaked: isPositive(userData?.stakedBalance),
-      hasPendingReward: isPositive(userData?.pendingReward) || isPositive(userData?.pendingPlantReward),
-      size: getTowerSize(getTotalStakedUsd(verticalGarden)),
+      hasPendingReward: isPositive(userData?.estimateReward) || isPositive(userData?.estimatePlantReward),
+      size: getTowerSize(getTotalStakedUsd(verticalGarden, cakePrice)),
     },
-    title: `${t('Earn')} ${earnSymbols}`,
-    subtitle: `${t('Stake')} ${stakingToken.symbol} · ${aprText}`,
+    title,
+    subtitle: `${subtitle} · ${aprText}`,
     compactText: isFinished
       ? `${stakingToken.symbol} · ${t('Finished')}`
       : `${stakingToken.symbol} · ${formatPercent(plantTokenApr.plus(rewardTokenApr), 1)}`,

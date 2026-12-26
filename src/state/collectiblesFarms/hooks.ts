@@ -1,10 +1,6 @@
 import { useEffect } from 'react'
 import useRefresh from 'hooks/useRefresh'
-import {
-  fetchCollectiblesFarmsPublicData,
-  fetchCollectiblesFarmsUserData,
-  useCollectiblesFarmsStore,
-} from './store'
+import { fetchCollectiblesFarmsPublicData, fetchCollectiblesFarmsUserData, useCollectiblesFarmsStore } from './store'
 import { CollectiblesFarm } from '../types'
 
 export const useFetchPubliCollectiblesFarmsData = () => {
@@ -15,13 +11,11 @@ export const useFetchPubliCollectiblesFarmsData = () => {
   }, [slowRefresh])
 }
 
-export const useCollectiblesFarms = (
-  account,
-): { collectiblesFarms: CollectiblesFarm[]; userDataLoaded: boolean } => {
+export const useCollectiblesFarms = (account): { collectiblesFarms: CollectiblesFarm[]; userDataLoaded: boolean } => {
   const { fastRefresh } = useRefresh()
   useEffect(() => {
     if (account) {
-      fetchCollectiblesFarmsUserData(account)
+      fetchCollectiblesFarmsUserData(account).catch(console.error)
     }
   }, [account, fastRefresh])
 

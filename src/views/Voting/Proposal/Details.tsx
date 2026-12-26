@@ -7,7 +7,7 @@ import { useTranslation } from 'contexts/Localization'
 import { getBscScanLink } from 'utils'
 import truncateWalletAddress from 'utils/truncateWalletAddress'
 import { IPFS_GATEWAY } from '../config'
-import { ProposalStateTag } from '../components/Proposals/tags'
+import { ProposalStateTag } from 'components/Proposal/tags'
 
 interface DetailsProps {
   proposal: Proposal

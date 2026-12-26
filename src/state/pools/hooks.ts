@@ -1,12 +1,7 @@
 import { useEffect } from 'react'
 import { simpleRpcProvider } from 'utils/providers'
 import useRefresh from 'hooks/useRefresh'
-import {
-  fetchPoolsPublicData,
-  fetchPoolsStakingLimits,
-  fetchPoolsUserData,
-  usePoolsStore,
-} from './store'
+import { fetchPoolsPublicData, fetchPoolsStakingLimits, fetchPoolsUserData, usePoolsStore } from './store'
 import { Pool } from '../types'
 import { transformPool } from '../staking/helpers'
 
@@ -18,8 +13,8 @@ export const useFetchPublicPoolsData = () => {
       const blockNumber = await simpleRpcProvider.getBlockNumber()
       await fetchPoolsPublicData(blockNumber)
     }
-    fetchData()
-    fetchPoolsStakingLimits()
+    fetchData().catch(console.error)
+    fetchPoolsStakingLimits().catch(console.error)
   }, [slowRefresh])
 }
 
@@ -27,7 +22,7 @@ export const usePools = (account): { pools: Pool[]; userDataLoaded: boolean } =>
   const { fastRefresh } = useRefresh()
   useEffect(() => {
     if (account) {
-      fetchPoolsUserData(account)
+      fetchPoolsUserData(account).catch(console.error)
     }
   }, [account, fastRefresh])
 

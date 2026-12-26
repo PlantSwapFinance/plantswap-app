@@ -1,12 +1,14 @@
 import { ChainId, Percent, Token, WNATIVE } from '@pancakeswap/sdk'
-import JSBI from 'jsbi'
 import { BUSD, DAI, USDT, BTCB, PLANT, CAKE, WBNB, UST, ETH, USDC } from './tokens'
 
 export const ROUTER_ADDRESS = '0x10ED43C718714eb63d5aA57B78B54704E256024E'
 
+/** The chains the app runs on, out of all those the SDK knows. */
+export type SupportedChainId = ChainId.BSC | ChainId.BSC_TESTNET
+
 // a list of tokens by chain
 type ChainTokenList = {
-  readonly [chainId in ChainId]: Token[]
+  readonly [chainId in SupportedChainId]: Token[]
 }
 
 // used to construct intermediary pairs for trading
@@ -52,14 +54,10 @@ export const PINNED_PAIRS: { readonly [chainId in ChainId]?: [Token, Token][] } 
   ],
 }
 
-export const NetworkContextName = 'NETWORK'
-
 // default allowed slippage, in bips
 export const INITIAL_ALLOWED_SLIPPAGE = 50
 // 20 minutes, denominated in seconds
 export const DEFAULT_DEADLINE_FROM_NOW = 60 * 20
-
-export const BIG_INT_ZERO = JSBI.BigInt(0)
 
 // one basis point
 export const ONE_BIPS = new Percent(1n, 10000n)
@@ -74,7 +72,7 @@ export const PRICE_IMPACT_WITHOUT_FEE_CONFIRM_MIN: Percent = new Percent(1000n, 
 export const BLOCKED_PRICE_IMPACT_NON_EXPERT: Percent = new Percent(1500n, BIPS_BASE) // 15%
 
 // used to ensure the user doesn't send so much BNB so they end up with <.01
-export const MIN_BNB: JSBI = JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(16)) // .01 BNB
+export const MIN_BNB = 10n ** 16n // .01 BNB
 export const BETTER_TRADE_LESS_HOPS_THRESHOLD = new Percent(50n, 10000n)
 
 export const ZERO_PERCENT = new Percent(0n)

@@ -14,16 +14,16 @@ import useActiveWeb3React from '../../hooks/useActiveWeb3React'
  * Returns a map of the given addresses to their eventually consistent BNB balances.
  */
 export function useBNBBalances(uncheckedAddresses?: (string | undefined)[]): {
-  [address: string]: CurrencyAmount | undefined
+  [address: string]: CurrencyAmount<Currency> | undefined
 } {
   const multicallContract = useMulticallContract()
 
-  const addresses: string[] = useMemo(
+  const addresses = useMemo(
     () =>
       uncheckedAddresses
         ? uncheckedAddresses
             .map(isAddress)
-            .filter((a): a is string => a !== false)
+            .filter((address) => address !== false)
             .sort()
         : [],
     [uncheckedAddresses],
@@ -37,7 +37,7 @@ export function useBNBBalances(uncheckedAddresses?: (string | undefined)[]): {
 
   return useMemo(
     () =>
-      addresses.reduce<{ [address: string]: CurrencyAmount }>((memo, address, i) => {
+      addresses.reduce<{ [address: string]: CurrencyAmount<Currency> }>((memo, address, i) => {
         const amount = toCurrencyAmount(Ether, results?.[i]?.result?.[0])
         if (amount) memo[address] = amount
         return memo
@@ -52,7 +52,7 @@ export function useBNBBalances(uncheckedAddresses?: (string | undefined)[]): {
 export function useTokenBalancesWithLoadingIndicator(
   address?: string,
   tokens?: (Token | undefined)[],
-): [{ [tokenAddress: string]: CurrencyAmount | undefined }, boolean] {
+): [{ [tokenAddress: string]: CurrencyAmount<Token> | undefined }, boolean] {
   const validatedTokens: Token[] = useMemo(
     () => tokens?.filter((t?: Token): t is Token => isAddress(t?.address) !== false) ?? [],
     [tokens],
@@ -68,7 +68,7 @@ export function useTokenBalancesWithLoadingIndicator(
     useMemo(
       () =>
         address && validatedTokens.length > 0
-          ? validatedTokens.reduce<{ [tokenAddress: string]: CurrencyAmount | undefined }>((memo, token, i) => {
+          ? validatedTokens.reduce<{ [tokenAddress: string]: CurrencyAmount<Token> | undefined }>((memo, token, i) => {
               const amount = toCurrencyAmount(token, balances?.[i]?.result?.[0])
               if (amount) memo[token.address] = amount
               return memo
@@ -83,13 +83,14 @@ export function useTokenBalancesWithLoadingIndicator(
 export function useTokenBalances(
   address?: string,
   tokens?: (Token | undefined)[],
-): { [tokenAddress: string]: CurrencyAmount | undefined } {
+): { [tokenAddress: string]: CurrencyAmount<Token> | undefined } {
   return useTokenBalancesWithLoadingIndicator(address, tokens)[0]
 }
 
 // get the balance for a single token/account combo
-export function useTokenBalance(account?: string, token?: Token): CurrencyAmount | undefined {
-  const tokenBalances = useTokenBalances(account, [token])
+export function useTokenBalance(account?: string, token?: Token): CurrencyAmount<Token> | undefined {
+  const tokens = useMemo(() => [token], [token])
+  const tokenBalances = useTokenBalances(account, tokens)
   if (!token) return undefined
   return tokenBalances[token.address]
 }
@@ -97,18 +98,16 @@ export function useTokenBalance(account?: string, token?: Token): CurrencyAmount
 export function useCurrencyBalances(
   account?: string,
   currencies?: (Currency | undefined)[],
-): (CurrencyAmount | undefined)[] {
+): (CurrencyAmount<Currency> | undefined)[] {
   const tokens = useMemo(
     () => currencies?.filter((currency): currency is Token => currency instanceof Token) ?? [],
     [currencies],
   )
 
   const tokenBalances = useTokenBalances(account, tokens)
-  const containsBNB: boolean = useMemo(
-    () => currencies?.some((currency) => currency?.isNative) ?? false,
-    [currencies],
-  )
-  const ethBalance = useBNBBalances(containsBNB ? [account] : [])
+  const containsBNB: boolean = useMemo(() => currencies?.some((currency) => currency?.isNative) ?? false, [currencies])
+  const bnbAccounts = useMemo(() => (containsBNB ? [account] : []), [containsBNB, account])
+  const ethBalance = useBNBBalances(bnbAccounts)
 
   return useMemo(
     () =>
@@ -122,12 +121,13 @@ export function useCurrencyBalances(
   )
 }
 
-export function useCurrencyBalance(account?: string, currency?: Currency): CurrencyAmount | undefined {
-  return useCurrencyBalances(account, [currency])[0]
+export function useCurrencyBalance(account?: string, currency?: Currency): CurrencyAmount<Currency> | undefined {
+  const currencies = useMemo(() => [currency], [currency])
+  return useCurrencyBalances(account, currencies)[0]
 }
 
 // mimics useAllBalances
-export function useAllTokenBalances(): { [tokenAddress: string]: CurrencyAmount | undefined } {
+export function useAllTokenBalances(): { [tokenAddress: string]: CurrencyAmount<Token> | undefined } {
   const { account } = useActiveWeb3React()
   const allTokens = useAllTokens()
   const allTokensArray = useMemo(() => Object.values(allTokens ?? {}), [allTokens])

@@ -14,7 +14,7 @@ export function serializeToken(token: Token): SerializedToken {
 export function deserializeToken(serializedToken: SerializedToken): Token {
   return new Token(
     serializedToken.chainId,
-    serializedToken.address,
+    serializedToken.address as `0x${string}`,
     serializedToken.decimals,
     serializedToken.symbol,
     serializedToken.name,

@@ -1,4 +1,4 @@
-import { CurrencyAmount, Fraction, Percent, Trade } from '@pancakeswap/sdk'
+import { Currency, CurrencyAmount, Fraction, Percent } from '@pancakeswap/sdk'
 import {
   BLOCKED_PRICE_IMPACT_NON_EXPERT,
   ALLOWED_PRICE_IMPACT_HIGH,
@@ -8,15 +8,16 @@ import {
 
 import { Field } from '../state/swap/actions'
 import { basisPointsToPercent } from './index'
+import { SwapTrade } from './types'
 
 const BASE_FEE = new Percent(25n, 10000n)
 const ONE_HUNDRED_PERCENT = new Percent(10000n, 10000n)
 const INPUT_FRACTION_AFTER_FEE = ONE_HUNDRED_PERCENT.subtract(BASE_FEE)
 
 // computes price breakdown for the trade
-export function computeTradePriceBreakdown(trade?: Trade | null): {
+export function computeTradePriceBreakdown(trade?: SwapTrade | null): {
   priceImpactWithoutFee: Percent | undefined
-  realizedLPFee: CurrencyAmount | undefined | null
+  realizedLPFee: CurrencyAmount<Currency> | undefined | null
 } {
   // for each hop in our trade, take away the x*y=k price impact from 0.3% fees
   // e.g. for 3 tokens/2 hops: 1 - ((1 - .03) * (1-.03))
@@ -51,9 +52,9 @@ export function computeTradePriceBreakdown(trade?: Trade | null): {
 
 // computes the minimum amount out and maximum amount in for a trade given a user specified allowed slippage in bips
 export function computeSlippageAdjustedAmounts(
-  trade: Trade | undefined,
+  trade: SwapTrade | undefined,
   allowedSlippage: number,
-): { [field in Field]?: CurrencyAmount } {
+): { [field in Field]?: CurrencyAmount<Currency> } {
   const pct = basisPointsToPercent(allowedSlippage)
   return {
     [Field.INPUT]: trade?.maximumAmountIn(pct),
@@ -69,7 +70,7 @@ export function warningSeverity(priceImpact: Percent | undefined): 0 | 1 | 2 | 3
   return 0
 }
 
-export function formatExecutionPrice(trade?: Trade, inverted?: boolean): string {
+export function formatExecutionPrice(trade?: SwapTrade, inverted?: boolean): string {
   if (!trade) {
     return ''
   }

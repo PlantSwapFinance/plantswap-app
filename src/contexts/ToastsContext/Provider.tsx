@@ -1,5 +1,5 @@
-import React, { createContext, ReactNode, useCallback, useState } from 'react'
-import { kebabCase } from 'lodash'
+import React, { createContext, ReactNode, useMemo, useState } from 'react'
+import kebabCase from 'lodash/kebabCase'
 import { Toast, toastTypes } from '@plantswap/uikit'
 import { ToastContextApi } from './types'
 
@@ -8,48 +8,29 @@ export const ToastsContext = createContext<ToastContextApi>(undefined)
 export const ToastsProvider: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastContextApi['toasts']>([])
 
-  const toast = useCallback(
-    ({ title, description, type }: Omit<Toast, 'id'>) => {
-      setToasts((prevToasts) => {
-        const id = kebabCase(title)
+  // The functions stay the same on every render: hooks list them in the dependencies of their effects.
+  const actions = useMemo(() => {
+    const remove = (id: string) => setToasts((prevToasts) => prevToasts.filter((prevToast) => prevToast.id !== id))
 
-        // Remove any existing toasts with the same id
-        const currentToasts = prevToasts.filter((prevToast) => prevToast.id !== id)
+    const createToast = (type: Toast['type']) => (title: string, description?: ReactNode) => {
+      const id = kebabCase(title)
+      // A toast replaces the one with the same title
+      setToasts((prevToasts) => [
+        { id, title, description, type },
+        ...prevToasts.filter((prevToast) => prevToast.id !== id),
+      ])
+    }
 
-        return [
-          {
-            id,
-            title,
-            description,
-            type,
-          },
-          ...currentToasts,
-        ]
-      })
-    },
-    [setToasts],
-  )
+    return {
+      clear: () => setToasts([]),
+      remove,
+      toastError: createToast(toastTypes.DANGER),
+      toastInfo: createToast(toastTypes.INFO),
+      toastSuccess: createToast(toastTypes.SUCCESS),
+      toastWarning: createToast(toastTypes.WARNING),
+    }
+  }, [])
+  const value = useMemo(() => ({ toasts, ...actions }), [toasts, actions])
 
-  const toastError = (title: string, description?: ReactNode) => {
-    return toast({ title, description, type: toastTypes.DANGER })
-  }
-  const toastInfo = (title: string, description?: ReactNode) => {
-    return toast({ title, description, type: toastTypes.INFO })
-  }
-  const toastSuccess = (title: string, description?: ReactNode) => {
-    return toast({ title, description, type: toastTypes.SUCCESS })
-  }
-  const toastWarning = (title: string, description?: ReactNode) => {
-    return toast({ title, description, type: toastTypes.WARNING })
-  }
-  const clear = () => setToasts([])
-  const remove = (id: string) => {
-    setToasts((prevToasts) => prevToasts.filter((prevToast) => prevToast.id !== id))
-  }
-
-  return (
-    <ToastsContext.Provider value={{ toasts, clear, remove, toastError, toastInfo, toastSuccess, toastWarning }}>
-      {children}
-    </ToastsContext.Provider>
-  )
+  return <ToastsContext.Provider value={value}>{children}</ToastsContext.Provider>
 }

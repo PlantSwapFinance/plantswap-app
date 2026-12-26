@@ -107,10 +107,15 @@ const ModalInput: React.FC<ModalInputProps> = ({
       </StyledTokenInput>
       {isBalanceZero && (
         <StyledErrorMessage fontSize="14px" color="failure">
-          {t('No tokens to stake')}:{' '}
-          <Link fontSize="14px" bold={false} href={addLiquidityUrl} external color="failure">
-            {t('Get %symbol%', { symbol })}
-          </Link>
+          {t('No tokens to stake')}
+          {addLiquidityUrl && (
+            <>
+              :{' '}
+              <Link fontSize="14px" bold={false} href={addLiquidityUrl} external color="failure">
+                {t('Get %symbol%', { symbol })}
+              </Link>
+            </>
+          )}
         </StyledErrorMessage>
       )}
     </div>

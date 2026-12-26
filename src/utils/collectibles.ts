@@ -2,6 +2,7 @@ import Nfts, { IPFS_GATEWAY, nftSources } from 'config/constants/nfts'
 import { Nft, NftType } from 'config/constants/types'
 import { getAddress } from './addressHelpers'
 import { getErc721Contract } from './contractHelpers'
+import memoizeAsync from './memoizeAsync'
 
 /**
  * Gets the identifier key based on the nft address
@@ -31,7 +32,7 @@ export const getAddressByType = (type: NftType) => {
   return getAddress(nftSources[type].address)
 }
 
-export const getTokenUriData = async (nftAddress: string, tokenId: number) => {
+const fetchTokenUriData = async (nftAddress: string, tokenId: number) => {
   try {
     const contract = getErc721Contract(nftAddress)
     const tokenUri = await contract.tokenURI(tokenId)
@@ -49,25 +50,24 @@ export const getTokenUriData = async (nftAddress: string, tokenId: number) => {
   }
 }
 
+/**
+ * The metadata of a token, or null when it cannot be read. It never changes, and the profile, the
+ * collectibles and the farms ask for the same tokens, so it is read once: the IPFS gateway refuses bursts.
+ */
+export const getTokenUriData = memoizeAsync(
+  fetchTokenUriData,
+  (nftAddress, tokenId) => `${nftAddress.toLowerCase()}-${tokenId}`,
+)
+
 export const getNftByTokenId = async (nftAddress: string, tokenId: number): Promise<Nft | null> => {
   const uriData = await getTokenUriData(nftAddress, tokenId)
   const identifierKey = getIdentifierKeyFromAddress(nftAddress)
 
-  // Bail out early if we have no uriData, identifierKey, or the value does not
-  // exist in the object
-  if (!uriData) {
+  // The metadata could not be read, or does not say which NFT this is
+  const identifier = uriData?.[identifierKey]
+  if (!identifier) {
     return null
   }
 
-  if (!identifierKey) {
-    return null
-  }
-
-  if (!uriData[identifierKey]) {
-    return null
-  }
-
-  return Nfts.find((nft) => {
-    return uriData[identifierKey].includes(nft.identifier)
-  })
+  return Nfts.find((nft) => identifier.includes(nft.identifier)) ?? null
 }

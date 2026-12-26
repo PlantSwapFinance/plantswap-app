@@ -41,29 +41,38 @@ const AvatarWrapper = styled.div`
 `
 
 const StartPage: React.FC<StartPageProps> = ({ goToApprove, goToChange, goToRemove, onDismiss }) => {
-  const [needsApproval, setNeedsApproval] = useState(null)
+  const [needsApproval, setNeedsApproval] = useState<boolean | null>(null)
   const { profile } = useProfile()
   const { numberPlantToUpdate, numberPlantToReactivate } = useGetProfileCosts()
-  const minimumPlantRequired = profile.isActive ? numberPlantToUpdate : numberPlantToReactivate
-  const hasMinimumPlantRequired = useHasPlantBalance(minimumPlantRequired)
+  const cost = profile?.isActive ? numberPlantToUpdate : numberPlantToReactivate
+  const hasMinimumPlantRequired = useHasPlantBalance(cost)
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const plantContract = usePlant()
-  const cost = profile.isActive ? numberPlantToUpdate : numberPlantToReactivate
 
   /**
    * Check if the wallet has the required PLANT allowance to change their profile pic or reactivate
    * If they don't, we send them to the approval screen first
    */
   useEffect(() => {
+    let cancelled = false
     const checkApprovalStatus = async () => {
-      const response = await plantContract.allowance(account, getPlantProfileAddress())
-      const currentAllowance = new BigNumber(response.toString())
-      setNeedsApproval(currentAllowance.lt(cost))
+      try {
+        const response = await plantContract.allowance(account, getPlantProfileAddress())
+        if (!cancelled) {
+          setNeedsApproval(new BigNumber(response.toString()).lt(cost))
+        }
+      } catch (error) {
+        // Unknown allowance: keep the button disabled, do not ask for an approval that may not be needed
+        console.error('Failed to read the PLANT allowance', error)
+      }
     }
 
     if (account) {
       checkApprovalStatus()
+    }
+    return () => {
+      cancelled = true
     }
   }, [account, cost, setNeedsApproval, plantContract])
 
@@ -80,7 +89,7 @@ const StartPage: React.FC<StartPageProps> = ({ goToApprove, goToChange, goToRemo
         <Text as="p" color="failure">
           {!hasMinimumPlantRequired &&
             t('%minimum% PLANT required to change profile pic', {
-              minimum: getFullDisplayBalance(minimumPlantRequired),
+              minimum: getFullDisplayBalance(cost),
             })}
         </Text>
       </Flex>

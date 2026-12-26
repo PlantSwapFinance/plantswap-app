@@ -1,6 +1,7 @@
 import React from 'react'
 import styled from 'styled-components'
 import { useModal } from '@plantswap/uikit'
+import { useTranslation } from 'contexts/Localization'
 import EditProfileModal from './EditProfileModal'
 import ProfileAvatar, { ProfileAvatarProps } from './ProfileAvatar'
 
@@ -22,12 +23,17 @@ const EditOverlay = styled.div`
   }
 `
 
-const StyledEditProfileAvatar = styled.div`
+const StyledEditProfileAvatar = styled.button.attrs({ type: 'button' })`
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  display: block;
+  padding: 0;
   position: relative;
 
-  &:hover {
-    cursor: pointer;
-
+  &:hover,
+  &:focus-visible {
     ${EditOverlay} {
       opacity: 1;
     }
@@ -45,10 +51,11 @@ const AvatarWrapper = styled.div`
 `
 
 const EditProfileAvatar: React.FC<ProfileAvatarProps> = ({ profile }) => {
+  const { t } = useTranslation()
   const [onEditProfileModal] = useModal(<EditProfileModal />, false)
 
   return (
-    <StyledEditProfileAvatar onClick={onEditProfileModal}>
+    <StyledEditProfileAvatar aria-label={t('Edit Profile')} onClick={onEditProfileModal}>
       <AvatarWrapper>
         <ProfileAvatar profile={profile} />
       </AvatarWrapper>

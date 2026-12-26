@@ -1,4 +1,4 @@
-import React, { CSSProperties } from 'react'
+import { CSSProperties } from 'react'
 import { Token } from '@pancakeswap/sdk'
 import { Button, Text, CheckmarkCircleIcon } from '@plantswap/uikit'
 import { AutoRow, RowFixed } from 'components/Layout/Row'
@@ -51,7 +51,6 @@ export default function ImportRow({
   showImportView: () => void
   setImportToken: (token: Token) => void
 }) {
-  // gloabls
   const { chainId } = useActiveWeb3React()
 
   const { t } = useTranslation()
@@ -98,7 +97,7 @@ export default function ImportRow({
       ) : (
         <RowFixed style={{ minWidth: 'fit-content' }}>
           <CheckIcon />
-          <Text color="success">Active</Text>
+          <Text color="success">{t('Active')}</Text>
         </RowFixed>
       )}
     </TokenSection>

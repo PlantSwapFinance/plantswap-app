@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { Flex, Text, Button, Link } from '@plantswap/uikit'
+import TextLink from 'components/Links/TextLink'
 import { useTranslation } from 'contexts/Localization'
 import CompositeImage, { CompositeImageProps } from '../CompositeImage'
 import PurpleWordHeading from '../PurpleWordHeading'
@@ -69,9 +70,9 @@ const SalesSection: React.FC<SalesSectionProps> = (props) => {
                 {t(secondaryButton.text)}
               </Link>
             ) : (
-              <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to={secondaryButton.to}>
+              <TextLink className={JOURNEY_LINK_CLASS} to={secondaryButton.to}>
                 {t(secondaryButton.text)}
-              </Link>
+              </TextLink>
             )}
           </Flex>
         </JourneyScrim>

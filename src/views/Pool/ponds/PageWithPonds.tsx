@@ -4,17 +4,16 @@ import type { Pair, Token } from '@pancakeswap/sdk'
 import { Tag, Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
-import use3DCapability from 'hooks/use3DCapability'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { usePair } from 'hooks/usePairs'
 import useTheme from 'hooks/useTheme'
 import { toV2LiquidityToken } from 'state/user/hooks'
 import { unwrappedToken } from 'utils/wrappedCurrency'
 import { getOpenLilies, getSharePondRadius } from 'components/Pond/lilies'
-import { Beside, Rail, Stage, StickyPanel, formatShare, sceneBoxStyle, useIdle } from 'components/Pond/panel'
+import { Rail, Stage, StickyPanel, formatShare, sceneBoxStyle, useIdle } from 'components/Pond/panel'
 import usePoolShare from 'components/Pond/usePoolShare'
 import usePoolUsd from 'components/Pond/usePoolUsd'
-import useRoomBeside from 'components/Pond/useRoomBeside'
+import SceneBeside from 'components/Pond/SceneBeside'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { FarmLpPosition, getFarmPairTokens } from '../hooks/useFarmLpPositions'
 import { CELL, EXAMPLE_SHARE, MAX_PONDS, PondPosition, getGrid, getPondPositions } from './pondsModel'
@@ -195,33 +194,23 @@ const PondsPanel: React.FC<PanelProps & { onFail: () => void }> = ({
   )
 }
 
-/** Without 3D the page is what it was before the ponds, and reads nothing for them. */
-const PondsWith3D: React.FC<PanelProps> = (props) => {
-  const capability = use3DCapability()
-  const [failed, setFailed] = useState(false)
-  const onFail = useCallback(() => setFailed(true), [])
-
-  return capability === 'off' || failed ? null : (
-    <Rail>
-      <PondsPanel {...props} onFail={onFail} />
-    </Rail>
-  )
-}
-
 /**
  * The list of someone's liquidity, with a small pond per position on its right where the window has
  * room for both. Everywhere else, and without 3D, only the list.
  */
-const PageWithPonds: React.FC<{ ponds: PondsProps; children: React.ReactNode }> = ({ ponds, children }) => {
-  const box = useRef<HTMLDivElement>(null)
-  const room = useRoomBeside(box)
-
-  return (
-    <Beside ref={box}>
-      {children}
-      {EFFECTS_3D.positions && room !== null && <PondsWith3D {...ponds} width={room} />}
-    </Beside>
-  )
-}
+const PageWithPonds: React.FC<{ ponds: PondsProps; children: React.ReactNode }> = ({ ponds, children }) => (
+  <SceneBeside
+    renderPanel={
+      EFFECTS_3D.positions &&
+      ((room) => (
+        <Rail>
+          <PondsPanel {...ponds} {...room} />
+        </Rail>
+      ))
+    }
+  >
+    {children}
+  </SceneBeside>
+)
 
 export default PageWithPonds

@@ -24,10 +24,7 @@ export const initialState: VerticalGardensState = {
 }
 
 export const useVerticalGardensStore = create<VerticalGardensState>()(
-  devtools(
-    () => initialState,
-    { name: 'verticalGardens' },
-  ),
+  devtools(() => initialState, { name: 'verticalGardens' }),
 )
 
 export const setVerticalGardensPublicData = (payload: VerticalGarden[]): void => {
@@ -44,14 +41,16 @@ export const setVerticalGardensPublicData = (payload: VerticalGarden[]): void =>
 }
 
 export const setVerticalGardensUserData = (
-  payload: VerticalGardensState['data'][number]['userData'][],
+  payload: ({ vgId: number } & Partial<VerticalGarden['userData']>)[],
   account: string,
 ): void => {
   useVerticalGardensStore.setState(
     (state) => ({
       data: state.data.map((verticalGarden) => {
         const userPoolData = payload.find((entry) => entry.vgId === verticalGarden.vgId)
-        return userPoolData ? { ...verticalGarden, userData: userPoolData } : verticalGarden
+        return userPoolData
+          ? { ...verticalGarden, userData: userPoolData as VerticalGarden['userData'] }
+          : verticalGarden
       }),
       userDataLoaded: true,
       userDataAccount: account,
@@ -61,17 +60,20 @@ export const setVerticalGardensUserData = (
   )
 }
 
+/** The config has numbers; an id read from a URL or a key of the fetched balances is a string. */
+type VerticalGardenId = number | string
+
 type VerticalGardenUserDataField = keyof NonNullable<VerticalGarden['userData']>
 
 export const updateVerticalGardensUserData = (payload: {
-  vgId: string
+  vgId: VerticalGardenId
   field: VerticalGardenUserDataField
   value: unknown
 }): void => {
   useVerticalGardensStore.setState(
     (state) => {
       const { field, value, vgId } = payload
-      const index = state.data.findIndex((v) => v.vgId === vgId)
+      const index = state.data.findIndex((v) => String(v.vgId) === String(vgId))
       if (index < 0) return state
       const updated = [...state.data]
       updated[index] = {
@@ -96,7 +98,7 @@ export const fetchVerticalGardensPublicData = async (): Promise<void> => {
       isFinished: verticalGarden.isFinished,
     }
   })
-  setVerticalGardensPublicData(liveData as VerticalGarden[])
+  setVerticalGardensPublicData(liveData as unknown as VerticalGarden[])
 
   const [plantPerBlock, rewardUpdateSeconds] = await Promise.all([
     fetchPlantPerBlock(verticalGardensConfig.filter(({ isFinished }) => !isFinished)),
@@ -145,52 +147,52 @@ export const fetchVerticalGardensUserData = async (account: string): Promise<voi
   setVerticalGardensUserData(userData, account)
 }
 
-export const vgupdateUserAllowance = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserAllowance = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const allowances = await fetchVerticalGardensAllowance(account)
   updateVerticalGardensUserData({ vgId, field: 'allowance', value: allowances[vgId] })
 }
 
-export const vgupdateUserBalance = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserBalance = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const tokenBalances = await fetchUserBalances(account)
   updateVerticalGardensUserData({ vgId, field: 'stakingTokenBalance', value: tokenBalances[vgId] })
 }
 
-export const vgupdateUserStakedBalance = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserStakedBalance = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const stakedBalances = await fetchUserStakeBalances(account)
   updateVerticalGardensUserData({ vgId, field: 'stakedBalance', value: stakedBalances[vgId] })
 }
 
-export const vgupdateUserPendingReward = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserPendingReward = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const pendingRewards = await fetchUserPendingRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'pendingReward', value: pendingRewards[vgId] })
 }
 
-export const vgupdateUserPendingPlantReward = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserPendingPlantReward = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const pendingPlantRewards = await fetchUserPendingPlantRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'pendingPlantReward', value: pendingPlantRewards[vgId] })
 }
 
-export const vgupdateUserEstimateRewardToken = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserEstimateRewardToken = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const estimateRewards = await fetchUserEstimateRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'estimateReward', value: estimateRewards[vgId] })
 }
 
-export const vgupdateUserEstimatePlantReward = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserEstimatePlantReward = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const estimatePlantRewards = await fetchUserEstimatePlantRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'estimatePlantReward', value: estimatePlantRewards[vgId] })
 }
 
-export const vgupdateUserHarvestedReward = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserHarvestedReward = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const harvestedRewards = await fetchUserHarvestedRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'harvestedReward', value: harvestedRewards[vgId] })
 }
 
-export const vgupdateUserHarvestedPlant = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserHarvestedPlant = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const harvestedPlants = await fetchUserHarvestedPlants(account)
   updateVerticalGardensUserData({ vgId, field: 'harvestedPlant', value: harvestedPlants[vgId] })
 }
 
-export const vgupdateUserCompoundedReward = async (vgId: string, account: string): Promise<void> => {
+export const vgupdateUserCompoundedReward = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const compoundedRewards = await fetchUserCompoundedRewards(account)
   updateVerticalGardensUserData({ vgId, field: 'compoundedReward', value: compoundedRewards[vgId] })
 }

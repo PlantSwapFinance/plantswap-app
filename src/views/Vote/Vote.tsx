@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import Page from 'components/Layout/Page'
+import Divider from 'components/Divider'
 import PageHeader from 'components/PageHeader'
 import { Button, Heading, Flex, EndPage, Skeleton, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
-import Divider from './components/Divider'
 import ProposalCard from './components/ProposalCard'
 import { fetchSnapshotProposals, SnapshotProposal, SNAPSHOT_SPACE_URL } from './snapshot'
 

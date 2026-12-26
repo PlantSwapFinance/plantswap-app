@@ -1,68 +1,28 @@
+import { functionTable } from './netlifyFunctions'
 
-const createCollectiblesFarmsBags = (data) => {
-    return fetch('/.netlify/functions/collectiblesFarmsBags-create', {
-      body: JSON.stringify(data),
-      method: 'POST'
-    }).then(response => {
-      return response.json()
-    })
-  }
-  
-  const readAllCollectiblesFarmsBags = () => {
-    return fetch('/.netlify/functions/collectiblesFarmsBags-read-all').then((response) => {
-      return response.json()
-    })
-  }
-  
-  const readCollectiblesFarmsBag = (refId) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-read/${refId}`).then((response) => {
-      return response.json()
-    })
-  }
+/** What a wallet did with an NFT in a collectibles farm. The bags and the logs store the same columns. */
+export interface CollectiblesFarmActivity {
+  cfId: number | string
+  address: string
+  tokenId?: number | string
+  variationId?: number | string
+  isApproving?: boolean
+  isApproved?: boolean
+  isStaked?: boolean
+  approveDate?: Date
+  stakedDate?: Date
+  unstakedDate?: Date
+}
 
-  const readCollectiblesFarmsBagByCfId = (cfId) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-read-by-cfid/${cfId}`).then((response) => {
-      return response.json()
-    })
-  }
+const bags = functionTable<CollectiblesFarmActivity>('collectiblesFarmsBags')
 
-  const readCollectiblesFarmsBagByTokenId = (cfId) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-read-by-tokenId/${cfId}`).then((response) => {
-      return response.json()
-    })
-  }
-
-  const readCollectiblesFarmsBagByAddress = (address) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-read-by-address/${address}`).then((response) => {
-      return response.json()
-    })
-  }
-  
-  const updateCollectiblesFarmsBags = (refId, data) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-update/${refId}`, {
-      body: JSON.stringify(data),
-      method: 'POST'
-    }).then(response => {
-      return response.json()
-    })
-  }
-  
-  const deleteCollectiblesFarmsBags = (refId) => {
-    return fetch(`/.netlify/functions/collectiblesFarmsBags-delete/${refId}`, {
-      method: 'POST',
-    }).then(response => {
-      return response.json()
-    })
-  }
-  
-  export default {
-    createCollectiblesFarmsBags,
-    readAllCollectiblesFarmsBags,
-    readCollectiblesFarmsBag,
-    readCollectiblesFarmsBagByCfId,
-    readCollectiblesFarmsBagByTokenId,
-    readCollectiblesFarmsBagByAddress,
-    updateCollectiblesFarmsBags,
-    deleteCollectiblesFarmsBags,
-  }
-  
+export default {
+  createCollectiblesFarmsBags: bags.create,
+  readAllCollectiblesFarmsBags: bags.readAll,
+  readCollectiblesFarmsBag: bags.read,
+  readCollectiblesFarmsBagByCfId: (cfId: number | string) => bags.readBy('cfid', cfId),
+  readCollectiblesFarmsBagByTokenId: (tokenId: number | string) => bags.readBy('tokenId', tokenId),
+  readCollectiblesFarmsBagByAddress: (address: string) => bags.readBy('address', address),
+  updateCollectiblesFarmsBags: bags.update,
+  deleteCollectiblesFarmsBags: bags.remove,
+}

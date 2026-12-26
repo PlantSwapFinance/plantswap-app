@@ -1,108 +1,28 @@
-// Page List
+import { functionTable } from './netlifyFunctions'
 
-const createPages = (data) => {
-  return fetch('/.netlify/functions/pages-create', {
-    body: JSON.stringify(data),
-    method: 'POST'
-  }).then(response => {
-    return response.json()
-  })
+export type PageValues = {
+  pageId: string
+  pageName: string
+  pageShortName: string
+  pageDescription: string
 }
 
-const readAllPages = () => {
-  return fetch('/.netlify/functions/pages-read-all').then((response) => {
-    return response.json()
-  })
-}
-
-const readPage = (refId) => {
-  return fetch(`/.netlify/functions/pages-read/${refId}`).then((response) => {
-    return response.json()
-  })
-}
-
-const readPageByPageId = (pageId) => {
-  return fetch(`/.netlify/functions/pages-read-by-pageId/${pageId}`).then((response) => {
-    return response.json()
-  })
-}
-
-const updatePages = (refId, data) => {
-  return fetch(`/.netlify/functions/pages-update/${refId}`, {
-    body: JSON.stringify(data),
-    method: 'POST'
-  }).then(response => {
-    return response.json()
-  })
-}
-
-const deletePages = (refId) => {
-  return fetch(`/.netlify/functions/pages-delete/${refId}`, {
-    method: 'POST',
-  }).then(response => {
-    return response.json()
-  })
-}
-
-// Page Access
-
-const createPagesAccess = (data) => {
-  return fetch('/.netlify/functions/users-access-create', {
-    body: JSON.stringify(data),
-    method: 'POST'
-  }).then(response => {
-    return response.json()
-  })
-}
-
-const readAllPagesAccess = () => {
-  return fetch('/.netlify/functions/users-access-read-all').then((response) => {
-    return response.json()
-  })
-}
-
-const readPageAccess = (userId) => {
-  return fetch(`/.netlify/functions/users-access-read/${userId}`).then((response) => {
-    return response.json()
-  })
-}
-
-const readPageAccessByPageId = (userId) => {
-  return fetch(`/.netlify/functions/users-access-read-by-userId/${userId}`).then((response) => {
-    return response.json()
-  })
-}
-
-const updatePagesAccess = (userId, data) => {
-  return fetch(`/.netlify/functions/users-access-update/${userId}`, {
-    body: JSON.stringify(data),
-    method: 'POST'
-  }).then(response => {
-    return response.json()
-  })
-}
-
-const deletePagesAccess = (userId) => {
-  return fetch(`/.netlify/functions/users-access-delete/${userId}`, {
-    method: 'POST',
-  }).then(response => {
-    return response.json()
-  })
-}
+const pages = functionTable<PageValues, Partial<PageValues>>('pages')
+// These read and write the users access table, not the `pages-access-*` functions.
+const pagesAccess = functionTable<PageValues>('users-access')
 
 export default {
-  createPages,
-  readAllPages,
-  readPage,
-  readPageByPageId,
-  updatePages,
-  deletePages,
+  createPages: pages.create,
+  readAllPages: pages.readAll,
+  readPage: pages.read,
+  readPageByPageId: (pageId: string) => pages.readBy('pageId', pageId),
+  updatePages: pages.update,
+  deletePages: pages.remove,
   // Page Access
-  createPagesAccess,
-  readAllPagesAccess,
-  readPageAccess,
-  readPageAccessByPageId,
-  updatePagesAccess,
-  deletePagesAccess
+  createPagesAccess: pagesAccess.create,
+  readAllPagesAccess: pagesAccess.readAll,
+  readPageAccess: pagesAccess.read,
+  readPageAccessByPageId: (userId: string) => pagesAccess.readBy('userId', userId),
+  updatePagesAccess: pagesAccess.update,
+  deletePagesAccess: pagesAccess.remove,
 }
-  

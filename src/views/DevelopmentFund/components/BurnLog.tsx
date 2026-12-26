@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { formatUnits } from 'ethers'
 import { LinkExternal, Skeleton, Text } from '@plantswap/uikit'
 import { BurnDissolve } from 'components/Effects3D'
@@ -8,7 +8,7 @@ import { useTranslation } from 'contexts/Localization'
 import useBurnEvents from 'hooks/useBurnEvents'
 import { getBscScanLink } from 'utils'
 import truncateWalletAddress from 'utils/truncateWalletAddress'
-import SortableHeader, { Sort } from './SortableHeader'
+import SortableHeader, { useSort } from './SortableHeader'
 import FundTable from './FundTable'
 import { formatTransactionDate, shortTransaction } from './transactionDisplay'
 
@@ -28,14 +28,11 @@ const getBurnWalletLabel = (address?: string) => {
 const BurnLog: React.FC = () => {
   const { t } = useTranslation()
   const { events, failed } = useBurnEvents()
-  const [sort, setSort] = useState<Sort<SortKey>>({ key: 'date', direction: 'desc' })
+  const { sort, onSort } = useSort<SortKey>({ key: 'date', direction: 'desc' })
 
   if (failed) return <Text color="failure">{t('The burn log could not be loaded.')}</Text>
   if (!events) return <Skeleton height="120px" />
   if (!events.length) return <Text color="textSubtle">{t('No burns recorded yet.')}</Text>
-
-  const onSort = (key: SortKey) =>
-    setSort((prev) => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }))
 
   const rows = events.map(({ id, data }) => {
     const wallet = data.burnerAddress ?? (getBurnWalletLabel(data.fromAddress) ? data.fromAddress : undefined)

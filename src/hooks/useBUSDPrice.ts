@@ -13,7 +13,7 @@ const BUSD_MAINNET = BUSD[ChainId.BSC]
  * Returns the price in BUSD of the input currency
  * @param currency currency to compute the BUSD price of
  */
-export default function useBUSDPrice(currency?: Currency): Price | undefined {
+export default function useBUSDPrice(currency?: Currency): Price<Currency, Currency> | undefined {
   const { chainId } = useActiveWeb3React()
   const wrapped = wrappedCurrency(currency, chainId)
   const tokenPairs: [Currency | undefined, Currency | undefined][] = useMemo(
@@ -75,7 +75,7 @@ export default function useBUSDPrice(currency?: Currency): Price | undefined {
   }, [chainId, currency, ethPair, ethPairState, busdEthPair, busdEthPairState, busdPair, busdPairState, wrapped])
 }
 
-export const usePlantBusdPrice = (): Price | undefined => {
+export const usePlantBusdPrice = (): Price<Currency, Currency> | undefined => {
   const { chainId } = useActiveWeb3React()
   const currentChaindId = chainId || ChainId.BSC
   const plantBusdPrice = useBUSDPrice(PLANT[currentChaindId])

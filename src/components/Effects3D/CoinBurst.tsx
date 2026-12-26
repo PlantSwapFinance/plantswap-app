@@ -4,11 +4,11 @@ import { useThree } from '@react-three/fiber'
 import { toFarmToken } from 'components/FarmView/helpers'
 import useTokenTextures from 'components/FarmView/useTokenTextures'
 import { useScene3D } from 'components/Scene3D'
+import CoinMaterials from 'components/Scene3D/CoinMaterials'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import tokens from 'config/constants/tokens'
 import type { Token } from 'config/constants/types'
 import { BURST_SECONDS, createBurst, getCoinCount, hasLanded, Point, stepBurst } from './burst'
-import { COIN_GOLD } from './stage'
 import useEffectClock from './useEffectClock'
 import { getWalletButtonBox, pulseWalletButton } from './walletButton'
 import type { EffectOrigin } from './types'
@@ -92,15 +92,7 @@ const CoinBurst: React.FC<CoinBurstProps> = ({
 
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, burst.coins.length]} frustumCulled={false}>
-      {party ? (
-        <meshStandardMaterial roughness={0.5} toneMapped={false} />
-      ) : (
-        <>
-          <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-          <meshStandardMaterial attach="material-1" map={texture} roughness={0.5} toneMapped={false} />
-          <meshStandardMaterial attach="material-2" map={texture} roughness={0.5} toneMapped={false} />
-        </>
-      )}
+      {party ? <meshStandardMaterial roughness={0.5} toneMapped={false} /> : <CoinMaterials front={texture} />}
       {colors && <instancedBufferAttribute attach="instanceColor" args={[colors, 3]} />}
     </instancedMesh>
   )

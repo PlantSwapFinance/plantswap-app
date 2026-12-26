@@ -1,16 +1,15 @@
-import React, { Fragment, memo } from 'react'
-import { Trade } from '@pancakeswap/sdk'
+import { Fragment, memo } from 'react'
 import { Text, Flex, ChevronRightIcon } from '@plantswap/uikit'
 import { unwrappedToken } from 'utils/wrappedCurrency'
+import type { AnyTrade } from 'views/Swap/pond/pondModel'
 
-export default memo(function SwapRoute({ trade }: { trade: Trade }) {
+export default memo(function SwapRoute({ trade }: { trade: AnyTrade }) {
   return (
     <Flex flexWrap="wrap" width="100%" justifyContent="flex-end" alignItems="center">
       {trade.route.path.map((token, i, path) => {
         const isLastItem: boolean = i === path.length - 1
         const currency = unwrappedToken(token)
         return (
-          // eslint-disable-next-line react/no-array-index-key
           <Fragment key={i}>
             <Flex alignItems="end">
               <Text fontSize="14px" ml="0.125rem" mr="0.125rem">

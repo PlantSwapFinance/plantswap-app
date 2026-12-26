@@ -9,7 +9,7 @@ import useApproveConfirmTransaction from 'hooks/useApproveConfirmTransaction'
 import { fetchProfile } from 'state/profile/store'
 import useToast from 'hooks/useToast'
 import { REGISTER_COST } from '../ProfileCreation/config'
-import ApproveConfirmButtons from './ApproveConfirmButtons'
+import ApproveConfirmButtons from 'components/ApproveConfirmButtons'
 import { State } from '../ProfileCreation/contexts/types'
 
 interface Props {

@@ -1,7 +1,7 @@
-/* eslint-disable no-param-reassign */
 import { isTradeBetter } from 'utils/trades'
+import { SwapTrade } from 'utils/types'
 import type { Currency } from '@pancakeswap/sdk'
-import { CurrencyAmount, Pair, Token, Trade } from '@pancakeswap/sdk'
+import { BestTradeOptions, CurrencyAmount, Pair, Token, Trade } from '@pancakeswap/sdk'
 import flatMap from 'lodash/flatMap'
 import { useMemo } from 'react'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
@@ -30,8 +30,8 @@ export function useCommonPairs(currencyA?: Currency, currencyB?: Currency): { pa
     if (!chainId) return []
 
     const common = BASES_TO_CHECK_TRADES_AGAINST[chainId] ?? []
-    const additionalA = tokenA ? ADDITIONAL_BASES[chainId]?.[tokenA.address] ?? [] : []
-    const additionalB = tokenB ? ADDITIONAL_BASES[chainId]?.[tokenB.address] ?? [] : []
+    const additionalA = tokenA ? (ADDITIONAL_BASES[chainId]?.[tokenA.address] ?? []) : []
+    const additionalB = tokenB ? (ADDITIONAL_BASES[chainId]?.[tokenB.address] ?? []) : []
 
     return [...common, ...additionalA, ...additionalB]
   }, [chainId, tokenA, tokenB])
@@ -97,76 +97,56 @@ export function useCommonPairs(currencyA?: Currency, currencyB?: Currency): { pa
   return { pairs, loading }
 }
 
-function useAllCommonPairs(currencyA?: Currency, currencyB?: Currency): Pair[] {
-  return useCommonPairs(currencyA, currencyB).pairs
-}
-
 const MAX_HOPS = 3
+
+/** The best trade of up to MAX_HOPS hops. More hops have to be better by a threshold, as they cost more gas. */
+const findBestTrade = (
+  getBestTrade: (options: BestTradeOptions) => SwapTrade | undefined,
+  singleHopOnly: boolean,
+): SwapTrade | null => {
+  let bestTradeSoFar: SwapTrade | null = null
+  for (let maxHops = 1; maxHops <= (singleHopOnly ? 1 : MAX_HOPS); maxHops++) {
+    const currentTrade = getBestTrade({ maxHops, maxNumResults: 1 })
+    if (isTradeBetter(bestTradeSoFar, currentTrade, BETTER_TRADE_LESS_HOPS_THRESHOLD)) {
+      bestTradeSoFar = currentTrade
+    }
+  }
+  return bestTradeSoFar
+}
 
 /**
  * Returns the best trade for the exact amount of tokens in to the given token out
  */
-export function useTradeExactIn(currencyAmountIn?: CurrencyAmount, currencyOut?: Currency): Trade | null {
-  const allowedPairs = useAllCommonPairs(currencyAmountIn?.currency, currencyOut)
-
+export function useTradeExactIn(currencyAmountIn?: CurrencyAmount<Currency>, currencyOut?: Currency): SwapTrade | null {
+  const { pairs } = useCommonPairs(currencyAmountIn?.currency, currencyOut)
   const [singleHopOnly] = useUserSingleHopOnly()
 
   return useMemo(() => {
-    if (currencyAmountIn && currencyOut && allowedPairs.length > 0) {
-      if (singleHopOnly) {
-        return (
-          Trade.bestTradeExactIn(allowedPairs, currencyAmountIn, currencyOut, { maxHops: 1, maxNumResults: 1 })[0] ??
-          null
-        )
-      }
-      // search through trades with varying hops, find best trade out of them
-      let bestTradeSoFar: Trade | null = null
-      for (let i = 1; i <= MAX_HOPS; i++) {
-        const currentTrade: Trade | null =
-          Trade.bestTradeExactIn(allowedPairs, currencyAmountIn, currencyOut, { maxHops: i, maxNumResults: 1 })[0] ??
-          null
-        // if current trade is best yet, save it
-        if (isTradeBetter(bestTradeSoFar, currentTrade, BETTER_TRADE_LESS_HOPS_THRESHOLD)) {
-          bestTradeSoFar = currentTrade
-        }
-      }
-      return bestTradeSoFar
-    }
-
-    return null
-  }, [allowedPairs, currencyAmountIn, currencyOut, singleHopOnly])
+    if (!currencyAmountIn || !currencyOut || pairs.length === 0) return null
+    return findBestTrade(
+      (options) => Trade.bestTradeExactIn(pairs, currencyAmountIn, currencyOut, options)[0],
+      singleHopOnly,
+    )
+  }, [pairs, currencyAmountIn, currencyOut, singleHopOnly])
 }
 
 /**
  * Returns the best trade for the token in to the exact amount of token out
  */
-export function useTradeExactOut(currencyIn?: Currency, currencyAmountOut?: CurrencyAmount): Trade | null {
-  const allowedPairs = useAllCommonPairs(currencyIn, currencyAmountOut?.currency)
-
+export function useTradeExactOut(
+  currencyIn?: Currency,
+  currencyAmountOut?: CurrencyAmount<Currency>,
+): SwapTrade | null {
+  const { pairs } = useCommonPairs(currencyIn, currencyAmountOut?.currency)
   const [singleHopOnly] = useUserSingleHopOnly()
 
   return useMemo(() => {
-    if (currencyIn && currencyAmountOut && allowedPairs.length > 0) {
-      if (singleHopOnly) {
-        return (
-          Trade.bestTradeExactOut(allowedPairs, currencyIn, currencyAmountOut, { maxHops: 1, maxNumResults: 1 })[0] ??
-          null
-        )
-      }
-      // search through trades with varying hops, find best trade out of them
-      let bestTradeSoFar: Trade | null = null
-      for (let i = 1; i <= MAX_HOPS; i++) {
-        const currentTrade =
-          Trade.bestTradeExactOut(allowedPairs, currencyIn, currencyAmountOut, { maxHops: i, maxNumResults: 1 })[0] ??
-          null
-        if (isTradeBetter(bestTradeSoFar, currentTrade, BETTER_TRADE_LESS_HOPS_THRESHOLD)) {
-          bestTradeSoFar = currentTrade
-        }
-      }
-      return bestTradeSoFar
-    }
-    return null
-  }, [currencyIn, currencyAmountOut, allowedPairs, singleHopOnly])
+    if (!currencyIn || !currencyAmountOut || pairs.length === 0) return null
+    return findBestTrade(
+      (options) => Trade.bestTradeExactOut(pairs, currencyIn, currencyAmountOut, options)[0],
+      singleHopOnly,
+    )
+  }, [currencyIn, currencyAmountOut, pairs, singleHopOnly])
 }
 
 export function useIsTransactionUnsupported(currencyIn?: Currency, currencyOut?: Currency): boolean {
@@ -176,15 +156,6 @@ export function useIsTransactionUnsupported(currencyIn?: Currency, currencyOut?:
   const tokenIn = wrappedCurrency(currencyIn, chainId)
   const tokenOut = wrappedCurrency(currencyOut, chainId)
 
-  // if unsupported list loaded & either token on list, mark as unsupported
-  if (unsupportedTokens) {
-    if (tokenIn && Object.keys(unsupportedTokens).includes(tokenIn.address)) {
-      return true
-    }
-    if (tokenOut && Object.keys(unsupportedTokens).includes(tokenOut.address)) {
-      return true
-    }
-  }
-
-  return false
+  // no wallet or list yet: nothing is known to be unsupported
+  return [tokenIn, tokenOut].some((token) => Boolean(token && unsupportedTokens?.[token.address]))
 }

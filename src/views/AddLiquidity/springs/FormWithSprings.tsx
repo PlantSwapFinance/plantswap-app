@@ -1,15 +1,13 @@
-import React, { lazy, useCallback, useMemo, useRef, useState } from 'react'
+import React, { lazy, useCallback, useMemo, useState } from 'react'
 import styled from 'styled-components'
 import type { Currency, CurrencyAmount, Pair } from '@pancakeswap/sdk'
 import { Button, Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
-import use3DCapability from 'hooks/use3DCapability'
 import usePrefersReducedMotion from 'hooks/usePrefersReducedMotion'
 import useTheme from 'hooks/useTheme'
 import useCoinLogoPair from 'components/Logo/useCoinLogoPair'
 import {
-  Beside,
   Facts,
   Rail,
   Stage,
@@ -24,8 +22,8 @@ import {
 import { getOpenLilies, getSharePondRadius } from 'components/Pond/lilies'
 import { getCoinRadius, hasLiquidity } from 'components/Pond/pondModel'
 import usePoolUsd from 'components/Pond/usePoolUsd'
-import useRoomBeside from 'components/Pond/useRoomBeside'
 import { SECOND_WATER, FIRST_WATER } from 'components/Pond/waterColors'
+import SceneBeside from 'components/Pond/SceneBeside'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { getImpermanentLoss } from 'utils/calculators'
 import { usePriceChangeText } from '../PriceChangeCard'
@@ -323,19 +321,6 @@ const SpringsPanel: React.FC<PanelProps & { onFail: () => void }> = ({ width, on
   )
 }
 
-/** Without 3D the page has no pond, and reads nothing for it. */
-const SpringsWith3D: React.FC<PanelProps> = (props) => {
-  const capability = use3DCapability()
-  const [failed, setFailed] = useState(false)
-  const onFail = useCallback(() => setFailed(true), [])
-
-  return capability === 'off' || failed ? null : (
-    <Rail>
-      <SpringsPanel {...props} onFail={onFail} />
-    </Rail>
-  )
-}
-
 /**
  * The form to add liquidity, with the deposit as two springs that feed the pool's pond on its right,
  * where the window has room for both. Everywhere else, and without 3D, only the form.
@@ -343,16 +328,20 @@ const SpringsWith3D: React.FC<PanelProps> = (props) => {
 const FormWithSprings: React.FC<{ springs: SpringsProps | null; children: React.ReactNode }> = ({
   springs,
   children,
-}) => {
-  const box = useRef<HTMLDivElement>(null)
-  const room = useRoomBeside(box)
-
-  return (
-    <Beside ref={box}>
-      {children}
-      {EFFECTS_3D.springs && springs && room !== null && <SpringsWith3D {...springs} width={room} />}
-    </Beside>
-  )
-}
+}) => (
+  <SceneBeside
+    renderPanel={
+      EFFECTS_3D.springs &&
+      springs &&
+      ((room) => (
+        <Rail>
+          <SpringsPanel {...springs} {...room} />
+        </Rail>
+      ))
+    }
+  >
+    {children}
+  </SceneBeside>
+)
 
 export default FormWithSprings

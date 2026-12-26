@@ -1,63 +1,45 @@
-import React, { useCallback, useMemo, useState } from 'react'
-import styled from 'styled-components'
+import { useMemo, useState } from 'react'
 import type { Currency } from '@pancakeswap/sdk'
 import { CurrencyAmount, Token } from '@pancakeswap/sdk'
-import { ArrowBackIcon, Box, Button, CheckmarkCircleIcon, ChevronDownIcon, Flex, Message, Text } from '@plantswap/uikit'
+import { ArrowBackIcon, Box, Button, ChevronDownIcon, Text } from '@plantswap/uikit'
 import { Ether } from 'constants/ether'
 import { useTranslation } from 'contexts/Localization'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import useToast from 'hooks/useToast'
 import { useTradeExactIn } from 'hooks/Trades'
 import { tryParseAmount } from 'state/swap/hooks'
 import { useCurrencyBalance } from 'state/wallet/hooks'
 import { maxAmountSpend } from 'utils/maxAmountSpend'
-import { getTxErrorToast, isUserRejected } from 'utils/txError'
 import { ALLOWED_PRICE_IMPACT_HIGH, BLOCKED_PRICE_IMPACT_NON_EXPERT } from 'config/constants'
 import { CurrencyLogo } from 'components/Logo'
-import { Input as NumericalInput } from 'components/CurrencyInputPanel/NumericalInput'
-import Dots from 'components/Loader/Dots'
 import CurrencySearch from 'components/SearchModal/CurrencySearch'
 import ImportToken from 'components/SearchModal/ImportToken'
+import AmountBox from './AmountBox'
+import StakeFlowFooter from './StakeFlowFooter'
+import useStakeFlow, { StakePanelProps } from './useStakeFlow'
+import useZapIntoLp, { ZapStepId, getZapSteps, isSameToken } from './useZapIntoLp'
+import useZapRouteState, { ZapRouteState } from './useZapRouteState'
 import { ZapTarget } from './useZapTarget'
-import useZapIntoLp, { ZapRouteState, ZapStepId, getZapSteps, isSameToken, useZapRouteState } from './useZapIntoLp'
 
-interface ZapPanelProps {
+interface ZapPanelProps extends StakePanelProps {
   target: ZapTarget
-  lpSymbol: string
-  onStake: (amount: string) => Promise<void> | void
-  onDismiss?: () => void
-  featureLabel: 'farm' | 'garden'
 }
 
-const InputBox = styled.div`
-  background-color: ${({ theme }) => theme.colors.input};
-  border-radius: 16px;
-  box-shadow: ${({ theme }) => theme.shadows.inset};
-  padding: 8px 16px;
-`
+const toAmount = (currency: Currency, raw: bigint) =>
+  raw > 0n ? CurrencyAmount.fromRawAmount(currency, raw) : undefined
 
-const StepRow = styled(Flex)<{ state: 'todo' | 'active' | 'done' }>`
-  align-items: center;
-  gap: 8px;
-  opacity: ${({ state }) => (state === 'todo' ? 0.6 : 1)};
-`
+const BackButton = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useTranslation()
+  return (
+    <Button variant="text" scale="sm" px="0" mb="16px" onClick={onClick} startIcon={<ArrowBackIcon />}>
+      {t('Back')}
+    </Button>
+  )
+}
 
-const StepIndex = styled.span`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  font-size: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.textSubtle};
-  color: ${({ theme }) => theme.colors.textSubtle};
-`
-
-const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismiss, featureLabel }) => {
+/** Deposit flow that converts any token into both of the pair's, adds them as liquidity and stakes the LP. */
+const ZapPanel = ({ target, lpSymbol, onStake, onDismiss, featureLabel }: ZapPanelProps) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
-  const { toastSuccess, toastError } = useToast()
   const { tokenA, tokenB } = target
 
   const [view, setView] = useState<'form' | 'search' | 'import'>('form')
@@ -67,9 +49,11 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
     isSameToken(Ether, tokenA) || isSameToken(Ether, tokenB) ? Ether : tokenB,
   )
   const [typedValue, setTypedValue] = useState('')
-  const [activeStep, setActiveStep] = useState<ZapStepId | null>(null)
-  const [doneSteps, setDoneSteps] = useState<ZapStepId[]>([])
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const { run, getStepState, pending, stopReason, clearStopReason } = useStakeFlow<ZapStepId>({
+    lpSymbol,
+    onDismiss,
+    featureLabel,
+  })
 
   const routeState = useZapRouteState(target)
   const balance = useCurrencyBalance(account ?? undefined, input)
@@ -83,14 +67,8 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
     const half = amountIn.quotient / 2n
     return [half, amountIn.quotient - half]
   }, [amountIn])
-  const halfAmountA = useMemo(
-    () => (amountIn && !aIsInput ? tryParseAmountRaw(input, halfA) : undefined),
-    [amountIn, aIsInput, input, halfA],
-  )
-  const halfAmountB = useMemo(
-    () => (amountIn && !bIsInput ? tryParseAmountRaw(input, halfB) : undefined),
-    [amountIn, bIsInput, input, halfB],
-  )
+  const halfAmountA = useMemo(() => (aIsInput ? undefined : toAmount(input, halfA)), [aIsInput, input, halfA])
+  const halfAmountB = useMemo(() => (bIsInput ? undefined : toAmount(input, halfB)), [bIsInput, input, halfB])
   const tradeA = useTradeExactIn(halfAmountA, tokenA)
   const tradeB = useTradeExactIn(halfAmountB, tokenB)
 
@@ -102,68 +80,32 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
     return impacts.reduce((worst, current) => (current.greaterThan(worst) ? current : worst))
   }, [tradeA, tradeB])
 
-  const pending = activeStep !== null
   const insufficientBalance = Boolean(amountIn && maxSpend && amountIn.greaterThan(maxSpend))
   const missingRoute = Boolean(amountIn && ((!aIsInput && !tradeA) || (!bIsInput && !tradeB)))
   const impactBlocked = Boolean(priceImpact && priceImpact.greaterThan(BLOCKED_PRICE_IMPACT_NON_EXPERT))
 
   const zap = useZapIntoLp(target, onStake)
 
-  const handleSelect = useCallback((currency: Currency) => {
-    setInput(currency)
-    setTypedValue('')
-    setErrorMessage(null)
-    setView('form')
-  }, [])
+  const handleInput = (value: string) => {
+    setTypedValue(value)
+    clearStopReason()
+  }
 
-  const handleConfirm = async () => {
+  const handleSelect = (currency: Currency) => {
+    setInput(currency)
+    handleInput('')
+    setView('form')
+  }
+
+  const handleConfirm = () => {
     if (!amountIn) return
-    setErrorMessage(null)
-    setDoneSteps([])
-    let current: ZapStepId | null = null
-    try {
-      const staked = await zap({ input, amountIn, halfA, halfB, tradeA, tradeB }, (step) => {
-        if (current) {
-          const finished = current
-          setDoneSteps((previous) => [...previous, finished])
-        }
-        current = step
-        setActiveStep(step)
-      })
-      toastSuccess(
-        t('Staked!'),
-        t('%amount% %symbol% was added and staked in the %featureLabel%', {
-          amount: Number(staked).toLocaleString(undefined, { maximumFractionDigits: 6 }),
-          symbol: lpSymbol,
-          featureLabel,
-        }),
-      )
-      onDismiss?.()
-    } catch (error) {
-      console.error(error)
-      const { title, description } = getTxErrorToast(error)
-      toastError(t(title), t(description))
-      if (!isUserRejected(error)) {
-        setErrorMessage(error instanceof Error ? error.message : String(error))
-      }
-    } finally {
-      setActiveStep(null)
-    }
+    void run((onStepStart) => zap({ input, amountIn, halfA, halfB, tradeA, tradeB }, onStepStart))
   }
 
   if (view === 'search') {
     return (
       <Box>
-        <Button
-          variant="text"
-          scale="sm"
-          px="0"
-          mb="16px"
-          onClick={() => setView('form')}
-          startIcon={<ArrowBackIcon />}
-        >
-          {t('Back')}
-        </Button>
+        <BackButton onClick={() => setView('form')} />
         <CurrencySearch
           selectedCurrency={input}
           onCurrencySelect={handleSelect}
@@ -178,26 +120,13 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
   if (view === 'import' && importToken) {
     return (
       <Box>
-        <Button
-          variant="text"
-          scale="sm"
-          px="0"
-          mb="16px"
-          onClick={() => setView('search')}
-          startIcon={<ArrowBackIcon />}
-        >
-          {t('Back')}
-        </Button>
+        <BackButton onClick={() => setView('search')} />
         <ImportToken tokens={[importToken]} handleCurrencySelect={handleSelect} />
       </Box>
     )
   }
 
-  const stepState = (id: ZapStepId): 'todo' | 'active' | 'done' =>
-    doneSteps.includes(id) ? 'done' : activeStep === id ? 'active' : 'todo'
-
-  const buttonLabel = () => {
-    if (pending) return <Dots>{t('Confirming')}</Dots>
+  const confirmLabel = () => {
     if (routeState === ZapRouteState.LOADING) return t('Checking pair')
     if (routeState === ZapRouteState.INVALID) return t('Conversion unavailable')
     if (!amountIn) return t('Enter an amount')
@@ -218,40 +147,26 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
           },
         )}
       </Text>
-      <InputBox>
-        <Flex justifyContent="space-between" alignItems="center" mb="4px">
-          <Text fontSize="14px">{t('Pay with')}</Text>
-          <Text fontSize="14px" color="textSubtle">
-            {t('Balance: %balance%', { balance: balance?.toSignificant(6) ?? '0' })}
-          </Text>
-        </Flex>
-        <Flex alignItems="center">
-          <NumericalInput
-            className="zap-amount-input"
-            value={typedValue}
-            onUserInput={(value) => {
-              setTypedValue(value)
-              setErrorMessage(null)
-            }}
-            disabled={pending}
-          />
-          {maxSpend && maxSpend.greaterThan(0) && (
-            <Button scale="sm" variant="text" onClick={() => setTypedValue(maxSpend.toExact())} disabled={pending}>
-              {t('Max')}
-            </Button>
-          )}
-          <Button
-            scale="sm"
-            variant="tertiary"
-            onClick={() => setView('search')}
-            disabled={pending}
-            endIcon={<ChevronDownIcon />}
-          >
-            <CurrencyLogo currency={input} size="20px" style={{ marginRight: '6px' }} />
-            {input.symbol}
-          </Button>
-        </Flex>
-      </InputBox>
+      <AmountBox
+        label={t('Pay with')}
+        inputClassName="zap-amount-input"
+        value={typedValue}
+        onUserInput={handleInput}
+        balance={balance}
+        max={maxSpend}
+        disabled={pending}
+      >
+        <Button
+          scale="sm"
+          variant="tertiary"
+          onClick={() => setView('search')}
+          disabled={pending}
+          endIcon={<ChevronDownIcon />}
+        >
+          <CurrencyLogo currency={input} size="20px" style={{ marginRight: '6px' }} />
+          {input.symbol}
+        </Button>
+      </AmountBox>
 
       {amountIn && (tradeA || aIsInput) && (tradeB || bIsInput) && (
         <Box mt="12px">
@@ -259,9 +174,9 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
             {t('You will add about')}
           </Text>
           <Text fontSize="14px">
-            {aIsInput ? tryParseAmountRaw(tokenA, halfA)?.toSignificant(6) : tradeA?.outputAmount.toSignificant(6)}{' '}
+            {aIsInput ? toAmount(tokenA, halfA)?.toSignificant(6) : tradeA?.outputAmount.toSignificant(6)}{' '}
             {tokenA.symbol} +{' '}
-            {bIsInput ? tryParseAmountRaw(tokenB, halfB)?.toSignificant(6) : tradeB?.outputAmount.toSignificant(6)}{' '}
+            {bIsInput ? toAmount(tokenB, halfB)?.toSignificant(6) : tradeB?.outputAmount.toSignificant(6)}{' '}
             {tokenB.symbol}
           </Text>
           {priceImpact && (
@@ -272,72 +187,22 @@ const ZapPanel: React.FC<ZapPanelProps> = ({ target, lpSymbol, onStake, onDismis
         </Box>
       )}
 
-      <Box mt="16px">
-        <Text fontSize="12px" color="textSubtle" bold mb="8px" style={{ textTransform: 'uppercase' }}>
-          {t('Transactions to confirm')}
-        </Text>
-        {steps.map((step, index) => {
-          const state = stepState(step.id)
-          return (
-            <StepRow key={step.id} state={state} mb="6px">
-              {state === 'done' ? (
-                <CheckmarkCircleIcon color="success" width="20px" />
-              ) : (
-                <StepIndex>{index + 1}</StepIndex>
-              )}
-              <Text fontSize="14px" bold={state === 'active'}>
-                {state === 'active' ? <Dots>{step.label}</Dots> : step.label}
-              </Text>
-            </StepRow>
-          )
-        })}
-        <Text fontSize="12px" color="textSubtle" mt="4px">
-          {t('Approvals already given are skipped. Dust left over by the pair ratio stays in your wallet.')}
-        </Text>
-      </Box>
-
-      {routeState === ZapRouteState.INVALID && (
-        <Message variant="warning" mt="16px">
-          {t('This LP is not from the swap router’s exchange, so it can’t be built here. Use “Get %symbol%” instead.', {
-            symbol: lpSymbol,
-          })}
-        </Message>
-      )}
-      {errorMessage && (
-        <Message variant="danger" mt="16px">
-          <Text fontSize="14px">
-            {t('The conversion stopped: %reason%. Tokens already swapped stay in your wallet.', {
-              reason: errorMessage.length > 160 ? `${errorMessage.slice(0, 160)}…` : errorMessage,
-            })}
-          </Text>
-        </Message>
-      )}
-
-      <Flex mt="24px" style={{ gap: '8px' }}>
-        <Button variant="secondary" onClick={onDismiss} width="100%" disabled={pending}>
-          {t('Cancel')}
-        </Button>
-        <Button
-          width="100%"
-          onClick={handleConfirm}
-          disabled={
-            pending ||
-            routeState !== ZapRouteState.VALID ||
-            !amountIn ||
-            insufficientBalance ||
-            missingRoute ||
-            impactBlocked
-          }
-        >
-          {buttonLabel()}
-        </Button>
-      </Flex>
+      <StakeFlowFooter
+        steps={steps.map((step) => ({ ...step, state: getStepState(step.id) }))}
+        lpSymbol={lpSymbol}
+        routeState={routeState}
+        error={
+          stopReason &&
+          t('The conversion stopped: %reason%. Tokens already swapped stay in your wallet.', { reason: stopReason })
+        }
+        pending={pending}
+        onDismiss={onDismiss}
+        onConfirm={handleConfirm}
+        confirmDisabled={!amountIn || insufficientBalance || missingRoute || impactBlocked}
+        confirmLabel={confirmLabel()}
+      />
     </Box>
   )
-}
-
-function tryParseAmountRaw(currency: Currency, raw: bigint) {
-  return raw > 0n ? CurrencyAmount.fromRawAmount(currency, raw) : undefined
 }
 
 export default ZapPanel

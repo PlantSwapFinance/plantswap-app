@@ -2,6 +2,7 @@ import React from 'react'
 import styled, { keyframes } from 'styled-components'
 import Plant from 'components/PLANT'
 import { Box } from '@plantswap/uikit'
+import { getImageUrl, getSrcSet } from 'utils/imageSrcSet'
 
 const floatingAnim = (x: string, y: string) => keyframes`
   from {
@@ -15,9 +16,9 @@ const floatingAnim = (x: string, y: string) => keyframes`
   }  
 `
 
-const Wrapper = styled(Box)<{ maxHeight: string }>`
+const Wrapper = styled(Box)<{ $maxHeight: string }>`
   position: relative;
-  max-height: ${({ maxHeight }) => maxHeight};
+  max-height: ${({ $maxHeight }) => $maxHeight};
 
   & :nth-child(2) {
     animation: ${floatingAnim('3px', '15px')} 3s ease-in-out infinite;
@@ -46,8 +47,8 @@ const Wrapper = styled(Box)<{ maxHeight: string }>`
   }
 `
 
-const DummyImg = styled.img<{ maxHeight: string }>`
-  max-height: ${({ maxHeight }) => maxHeight};
+const DummyImg = styled.img<{ $maxHeight: string }>`
+  max-height: ${({ $maxHeight }) => $maxHeight};
   visibility: hidden;
 `
 
@@ -63,10 +64,6 @@ const ImageWrapper = styled(Box)`
   }
 `
 
-enum Resolution {
-  MD = '1.5x',
-  LG = '2x',
-}
 interface ImageAttributes {
   src: string
   alt: string
@@ -78,47 +75,37 @@ export interface CompositeImageProps {
 }
 
 interface ComponentProps extends CompositeImageProps {
-  animate?: boolean
   maxHeight?: string
   /** Renders only the placeholder that gives the box its size. */
   hidden?: boolean
 }
 
-export const getImageUrl = (base: string, imageSrc: string, resolution?: Resolution): string =>
-  `${base}${imageSrc}${resolution ? `@${resolution}.png` : '.png'}`
-
-export const getSrcSet = (base: string, imageSrc: string) => {
-  return `${getImageUrl(base, imageSrc)} 512w, 
-  ${getImageUrl(base, imageSrc, Resolution.MD)} 768w, 
-  ${getImageUrl(base, imageSrc, Resolution.LG)} 1024w,`
-}
+/** The animated plant takes the place of the still pictures in this folder. */
+const PLANT_PATH = '/images/home/plant/'
 
 const CompositeImage: React.FC<ComponentProps> = ({ path, attributes, maxHeight = '512px', hidden = false }) => {
   return (
-    <Wrapper maxHeight={maxHeight}>
+    <Wrapper $maxHeight={maxHeight}>
       <DummyImg
         src={getImageUrl(path, attributes[0].src)}
-        maxHeight={maxHeight}
+        $maxHeight={maxHeight}
+        alt=""
         srcSet={getSrcSet(path, attributes[0].src)}
       />
       {!hidden &&
-        path !== '/images/home/plant/' &&
         attributes.map((image) => (
           <ImageWrapper key={image.src}>
-            <img
-              src={getImageUrl(path, image.src)}
-              srcSet={getSrcSet(path, image.src)}
-              alt={image.alt}
-              loading="lazy"
-              decoding="async"
-            />
-          </ImageWrapper>
-        ))}
-      {!hidden &&
-        path === '/images/home/plant/' &&
-        attributes.map((image) => (
-          <ImageWrapper key={image.src}>
-            <Plant />
+            {path === PLANT_PATH ? (
+              <Plant />
+            ) : (
+              <img
+                src={getImageUrl(path, image.src)}
+                srcSet={getSrcSet(path, image.src)}
+                alt={image.alt}
+                loading="lazy"
+                decoding="async"
+              />
+            )}
           </ImageWrapper>
         ))}
     </Wrapper>

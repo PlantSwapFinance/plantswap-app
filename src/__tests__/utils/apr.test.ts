@@ -1,13 +1,13 @@
 import BigNumber from 'bignumber.js'
+import lpAprs from 'config/constants/lpAprs.json'
 import { getPoolApr, getFarmApr } from 'utils/apr'
 import { BIG_TEN, BIG_ZERO } from 'utils/bigNumber'
 
-jest.mock('../../config/constants/lpAprs.json', () => ({
-  '0x0ed7e52944161450477ee417de9cd3a859b14fd0': 10.5,
-}))
-
 // Blocks in a year at 0.45 seconds per block.
 const blocksPerYear = 70080000
+
+// The values of this file change every time the APRs are updated.
+const [lpAddress, lpApr] = Object.entries(lpAprs)[0]
 
 describe('getPoolApr', () => {
   it(`returns null when parameters are missing`, () => {
@@ -51,10 +51,10 @@ describe('getFarmApr', () => {
       BIG_TEN,
       new BigNumber(1),
       new BigNumber(100000),
-      '0x0ed7e52944161450477ee417de9cd3a859b14fd0',
+      lpAddress,
       blocksPerYear,
     )
     expect(plantRewardsApr).toEqual(14016)
-    expect(lpRewardsApr).toEqual(10.5)
+    expect(lpRewardsApr).toEqual(lpApr)
   })
 })

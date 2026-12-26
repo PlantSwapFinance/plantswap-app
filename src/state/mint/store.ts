@@ -24,56 +24,17 @@ export interface TypeInputPayload {
   noLiquidity: boolean
 }
 
-export type MintAction =
-  | { type: 'mint/resetMintState'; payload?: undefined }
-  | { type: 'mint/typeInput'; payload: TypeInputPayload }
+export const useMintStore = create<MintState>()(devtools(() => initialState, { name: 'mint' }))
 
-export const mintReducer = (state: MintState, action: MintAction): MintState => {
-  switch (action.type) {
-    case 'mint/resetMintState':
-      return initialState
-    case 'mint/typeInput': {
-      const { field, typedValue, noLiquidity } = action.payload
-      if (noLiquidity) {
-        // they're typing into the field they've last typed in
-        if (field === state.independentField) {
-          return {
-            ...state,
-            independentField: field,
-            typedValue,
-          }
-        }
-        // they're typing into a new field, store the other value
-        return {
-          ...state,
-          independentField: field,
-          typedValue,
-          otherTypedValue: state.typedValue,
-        }
-      }
-      return {
-        ...state,
-        independentField: field,
-        typedValue,
-        otherTypedValue: '',
-      }
-    }
-    default:
-      return state
-  }
-}
-
-export const useMintStore = create<MintState>()(
-  devtools(
-    () => initialState,
-    { name: 'mint' },
-  ),
-)
-
-export const typeInput = (payload: TypeInputPayload): void => {
-  useMintStore.setState((state) => mintReducer(state, { type: 'mint/typeInput', payload }), false, 'mint/typeInput')
-}
-
-export const resetMintState = (): void => {
-  useMintStore.setState((state) => mintReducer(state, { type: 'mint/resetMintState' }), false, 'mint/resetMintState')
+export const typeInput = ({ field, typedValue, noLiquidity }: TypeInputPayload): void => {
+  useMintStore.setState(
+    (state) => {
+      // without a pool the two amounts set the price, so the one in the other field is kept
+      if (!noLiquidity) return { independentField: field, typedValue, otherTypedValue: '' }
+      if (field === state.independentField) return { typedValue }
+      return { independentField: field, typedValue, otherTypedValue: state.typedValue }
+    },
+    false,
+    'mint/typeInput',
+  )
 }

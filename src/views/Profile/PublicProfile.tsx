@@ -120,7 +120,7 @@ const PublicProfile = () => {
                     <OpenNewIcon ml="4px" />
                   </AddressLink>
                 </Flex>
-                <ResponsiveText bold>{team.name}</ResponsiveText>
+                <ResponsiveText bold>{team?.name}</ResponsiveText>
               </Content>
             </Flex>
             <Status>

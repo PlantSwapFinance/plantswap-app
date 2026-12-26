@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo, useState, useEffect } from 'react'
+import React, { ChangeEvent, memo, useCallback, useMemo, useState, useEffect } from 'react'
 import {
   Button,
   Text,
@@ -219,7 +219,7 @@ function ManageLists({
     }
   }, [activeCopy, activeListUrls])
 
-  const handleInput = useCallback((e) => {
+  const handleInput = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setListUrlInput(e.target.value)
   }, [])
 
@@ -252,16 +252,10 @@ function ManageLists({
           return 1
         }
 
-        if (l1 && l2) {
-          return l1.name.toLowerCase() < l2.name.toLowerCase()
-            ? -1
-            : l1.name.toLowerCase() === l2.name.toLowerCase()
-            ? 0
-            : 1
-        }
-        if (l1) return -1
-        if (l2) return 1
-        return 0
+        // lists that did not load were filtered out above
+        const [name1, name2] = [l1.name.toLowerCase(), l2.name.toLowerCase()]
+        if (name1 === name2) return 0
+        return name1 < name2 ? -1 : 1
       })
   }, [lists, activeCopy])
 
@@ -270,24 +264,22 @@ function ManageLists({
   const [addError, setAddError] = useState<string | undefined>()
 
   useEffect(() => {
-    async function fetchTempList() {
-      fetchList(listUrlInput, false)
-        .then((list) => setTempList(list))
-        .catch(() => setAddError('Error importing list'))
-    }
-    // if valid url, fetch details for card
-    if (validUrl) {
-      fetchTempList()
-    } else {
-      setTempList(undefined)
-      if (listUrlInput !== '') {
-        setAddError('Enter valid list location')
-      }
-    }
+    // The list on the card must be the one at this url: "Import" imports the url.
+    setTempList(undefined)
+    setAddError(validUrl || listUrlInput === '' ? undefined : 'Enter valid list location')
+    if (!validUrl) return undefined
 
-    // reset error
-    if (listUrlInput === '') {
-      setAddError(undefined)
+    // fetch details for card, unless the url changes before they arrive
+    let isCurrent = true
+    fetchList(listUrlInput, false)
+      .then((list) => {
+        if (isCurrent) setTempList(list)
+      })
+      .catch(() => {
+        if (isCurrent) setAddError('Error importing list')
+      })
+    return () => {
+      isCurrent = false
     }
   }, [fetchList, listUrlInput, validUrl])
 

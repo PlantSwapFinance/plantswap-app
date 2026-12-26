@@ -35,7 +35,7 @@ const CardActions: React.FC<CardActionsProps> = ({ farm, plantPrice, isLive, use
         <StakedAmount farm={farm} stakedBalance={stakedBalance} />
         {stakedBalance.isZero() ? (
           <Button onClick={onPresentDeposit} disabled={!isLive}>
-            {farm.isTokenOnly ? t('Stake Token') : t('Stake LP')}
+            {farm.isTokenOnly ? t('Stake %symbol%', { symbol: farm.lpSymbol }) : t('Stake LP')}
           </Button>
         ) : (
           <StakeButtons

@@ -77,7 +77,7 @@ const StakeSection: React.FC<StakeSectionProps> = ({ farm, isLive, userDataReady
           </Text>
         </ActionTitles>
         <Button width="100%" onClick={onPresentDeposit} variant="secondary" disabled={!isLive}>
-          {farm.isTokenOnly ? t('Stake Token') : t('Stake LP')}
+          {farm.isTokenOnly ? t('Stake %symbol%', { symbol: farm.lpSymbol }) : t('Stake LP')}
         </Button>
       </ActionContainer>
     )

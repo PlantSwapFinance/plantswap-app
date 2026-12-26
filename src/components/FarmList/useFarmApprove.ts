@@ -34,7 +34,9 @@ const useFarmApprove = (farm: Farm) => {
       if (approved) {
         toastSuccess(
           t('%symbol% approved', { symbol: lpSymbol }),
-          isTokenOnly ? t('You can now stake in this garden.') : t('You can now stake in this farm.'),
+          isTokenOnly
+            ? t('You can now stake in the %symbol% pool!', { symbol: lpSymbol })
+            : t('You can now stake in this farm.'),
         )
         fetchFarmUserDataAsync({ account, pids: [pid] })
       }

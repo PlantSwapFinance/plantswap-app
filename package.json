@@ -103,6 +103,7 @@
     "@types/jest": "^30.0.0",
     "@types/react-transition-group": "^4.4.1",
     "@types/simplemde": "^1.11.7",
+    "@types/styled-system": "^5.1.10",
     "@vitejs/plugin-react": "^6.0.4",
     "eslint": "^10.0.0",
     "husky": "9.1.7",

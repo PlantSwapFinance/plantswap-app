@@ -193,9 +193,16 @@ const UnstakeNft: React.FC<ModalProps> = ({ collectiblesFarm, onDismiss }) => {
       `${t('Unstaked')}!`,
       t('Your %symbol% earnings have also been harvested to your wallet!', { symbol: stakingRewardToken.symbol }),
     )
+    // Approving and staking each left a record. One that stays would offer the collectible here again.
     collectiblesFarmsBagsApi
       .readCollectiblesFarmsBagByTokenId(tokenId)
-      .then((bags) => bags.length > 0 && collectiblesFarmsBagsApi.deleteCollectiblesFarmsBags(bags[0].id))
+      .then((bags) =>
+        Promise.all(
+          bags
+            .filter(({ data }) => Number(data.cfId) === cfId)
+            .map(({ id }) => collectiblesFarmsBagsApi.deleteCollectiblesFarmsBags(id)),
+        ),
+      )
       .catch(console.error)
     onDismiss()
   }

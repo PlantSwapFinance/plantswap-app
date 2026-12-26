@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js'
 import { VerticalGarden } from 'state/types'
-import { getVerticalGardenAprs } from 'views/VerticalGardens/helpers'
+import { earnsPlant, getTitles, getTokenPrices, getVerticalGardenAprs } from 'views/VerticalGardens/helpers'
 
 const token = (symbol: string) => ({ symbol, decimals: 18 })
 
@@ -106,5 +106,36 @@ describe('getVerticalGardenAprs', () => {
     )
 
     ;[noBlocks, noStake].forEach(({ rewardTokenApr }) => expect(rewardTokenApr.toNumber()).toBe(0))
+  })
+})
+
+describe('getTokenPrices', () => {
+  it('uses the live price for CAKE over the configured one', () => {
+    expect(getTokenPrices(garden({ stakingTokenPrice: 16 }), cakePrice)).toEqual({
+      stakingTokenPrice: 2,
+      rewardTokenPrice: 2,
+    })
+  })
+
+  it('uses the configured price for other tokens, or zero without one', () => {
+    const brew = garden({
+      stakingToken: token('BREW'),
+      stakingRewardToken: token('BREW'),
+      stakingTokenPrice: 3,
+    } as never)
+    expect(getTokenPrices(brew, cakePrice)).toEqual({ stakingTokenPrice: 3, rewardTokenPrice: 0 })
+  })
+})
+
+describe('getTitles', () => {
+  const t = (key: string, data?: { symbol?: string }) => key.replace('%symbol%', data?.symbol ?? '')
+
+  it('names PLANT only when the garden has an allocation for it', () => {
+    const withPlant = garden({ verticalGardenMasterGardenerAllocPt: 10 })
+    expect(earnsPlant(withPlant)).toBe(true)
+    expect(getTitles(withPlant, t)).toEqual({ title: 'Earn 🌱PLANT + CAKE', subtitle: 'Stake CAKE' })
+
+    expect(earnsPlant(garden())).toBe(false)
+    expect(getTitles(garden(), t).title).toBe('Earn CAKE')
   })
 })

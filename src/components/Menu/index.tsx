@@ -2,16 +2,16 @@ import React from 'react'
 import { Menu as UikitMenu } from '@plantswap/uikit'
 import { languageList } from 'config/localization/languages'
 import { useTranslation } from 'contexts/Localization'
+import useIsAdmin from 'hooks/useIsAdmin'
 import useTheme from 'hooks/useTheme'
 import { usePricePlantBusd } from 'state/farms/hooks'
-import { useProfile } from 'state/profile/hooks'
-import config from './config'
+import getMenuEntries from './config'
 import UserMenu from './UserMenu'
 
-const Menu = (props) => {
+const Menu: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const isAdmin = useIsAdmin()
   const { isDark, toggleTheme } = useTheme()
   const plantPriceUsd = usePricePlantBusd()
-  const { profile } = useProfile()
   const { currentLanguage, setLanguage, t } = useTranslation()
 
   return (
@@ -23,16 +23,10 @@ const Menu = (props) => {
       langs={languageList}
       setLang={setLanguage}
       plantPriceUsd={plantPriceUsd.toNumber()}
-      links={config(t)}
-      profile={{
-        username: profile?.username,
-        image: profile?.nft ? `/images/nfts/${profile.nft?.images.sm}` : undefined,
-        profileLink: '/profile',
-        noProfileLink: '/profile',
-        showPip: !profile?.username,
-      }}
-      {...props}
-    />
+      links={getMenuEntries(t, isAdmin)}
+    >
+      {children}
+    </UikitMenu>
   )
 }
 

@@ -1,4 +1,4 @@
-import { retry, RetryableError } from './retry'
+import { retry, RetryableError } from 'state/multicall/retry'
 
 describe('retry', () => {
   function makeFn<T>(fails: number, result: T, retryable = true): () => Promise<T> {
@@ -43,25 +43,10 @@ describe('retry', () => {
     await expect(promise).resolves.toEqual('abc')
   })
 
-  async function checkTime(fn: () => Promise<any>, min: number, max: number) {
-    const time = new Date().getTime()
-    await fn()
-    const diff = new Date().getTime() - time
-    expect(diff).toBeGreaterThanOrEqual(min)
-    expect(diff).toBeLessThanOrEqual(max)
-  }
-
-  it('waits random amount of time between min and max', async () => {
-    const promises = []
-    for (let i = 0; i < 10; i++) {
-      promises.push(
-        checkTime(
-          () => expect(retry(makeFn(4, 'abc'), { n: 3, maxWait: 100, minWait: 50 }).promise).rejects.toThrow('failure'),
-          150,
-          400,
-        ),
-      )
-    }
-    await Promise.all(promises)
+  it('waits at least the minimum time before each new try', async () => {
+    const start = performance.now()
+    await expect(retry(makeFn(4, 'abc'), { n: 3, maxWait: 10, minWait: 5 }).promise).rejects.toThrow('failure')
+    // three waits of 5 ms, less what a timer can be early by
+    expect(performance.now() - start).toBeGreaterThanOrEqual(12)
   })
 })

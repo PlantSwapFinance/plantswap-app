@@ -1,4 +1,3 @@
-import { ZeroAddress } from 'ethers'
 import { CurrencyAmount, Token, ChainId, Percent } from '@pancakeswap/sdk'
 
 import {
@@ -28,7 +27,10 @@ describe('utils', () => {
 
   describe('#calculateSlippageAmount', () => {
     it('bounds are correct', () => {
-      const tokenAmount = new CurrencyAmount(new Token(ChainId.BSC, ZeroAddress, 0), '100')
+      const tokenAmount = CurrencyAmount.fromRawAmount(
+        new Token(ChainId.BSC, '0x0000000000000000000000000000000000000000', 0, 'T'),
+        '100',
+      )
       expect(() => calculateSlippageAmount(tokenAmount, -1)).toThrow()
       expect(calculateSlippageAmount(tokenAmount, 0).map((bound) => bound.toString())).toEqual(['100', '100'])
       expect(calculateSlippageAmount(tokenAmount, 100).map((bound) => bound.toString())).toEqual(['99', '101'])

@@ -1,4 +1,4 @@
-import { parseENSAddress } from './parseENSAddress'
+import { parseENSAddress } from 'utils/ENS/parseENSAddress'
 
 describe('parseENSAddress', () => {
   it('test cases', () => {

@@ -10,13 +10,11 @@ export function wrappedCurrency(currency: Currency | undefined, chainId: ChainId
 }
 
 export function wrappedCurrencyAmount(
-  currencyAmount: CurrencyAmount | undefined,
+  currencyAmount: CurrencyAmount<Currency> | undefined,
   chainId: ChainId | undefined,
-): CurrencyAmount | undefined {
+): CurrencyAmount<Token> | undefined {
   const token = currencyAmount && chainId ? wrappedCurrency(currencyAmount.currency, chainId) : undefined
-  return token && currencyAmount
-    ? CurrencyAmount.fromRawAmount(token, currencyAmount.quotient.toString())
-    : undefined
+  return token && currencyAmount ? CurrencyAmount.fromRawAmount(token, currencyAmount.quotient.toString()) : undefined
 }
 
 export function unwrappedToken(token: Token): Currency {

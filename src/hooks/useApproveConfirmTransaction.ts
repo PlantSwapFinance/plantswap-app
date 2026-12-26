@@ -1,71 +1,14 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { noop } from 'lodash'
 import { TransactionResponse } from 'ethers'
 import useToast from 'hooks/useToast'
 import { useTranslation } from 'contexts/Localization'
+import { sendStep, StepState } from 'utils/sendStep'
 import useActiveWeb3React from './useActiveWeb3React'
 
-type LoadingState = 'idle' | 'loading' | 'success' | 'fail'
-
-type Action =
-  | { type: 'requires_approval' }
-  | { type: 'approve_sending' }
-  | { type: 'approve_receipt' }
-  | { type: 'approve_error' }
-  | { type: 'confirm_sending' }
-  | { type: 'confirm_receipt' }
-  | { type: 'confirm_error' }
-
 interface State {
-  approvalState: LoadingState
-  confirmState: LoadingState
-}
-
-const initialState: State = {
-  approvalState: 'idle',
-  confirmState: 'idle',
-}
-
-const reducer = (state: State, actions: Action): State => {
-  switch (actions.type) {
-    case 'requires_approval':
-      return {
-        ...state,
-        approvalState: 'success',
-      }
-    case 'approve_sending':
-      return {
-        ...state,
-        approvalState: 'loading',
-      }
-    case 'approve_receipt':
-      return {
-        ...state,
-        approvalState: 'success',
-      }
-    case 'approve_error':
-      return {
-        ...state,
-        approvalState: 'fail',
-      }
-    case 'confirm_sending':
-      return {
-        ...state,
-        confirmState: 'loading',
-      }
-    case 'confirm_receipt':
-      return {
-        ...state,
-        confirmState: 'success',
-      }
-    case 'confirm_error':
-      return {
-        ...state,
-        confirmState: 'fail',
-      }
-    default:
-      return state
-  }
+  approvalState: StepState
+  confirmState: StepState
 }
 
 interface ApproveConfirmTransaction {
@@ -85,59 +28,45 @@ const useApproveConfirmTransaction = ({
 }: ApproveConfirmTransaction) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
-  const [state, dispatch] = useReducer(reducer, initialState)
+  const [approvalState, setApprovalState] = useState<StepState>('idle')
+  const [confirmState, setConfirmState] = useState<StepState>('idle')
   const handlePreApprove = useRef(onRequiresApproval)
   const { toastError } = useToast()
 
   // Check if approval is necessary, re-check if account changes
   useEffect(() => {
     if (account && handlePreApprove.current) {
-      handlePreApprove.current().then((result) => {
-        if (result) {
-          dispatch({ type: 'requires_approval' })
-        }
-      })
+      handlePreApprove
+        .current()
+        .then((isAlreadyApproved) => {
+          if (isAlreadyApproved) setApprovalState('success')
+        })
+        // The approve button stays: approving again does no harm
+        .catch((error) => console.error('Failed to read the approval', error))
     }
-  }, [account, handlePreApprove, dispatch])
+  }, [account, handlePreApprove])
+
+  const onError = () =>
+    toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
 
   return {
-    isApproving: state.approvalState === 'loading',
-    isApproved: state.approvalState === 'success',
-    isConfirming: state.confirmState === 'loading',
-    isConfirmed: state.confirmState === 'success',
-    handleApprove: async () => {
-      // Dispatch before awaiting so the UI reflects the loading state immediately,
-      // not after the wallet popup has resolved.
-      dispatch({ type: 'approve_sending' })
-      try {
-        const tx = await onApprove()
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          dispatch({ type: 'approve_receipt' })
-          // Build the post-dispatch state explicitly: `state` from this closure is
-          // still the pre-receipt value because useReducer updates asynchronously.
-          onApproveSuccess({ ...state, approvalState: 'success' })
-        }
-      } catch (error) {
-        dispatch({ type: 'approve_error' })
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-      }
-    },
-    handleConfirm: async () => {
-      dispatch({ type: 'confirm_sending' })
-      try {
-        const tx = await onConfirm()
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          dispatch({ type: 'confirm_receipt' })
-          // Same rationale as handleApprove: avoid the stale-closure state.
-          onSuccess({ ...state, confirmState: 'success' })
-        }
-      } catch (error) {
-        dispatch({ type: 'confirm_error' })
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-      }
-    },
+    isApproving: approvalState === 'loading',
+    isApproved: approvalState === 'success',
+    isConfirming: confirmState === 'loading',
+    isConfirmed: confirmState === 'success',
+    // The states in this closure are those of before the click, so the new one is passed explicitly.
+    handleApprove: () =>
+      sendStep(onApprove, {
+        setState: setApprovalState,
+        onSuccess: () => onApproveSuccess({ approvalState: 'success', confirmState }),
+        onError,
+      }),
+    handleConfirm: () =>
+      sendStep(onConfirm, {
+        setState: setConfirmState,
+        onSuccess: () => onSuccess({ approvalState, confirmState: 'success' }),
+        onError,
+      }),
   }
 }
 

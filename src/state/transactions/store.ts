@@ -36,132 +36,75 @@ export const initialState: TransactionState = {}
 
 const now = () => new Date().getTime()
 
-/**
- * Pure reducer for the transactions slice. Mirrors the legacy
- * `createReducer` behaviour exactly (including the throw on duplicate
- * add and the no-op when checkedTransaction/finalizeTransaction target a
- * missing tx).
- */
-export const transactionsReducer = (state: TransactionState, action: TransactionsAction): TransactionState => {
-  switch (action.type) {
-    case 'transactions/addTransaction': {
-      const { chainId, from, hash, approval, summary, claim } = action.payload
-      if (state[chainId]?.[hash]) {
-        throw Error('Attempted to add existing transaction.')
-      }
-      const txs = state[chainId] ?? {}
-      return {
-        ...state,
-        [chainId]: {
-          ...txs,
-          [hash]: { hash, approval, summary, claim, from, addedTime: now() },
-        },
-      }
-    }
-    case 'transactions/clearAllTransactions': {
-      const { chainId } = action.payload
-      if (!state[chainId]) return state
-      return { ...state, [chainId]: {} }
-    }
-    case 'transactions/checkedTransaction': {
-      const { chainId, hash, blockNumber } = action.payload
-      const tx = state[chainId]?.[hash]
-      if (!tx) return state
-      const lastCheckedBlockNumber = tx.lastCheckedBlockNumber
-        ? Math.max(blockNumber, tx.lastCheckedBlockNumber)
-        : blockNumber
-      return {
-        ...state,
-        [chainId]: {
-          ...state[chainId],
-          [hash]: { ...tx, lastCheckedBlockNumber },
-        },
-      }
-    }
-    case 'transactions/finalizeTransaction': {
-      const { chainId, hash, receipt } = action.payload
-      const tx = state[chainId]?.[hash]
-      if (!tx) return state
-      return {
-        ...state,
-        [chainId]: {
-          ...state[chainId],
-          [hash]: { ...tx, receipt, confirmedTime: now() },
-        },
-      }
-    }
-    default:
-      return state
-  }
-}
-
-export type TransactionsAction =
-  | {
-      type: 'transactions/addTransaction'
-      payload: {
-        chainId: ChainId
-        hash: string
-        from: string
-        approval?: { tokenAddress: string; spender: string }
-        claim?: { recipient: string }
-        summary?: string
-      }
-    }
-  | { type: 'transactions/clearAllTransactions'; payload: { chainId: ChainId } }
-  | {
-      type: 'transactions/checkedTransaction'
-      payload: { chainId: ChainId; hash: string; blockNumber: number }
-    }
-  | {
-      type: 'transactions/finalizeTransaction'
-      payload: { chainId: ChainId; hash: string; receipt: SerializableTransactionReceipt }
-    }
-
 export const useTransactionsStore = create<TransactionState>()(
   devtools(
-    persist(
-      () => initialState,
-      createPersistConfig<TransactionState>('transactions'),
-    ),
+    persist(() => initialState, createPersistConfig<TransactionState>('transactions')),
     { name: 'transactions' },
   ),
 )
 
-export const addTransaction = (payload: {
-  chainId: ChainId
-  hash: string
-  from: string
-  approval?: { tokenAddress: string; spender: string }
-  claim?: { recipient: string }
-  summary?: string
-}): void => {
-  useTransactionsStore.setState((state) => transactionsReducer(state, { type: 'transactions/addTransaction', payload }), false, 'transactions/addTransaction')
+/** Changes a transaction the store knows. Does nothing for any other. */
+const updateTransaction = (
+  { chainId, hash }: { chainId: ChainId; hash: string },
+  getChanges: (tx: TransactionDetails) => Partial<TransactionDetails>,
+  actionName: string,
+): void => {
+  useTransactionsStore.setState(
+    (state) => {
+      const tx = state[chainId]?.[hash]
+      return tx ? { [chainId]: { ...state[chainId], [hash]: { ...tx, ...getChanges(tx) } } } : state
+    },
+    false,
+    actionName,
+  )
 }
 
-export const clearAllTransactions = (payload: { chainId: ChainId }): void => {
+export const addTransaction = ({
+  chainId,
+  ...details
+}: Pick<TransactionDetails, 'hash' | 'from' | 'approval' | 'claim' | 'summary'> & { chainId: ChainId }): void => {
   useTransactionsStore.setState(
-    (state) => transactionsReducer(state, { type: 'transactions/clearAllTransactions', payload }),
+    (state) => {
+      if (state[chainId]?.[details.hash]) {
+        throw Error('Attempted to add existing transaction.')
+      }
+      return { [chainId]: { ...state[chainId], [details.hash]: { ...details, addedTime: now() } } }
+    },
+    false,
+    'transactions/addTransaction',
+  )
+}
+
+export const clearAllTransactions = ({ chainId }: { chainId: ChainId }): void => {
+  useTransactionsStore.setState(
+    (state) => (state[chainId] ? { [chainId]: {} } : state),
     false,
     'transactions/clearAllTransactions',
   )
 }
 
-export const checkedTransaction = (payload: { chainId: ChainId; hash: string; blockNumber: number }): void => {
-  useTransactionsStore.setState(
-    (state) => transactionsReducer(state, { type: 'transactions/checkedTransaction', payload }),
-    false,
+export const checkedTransaction = ({
+  blockNumber,
+  ...id
+}: {
+  chainId: ChainId
+  hash: string
+  blockNumber: number
+}): void => {
+  updateTransaction(
+    id,
+    (tx) => ({ lastCheckedBlockNumber: Math.max(blockNumber, tx.lastCheckedBlockNumber ?? 0) }),
     'transactions/checkedTransaction',
   )
 }
 
-export const finalizeTransaction = (payload: {
+export const finalizeTransaction = ({
+  receipt,
+  ...id
+}: {
   chainId: ChainId
   hash: string
   receipt: SerializableTransactionReceipt
 }): void => {
-  useTransactionsStore.setState(
-    (state) => transactionsReducer(state, { type: 'transactions/finalizeTransaction', payload }),
-    false,
-    'transactions/finalizeTransaction',
-  )
+  updateTransaction(id, () => ({ receipt, confirmedTime: now() }), 'transactions/finalizeTransaction')
 }

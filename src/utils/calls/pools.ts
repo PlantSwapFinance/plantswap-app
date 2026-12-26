@@ -1,4 +1,3 @@
-import BigNumber from 'bignumber.js'
 import pools from 'config/constants/pools'
 import sousChefV2 from 'config/abi/sousChefV2.json'
 import multicall from '../multicall'
@@ -21,21 +20,11 @@ export const getActivePools = async (block?: number) => {
     address: getAddress(contractAddress),
     name: 'bonusEndBlock',
   }))
-  const startBlocks = await multicall(sousChefV2, startBlockCalls)
-  const endBlocks = await multicall(sousChefV2, endBlockCalls)
+  // Each answer holds the values the method returns, here a single one.
+  const [startBlocks, endBlocks]: [bigint][][] = await Promise.all([
+    multicall(sousChefV2, startBlockCalls),
+    multicall(sousChefV2, endBlockCalls),
+  ])
 
-  return eligiblePools.reduce((accum, poolCheck, index) => {
-    const startBlock = startBlocks[index] ? new BigNumber(startBlocks[index]) : null
-    const endBlock = endBlocks[index] ? new BigNumber(endBlocks[index]) : null
-
-    if (!startBlock || !endBlock) {
-      return accum
-    }
-
-    if (startBlock.gte(blockNumber) || endBlock.lte(blockNumber)) {
-      return accum
-    }
-
-    return [...accum, poolCheck]
-  }, [])
+  return eligiblePools.filter((_, index) => startBlocks[index][0] < blockNumber && endBlocks[index][0] > blockNumber)
 }

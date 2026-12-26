@@ -4,158 +4,48 @@ import multicall from 'utils/multicall'
 import { getAddress } from 'utils/addressHelpers'
 import { toSerializedBigNumber } from 'utils/bigNumber'
 
-export const fetchCollectiblesFarmTotalStaked = async () => { // NEW
- const callsTotalStaked = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-  return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'collectiblesStaked',
-    }
-})
- const callsNftAddress = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'nftAddress',
-    }
-  })
-  const callsTotalTokenPerBlock = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'totalTokenPerBlock',
-    }
-  })
+/**
+ * What to read from each collectibles farm: the store field, and how its value is stored.
+ * Multicall answers with one ethers `Result` per call, so the readers get the unwrapped value.
+ */
+const PUBLIC_FIELDS = {
+  totalStaked: { name: 'collectiblesStaked', read: toSerializedBigNumber },
+  nftAddress: { name: 'nftAddress', read: String },
+  totalTokenPerBlock: { name: 'totalTokenPerBlock', read: toSerializedBigNumber },
+  variantIdStart: { name: 'variantIdStart', read: Number },
+  variantIdEnd: { name: 'variantIdEnd', read: Number },
+  isActive: { name: 'isActive', read: Boolean },
+  isAddedByUser: { name: 'isAddedByUser', read: Boolean },
+  depositBlockTimeMinimum: { name: 'depositBlockTimeMinimum', read: toSerializedBigNumber },
+  depositPointsPerToken: { name: 'depositPointsPerToken', read: toSerializedBigNumber },
+}
 
-  const callsVariantIdStart = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'variantIdStart',
-    }
-  })
+type PublicField = keyof typeof PUBLIC_FIELDS
 
-  const callsVariantIdEnd = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'variantIdEnd',
-    }
-  })
-  
-  const callsIsActive = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'isActive',
-    }
-  })
-  
-  const callsIsAddedByUser = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'isAddedByUser',
-    }
-  })
-  
-  const callsDepositBlockTimeMinimum = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'depositBlockTimeMinimum',
-    }
-  })
-  
-  const callsDepositPointsPerToken = collectiblesFarmsConfig.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'depositPointsPerToken',
-    }
-  })
+export type CollectiblesFarmPublicData = {
+  [Field in PublicField]: ReturnType<(typeof PUBLIC_FIELDS)[Field]['read']>
+}
 
-  const totalStakeds = await multicall(collectiblesFarmingPoolABI, callsTotalStaked)
-  const nftAddresss = await multicall(collectiblesFarmingPoolABI, callsNftAddress)
-  const totalTokenPerBlocks = await multicall(collectiblesFarmingPoolABI, callsTotalTokenPerBlock)
-  const variantIdStarts = await multicall(collectiblesFarmingPoolABI, callsVariantIdStart)
-  const variantIdEnds = await multicall(collectiblesFarmingPoolABI, callsVariantIdEnd)
-  const isActives = await multicall(collectiblesFarmingPoolABI, callsIsActive)
-  const isAddedByUsers = await multicall(collectiblesFarmingPoolABI, callsIsAddedByUser)
-  const depositBlockTimeMinimums = await multicall(collectiblesFarmingPoolABI, callsDepositBlockTimeMinimum)
-  const depositPointsPerTokens = await multicall(collectiblesFarmingPoolABI, callsDepositPointsPerToken)
-  
-  return collectiblesFarmsConfig.map((plantCollectiblesFarmConfig, index) => {
-    const totalStaked = totalStakeds[index]
-    const nftAddress = nftAddresss[index]
-    const totalTokenPerBlock = totalTokenPerBlocks[index]
-    const variantIdStart:number = variantIdStarts[index]
-    const variantIdEnd:number  = variantIdEnds[index]
-    const isActive:boolean = isActives[index]
-    const isAddedByUser = isAddedByUsers[index]
-    const depositBlockTimeMinimum = depositBlockTimeMinimums[index]
-    const depositPointsPerToken = depositPointsPerTokens[index]
-    return {
-      cfId: plantCollectiblesFarmConfig.cfId,
-      totalStaked: toSerializedBigNumber(totalStaked),
-      nftAddress,
-      totalTokenPerBlock: toSerializedBigNumber(totalTokenPerBlock),
-      variantIdStart,
-      variantIdEnd,
-      isActive,
-      isAddedByUser: toSerializedBigNumber(isAddedByUser),
-      depositBlockTimeMinimum: toSerializedBigNumber(depositBlockTimeMinimum),
-      depositPointsPerToken: toSerializedBigNumber(depositPointsPerToken),
-    }
+const fields = Object.keys(PUBLIC_FIELDS) as PublicField[]
+
+/** The contract methods to call, in the order `parsePublicData` reads the answers. */
+export const PUBLIC_DATA_METHODS = fields.map((field) => PUBLIC_FIELDS[field].name)
+
+/** Turns the answers of one farm into the values kept in the store. */
+export const parsePublicData = (results: ArrayLike<unknown>[]): CollectiblesFarmPublicData =>
+  Object.fromEntries(
+    fields.map((field, index) => [field, PUBLIC_FIELDS[field].read(results[index][0])]),
+  ) as CollectiblesFarmPublicData
+
+/** The public data of every collectibles farm. */
+export const fetchCollectiblesFarmTotalStaked = async () => {
+  const calls = collectiblesFarmsConfig.flatMap(({ collectiblesFarmingPoolContract }) =>
+    PUBLIC_DATA_METHODS.map((name) => ({ address: getAddress(collectiblesFarmingPoolContract), name })),
+  )
+  const results = await multicall<ArrayLike<unknown>[]>(collectiblesFarmingPoolABI, calls)
+
+  return collectiblesFarmsConfig.map(({ cfId }, index) => {
+    const start = index * PUBLIC_DATA_METHODS.length
+    return { cfId, ...parsePublicData(results.slice(start, start + PUBLIC_DATA_METHODS.length)) }
   })
 }
-/*
-export const fetchCollectiblesFarmInfo = async () => { // NEW
-  const collectiblesFarmsInfo = collectiblesFarmsConfig.filter((c) => c.cfId !== 0)
-  const callsIsActive = collectiblesFarmsInfo.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'isActive',
-    }
-  })
-  const callsLlastRewardBlock = collectiblesFarmsInfo.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'lastRewardBlock',
-    }
-  })
-
-  const callsLastReward = collectiblesFarmsInfo.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'lastRewards',
-    }
-  })
-  
-  const callsLastNftStakedCount = collectiblesFarmsInfo.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'lastNftStakedCount',
-    }
-  })
-  
-  const callsTotalTokenPerBlock = collectiblesFarmsInfo.map((collectiblesFarmConfig) => {
-    return {
-      address: getAddress(collectiblesFarmConfig.collectiblesFarmingPoolContract),
-      name: 'totalTokenPerBlock',
-    }
-  })
-
-  const isActives = await multicall(collectiblesFarmingPoolABI, callsIsActive)
-  const lastRewardBlocks = await multicall(collectiblesFarmingPoolABI, callsLlastRewardBlock)
-  const lastRewards = await multicall(collectiblesFarmingPoolABI, callsLastReward)
-  const lastNftStakedCounts = await multicall(collectiblesFarmingPoolABI, callsLastNftStakedCount)
-  const totalTokenPerBlocks = await multicall(collectiblesFarmingPoolABI, callsTotalTokenPerBlock)
-
-  return collectiblesFarmsInfo.map((plantCollectiblesFarmConfig, index) => {
-    const isActive:number = isActives[index]
-    const lastRewardBlock = lastRewardBlocks[index]
-    const lastReward = lastRewards[index]
-    const lastNftStakedCount = lastNftStakedCounts[index]
-    const totalTokenPerBlock = totalTokenPerBlocks[index]
-    return {
-      cfId: plantCollectiblesFarmConfig.cfId,
-      isActive,
-      lastRewardBlock: new BigNumber(lastRewardBlock).toJSON(), 
-      lastReward: new BigNumber(lastReward).toJSON(),
-      lastNftStakedCount: new BigNumber(lastNftStakedCount).toJSON(),
-      totalTokenPerBlock: new BigNumber(totalTokenPerBlock).toJSON(),
-    }
-  })
-} */

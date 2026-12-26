@@ -56,10 +56,10 @@ const ActionCards: React.FC = () => {
               <Heading as="h2" scale="md" mb="8px">
                 {action.title}
               </Heading>
-              <Text color="textSubtle" mb="24px" flex="1">
+              <Text color="textSubtle" mb="24px" style={{ flex: 1 }}>
                 {action.body}
               </Text>
-              <Button as={RouterLink} to={action.to} variant="secondary" fullWidth>
+              <Button as={RouterLink} to={action.to} variant="secondary" width="100%">
                 {action.cta}
               </Button>
             </Flex>

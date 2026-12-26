@@ -84,7 +84,7 @@ const Hero: React.FC<{ inValley?: boolean }> = ({ inValley = false }) => {
           </Flex>
         </Flex>
         {showPlanet ? (
-          <Box flex="1" mt={['32px', null, null, '0']} ml={[null, null, null, '32px']}>
+          <Box style={{ flex: 1 }} mt={['32px', null, null, '0']} ml={[null, null, null, '32px']}>
             <FoundationPlanet
               fallback={<PlanetFallback>{image}</PlanetFallback>}
               onUnavailable={() => setPlanetFailed(true)}

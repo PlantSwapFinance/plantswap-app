@@ -1,3 +1,2 @@
-// Re-exports for backwards compatibility. Action creators now live in
-// `./store` and write directly to the Zustand `useBurnStore`.
+// The views import from here.
 export { Field, typeInput } from './store'

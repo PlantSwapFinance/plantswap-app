@@ -1,11 +1,9 @@
-import { isValidCall, parseCallKey, toCallKey } from './actions'
+import { isValidCall, parseCallKey, toCallKey } from 'state/multicall/actions'
 
 describe('actions', () => {
   describe('#isValidCall', () => {
     it('accepts a valid call', () => {
-      expect(
-        isValidCall({ address: '0x6b175474e89094c44da98b954eedeac495271d0f', callData: '0xabcd' }),
-      ).toBe(true)
+      expect(isValidCall({ address: '0x6b175474e89094c44da98b954eedeac495271d0f', callData: '0xabcd' })).toBe(true)
     })
     it('rejects undefined address', () => {
       expect(isValidCall({ address: undefined as unknown as string, callData: '0x' })).toBe(false)

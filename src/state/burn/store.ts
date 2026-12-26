@@ -23,30 +23,8 @@ export interface TypeInputPayload {
   typedValue: string
 }
 
-export type BurnAction = { type: 'burn/typeInput'; payload: TypeInputPayload }
+export const useBurnStore = create<BurnState>()(devtools(() => initialState, { name: 'burn' }))
 
-export const burnReducer = (state: BurnState, action: BurnAction): BurnState => {
-  switch (action.type) {
-    case 'burn/typeInput': {
-      const { field, typedValue } = action.payload
-      return {
-        ...state,
-        independentField: field,
-        typedValue,
-      }
-    }
-    default:
-      return state
-  }
-}
-
-export const useBurnStore = create<BurnState>()(
-  devtools(
-    () => initialState,
-    { name: 'burn' },
-  ),
-)
-
-export const typeInput = (payload: TypeInputPayload): void => {
-  useBurnStore.setState((state) => burnReducer(state, { type: 'burn/typeInput', payload }), false, 'burn/typeInput')
+export const typeInput = ({ field, typedValue }: TypeInputPayload): void => {
+  useBurnStore.setState({ independentField: field, typedValue }, false, 'burn/typeInput')
 }

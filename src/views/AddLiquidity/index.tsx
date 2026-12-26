@@ -2,8 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { TransactionResponse } from 'ethers'
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
-import { CurrencyAmount, WETH9 } from '@pancakeswap/sdk'
-import currencyEquals from './../../utils/currencyEquals'
+import { CurrencyAmount } from '@pancakeswap/sdk'
 import { Button, Text, Flex, AddIcon, CardBody, Message, useModal } from '@plantswap/uikit'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useIsTransactionUnsupported } from 'hooks/Trades'
@@ -35,6 +34,7 @@ import { calculateGasMargin, calculateSlippageAmount, getRouterContract } from '
 import { maxAmountSpend } from '../../utils/maxAmountSpend'
 import { isUserRejected } from '../../utils/txError'
 import { getErrorReason, trackEvent } from '../../utils/analytics'
+import isWrappedNative from '../../utils/isWrappedNative'
 import { wrappedCurrency } from '../../utils/wrappedCurrency'
 import Dots from '../../components/Loader/Dots'
 import ConfirmAddModalBottom from './ConfirmAddModalBottom'
@@ -55,11 +55,7 @@ export default function AddLiquidity() {
   const currencyA = useCurrency(currencyIdA)
   const currencyB = useCurrency(currencyIdB)
 
-  const oneCurrencyIsWETH = Boolean(
-    chainId &&
-    ((currencyA && currencyEquals(currencyA, WETH9[chainId])) ||
-      (currencyB && currencyEquals(currencyB, WETH9[chainId]))),
-  )
+  const oneCurrencyIsWBNB = isWrappedNative(currencyA, chainId) || isWrappedNative(currencyB, chainId)
 
   const expertMode = useIsExpertMode()
 
@@ -485,7 +481,7 @@ export default function AddLiquidity() {
       {!addIsUnsupported ? (
         pair && !noLiquidity && pairState !== PairState.INVALID ? (
           <AutoColumn style={{ minWidth: '20rem', width: '100%', maxWidth: '400px', marginTop: '1rem' }}>
-            <MinimalPositionCard showUnwrapped={oneCurrencyIsWETH} pair={pair} />
+            <MinimalPositionCard showUnwrapped={oneCurrencyIsWBNB} pair={pair} />
           </AutoColumn>
         ) : null
       ) : (

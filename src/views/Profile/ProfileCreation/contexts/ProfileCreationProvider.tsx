@@ -8,6 +8,7 @@ import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
 
 const totalCost = MINT_COST + REGISTER_COST
 const allowance = totalCost * ALLOWANCE_MULTIPLIER
+const RETRY_DELAY_MS = 5000
 
 const initialState: State = {
   isInitialized: false,
@@ -67,15 +68,20 @@ const ProfileCreationProvider: React.FC = ({ children }) => {
   // Initial checks
   useEffect(() => {
     let isSubscribed = true
+    let retryTimer: ReturnType<typeof setTimeout>
 
     const fetchData = async () => {
-      const gardeningSchoolContract = getGardeningSchoolNftContract()
-      const canMint = await gardeningSchoolContract.canMint(account)
-      dispatch({ type: 'initialize', step: canMint ? 0 : 1 })
-
-      // When changing wallets quickly unmounting before the hasClaim finished causes a React error
-      if (isSubscribed) {
-        dispatch({ type: 'initialize', step: canMint ? 0 : 1 })
+      try {
+        const canMint = await getGardeningSchoolNftContract().canMint(account)
+        // The answer may arrive after the wallet changed
+        if (isSubscribed) {
+          dispatch({ type: 'initialize', step: canMint ? 0 : 1 })
+        }
+      } catch (error) {
+        console.error('Failed to check if the account can mint', error)
+        if (isSubscribed) {
+          retryTimer = setTimeout(fetchData, RETRY_DELAY_MS)
+        }
       }
     }
 
@@ -85,6 +91,7 @@ const ProfileCreationProvider: React.FC = ({ children }) => {
 
     return () => {
       isSubscribed = false
+      clearTimeout(retryTimer)
     }
   }, [account, dispatch])
 

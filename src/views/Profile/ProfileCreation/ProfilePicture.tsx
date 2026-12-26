@@ -4,6 +4,7 @@ import { AutoRenewIcon, Button, Card, CardBody, Heading, Skeleton, Text } from '
 import { Link as RouterLink } from 'react-router-dom'
 import { getAddressByType } from 'utils/collectibles'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
+import { getTxErrorToast } from 'utils/txError'
 import { usePlantswapGardeners } from 'hooks/useContract'
 import { useTranslation } from 'contexts/Localization'
 import { useGetCollectibles } from 'state/hooks'
@@ -32,16 +33,16 @@ const ProfilePicture: React.FC = () => {
   const plantswapGardenersContract = usePlantswapGardeners()
 
   const handleApprove = async () => {
-    const tx = await plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId)
     setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      setIsApproving(false)
+    try {
+      const tx = await plantswapGardenersContract.approve(getPlantProfileAddress(), selectedNft.tokenId)
+      await tx.wait()
       setIsApproved(true)
-    } else {
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-      setIsApproving(false)
+    } catch (error) {
+      const { title, description } = getTxErrorToast(error)
+      toastError(t(title), t(description))
     }
+    setIsApproving(false)
   }
 
   if (!isLoading && nftsInWallet.length === 0) {

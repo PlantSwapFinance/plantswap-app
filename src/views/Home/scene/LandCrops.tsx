@@ -263,7 +263,7 @@ const LandCrops: React.FC<{ land: LandScene; hotspots: Hotspots }> = ({ land, ho
 
   return (
     <>
-      <mesh geometry={geometries.land}>
+      <mesh geometry={geometries.land} receiveShadow castShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
       <instancedMesh
@@ -282,6 +282,8 @@ const LandCrops: React.FC<{ land: LandScene; hotspots: Hotspots }> = ({ land, ho
           }}
           args={[geometries[kind], undefined, LAND_SPOTS.length]}
           frustumCulled={false}
+          castShadow
+          receiveShadow
         >
           <meshLambertMaterial {...PAINTED} />
         </instancedMesh>
@@ -290,8 +292,9 @@ const LandCrops: React.FC<{ land: LandScene; hotspots: Hotspots }> = ({ land, ho
         ref={fruitMesh}
         args={[geometries.fruit, undefined, LAND_SPOTS.length * FRUITS_PER_CROP]}
         frustumCulled={false}
+        castShadow
       >
-        <meshLambertMaterial />
+        <meshStandardMaterial roughness={0.35} />
       </instancedMesh>
     </>
   )

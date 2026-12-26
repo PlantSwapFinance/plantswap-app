@@ -83,7 +83,7 @@ const ShareSign: React.FC<ShareSignProps & ThreeElements['group']> = ({ share, l
 
   return (
     <group {...props}>
-      <mesh geometry={stand}>
+      <mesh geometry={stand} castShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
       <mesh position={[0, BOARD_Y, 0.05]}>

@@ -1,5 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
+import donations from 'config/constants/donations'
 import { useTotalSupply, FetchStatus } from 'hooks/useTokenBalance'
 import { getBalanceNumber, formatLocalisedCompactNumber } from 'utils/formatBalance'
 import { usePricePlantBusd } from 'state/farms/hooks'
@@ -68,7 +69,7 @@ const PlantDataRow: React.FC<PlantDataRowProps> = ({ burnedBalance, burnedStatus
   const plantPriceBusd = usePricePlantBusd()
   const mcap = plantSupply !== undefined ? plantPriceBusd.times(plantSupply) : undefined
   const mcapString = mcap ? formatLocalisedCompactNumber(mcap.toNumber()) : ''
-  const ecologicalContributionString = formatLocalisedCompactNumber(10500)
+  const ecologicalContributionString = donations.reduce((sum, { amountUsd }) => sum + amountUsd, 0).toLocaleString()
 
   return (
     <Grid>
@@ -98,7 +99,9 @@ const PlantDataRow: React.FC<PlantDataRowProps> = ({ burnedBalance, burnedStatus
       <StyledColumn noMobileBorder>
         <Text color="textSubtle">{t('Total contribution')}</Text>
         {ecologicalContributionString ? (
-          <Heading scale="lg">{t('$%ecologicalContribution%', { ecologicalContribution: ecologicalContributionString })}</Heading>
+          <Heading scale="lg">
+            {t('$%ecologicalContribution%', { ecologicalContribution: ecologicalContributionString })}
+          </Heading>
         ) : (
           <ValueSkeleton />
         )}

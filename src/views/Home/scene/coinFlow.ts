@@ -3,7 +3,7 @@ import { STOPS, clamp01, ramp } from './journeyMap'
 
 /**
  * How the river of coins moves and splits. Everything the fund stop shows
- * (coins, trees, embers, the chest) is a pure function of one number, the
+ * (coins, trees, flakes, the chest) is a pure function of one number, the
  * `flow`, so running the flow backwards undoes all of it exactly.
  *
  * A coin starts its first trip when the flow reaches its phase, and each trip
@@ -75,9 +75,9 @@ export const FLOW_SPEED = 1 / 14
 /** From this flow on, every tree is grown and the chest is full. Only the coins keep moving. */
 export const FLOW_SETTLED = 2.4
 
-/** Reaching the fund section carries the river from the farm to the end of its lanes. */
+/** The story of a coin follows the river out of the farm, and reaching the fund section takes it to the end of its lanes. */
 const getScrolledFlow = (progress: number): number =>
-  ramp(progress, 0.58, STOPS.fundStart + 0.02) + 0.25 * ramp(progress, STOPS.fundStart + 0.02, 1)
+  ramp(progress, 0.58, STOPS.fundStart + 0.02) + 0.25 * ramp(progress, STOPS.fundStart + 0.02, STOPS.fundEnd)
 
 /**
  * Advances the part of the flow that comes from staying in the section.
@@ -89,7 +89,7 @@ export const stepDwell = (dwell: number, progress: number, delta: number): numbe
   // A whole unit of flow later every coin is back in the same place. Dropping
   // it once everything has settled keeps the way back short.
   const wrapped = next > FLOW_SETTLED + 1 ? next - 1 : next
-  return Math.min(wrapped, (FLOW_SETTLED + 1) * ramp(progress, STOPS.farmEnd, STOPS.fundStart + 0.05))
+  return Math.min(wrapped, (FLOW_SETTLED + 1) * ramp(progress, STOPS.storyEnd - 0.05, STOPS.fundStart + 0.05))
 }
 
 export const getFlow = (progress: number, dwell: number): number => getScrolledFlow(progress) + dwell
@@ -97,5 +97,5 @@ export const getFlow = (progress: number, dwell: number): number => getScrolledF
 /** How full the chest is, 0 to 1. */
 export const getChestFill = (flow: number): number => clamp01((flow - 1) / (FLOW_SETTLED - 1))
 
-/** How strongly the fire burns, 0 to 1: it catches when the first coins reach it. */
-export const getFireStrength = (flow: number): number => ramp(flow, 0.95, 1.2)
+/** How many flakes rise from the basin where PLANT is burned, 0 to 1: they start with the first coins. */
+export const getBurnStrength = (flow: number): number => ramp(flow, 0.95, 1.2)

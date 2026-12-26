@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import Nfts from 'config/constants/nfts'
-import { fetchWalletNfts, useCollectiblesStore } from './collectibles/store'
+import { syncWalletNfts, useCollectiblesStore } from './collectibles/store'
 import useActiveWeb3React from '../hooks/useActiveWeb3React'
 
 // Collectibles
@@ -14,10 +14,8 @@ export const useGetCollectibles = () => {
   const identifiers = Object.keys(data)
 
   useEffect(() => {
-    if (account && !isInitialized) {
-      fetchWalletNfts(account)
-    }
-  }, [isInitialized, account])
+    syncWalletNfts(account)
+  }, [account])
 
   return {
     isInitialized,

@@ -8,7 +8,13 @@ import useTheme from 'hooks/useTheme'
 import { ListLogo } from 'components/Logo'
 import { TokenList } from '@uniswap/token-lists'
 import useFetchListCallback from 'hooks/useFetchListCallback'
-import { removeList, enableList, fetchTokenListPending, fetchTokenListFulfilled, fetchTokenListRejected } from 'state/lists/store'
+import {
+  removeList,
+  enableList,
+  fetchTokenListPending,
+  fetchTokenListFulfilled,
+  fetchTokenListRejected,
+} from 'state/lists/store'
 import { useAllLists } from 'state/lists/hooks'
 import { useTranslation } from 'contexts/Localization'
 
@@ -106,7 +112,7 @@ function ImportList({ listURL, list, onImport }: ImportProps) {
                 )}
               </Text>
               <Text bold color={theme.colors.failure} mb="16px">
-                {typeof 'If you purchase a token from this list, you may not be able to sell it back.'}
+                {t('If you purchase a token from this list, you may not be able to sell it back.')}
               </Text>
               <Flex alignItems="center">
                 <Checkbox

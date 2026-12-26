@@ -7,6 +7,7 @@ import { getAddress } from 'utils/addressHelpers'
 import { multicallv2 } from 'utils/multicall'
 import { isAddress } from 'utils'
 import { simpleRpcProvider } from 'utils/providers'
+import { shortAddress } from './format'
 
 /** Stands in for a token address for the chain's native coin (BNB), which has no contract. */
 export const NATIVE_TOKEN = 'BNB'
@@ -78,7 +79,7 @@ const fetchCustomTokens = async (addresses: string[]): Promise<KnownToken[]> => 
   const res = await multicallv2(erc20ABI, calls, { requireSuccess: false })
   return addresses.map((address, i) => ({
     address,
-    symbol: res[i * 2]?.[0] ?? `${address.slice(0, 6)}…${address.slice(-4)}`,
+    symbol: res[i * 2]?.[0] ?? shortAddress(address),
     decimals: res[i * 2 + 1] ? Number(res[i * 2 + 1][0]) : 18,
     logos: [address],
   }))

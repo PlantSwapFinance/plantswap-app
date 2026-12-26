@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { LinkExternal } from '@plantswap/uikit'
 import donations, { Donation } from 'config/constants/donations'
 import { useTranslation } from 'contexts/Localization'
-import SortableHeader, { Sort } from './SortableHeader'
+import SortableHeader, { useSort } from './SortableHeader'
 import FundTable from './FundTable'
 import { formatTransactionDate, shortTransaction } from './transactionDisplay'
 
@@ -12,9 +11,7 @@ const formatUsd = (amount: number) => amount.toLocaleString(undefined, { style: 
 
 const DonationTable = () => {
   const { t } = useTranslation()
-  const [sort, setSort] = useState<Sort<SortKey>>({ key: 'date', direction: 'desc' })
-  const onSort = (key: SortKey) =>
-    setSort((prev) => ({ key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc' }))
+  const { sort, onSort } = useSort<SortKey>({ key: 'date', direction: 'desc' })
 
   const sorted = [...donations].sort((a, b) => {
     const { key, direction } = sort

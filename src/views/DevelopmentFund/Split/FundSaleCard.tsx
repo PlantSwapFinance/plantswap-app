@@ -8,10 +8,7 @@ import { getBep20Contract, getFixedPriceSaleContract } from 'utils/contractHelpe
 import { callWithEstimateGas } from 'utils/calls/estimateGas'
 import { getBscScanLink } from 'utils'
 import { isFixedPriceSaleConfigured } from 'views/Foundation/Buy/useFixedPriceSale'
-import { formatToken } from './AdminUi'
-
-const formatUsd = (usd: bigint) =>
-  `${Number(formatUnits(usd, 18)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}$`
+import { formatToken, formatUsd } from './format'
 import useSendTx from './useSendTx'
 
 interface FundSaleCardProps {
@@ -65,7 +62,7 @@ const FundSaleCard: React.FC<FundSaleCardProps> = ({ balance, canSend, onSent })
   }
 
   /** What `raw` PLANT sells for at `price` (USD with 18 decimals per PLANT). */
-  const usdFor = (price: bigint) => formatUsd(((raw ?? 0n) * price) / 10n ** 18n)
+  const usdFor = (price: bigint) => formatUsd(Number(formatUnits(((raw ?? 0n) * price) / 10n ** 18n, 18)))
 
   const handleSend = async () => {
     if (!sale || raw === null) return

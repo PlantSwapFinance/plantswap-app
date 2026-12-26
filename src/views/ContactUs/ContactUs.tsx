@@ -19,18 +19,11 @@ import {
   VerifiedIcon,
 } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
-import contactApi from 'utils/calls/contact'
+import contactApi, { ContactMessage } from 'utils/calls/contact'
+import { FunctionError } from 'utils/calls/netlifyFunctions'
 import Divider from './components/Divider'
 
-interface ContactFormState {
-  clientName: string
-  email: string
-  sujet: string
-  message: string
-  honeypot: string
-}
-
-const initialState: ContactFormState = {
+const initialState: ContactMessage = {
   clientName: '',
   email: '',
   sujet: '',
@@ -38,9 +31,38 @@ const initialState: ContactFormState = {
   honeypot: '',
 }
 
+const REASONS = [
+  {
+    Icon: HelpIcon,
+    title: 'Wallet & swap support',
+    text: 'Stuck swap, missing token, RPC errors, or transaction that will not confirm. Include your wallet address and a transaction hash when relevant.',
+  },
+  {
+    Icon: TeamPlayerIcon,
+    title: 'Partnerships & listings',
+    text: 'Token listings, farms or gardens integrations, cross-chain bridges, environmental non-profits, and other collaboration proposals.',
+  },
+  {
+    Icon: MegaphoneIcon,
+    title: 'Press & media',
+    text: 'Interviews, articles, podcasts, and brand assets. Reach out with your outlet, deadline, and angle and we will get back quickly.',
+  },
+  {
+    Icon: VerifiedIcon,
+    title: 'Security disclosures',
+    text: 'Found a vulnerability in our contracts or front end? Please report it privately. Do not post details publicly until we have responded.',
+  },
+]
+
+const INPUTS = [
+  { name: 'clientName', type: 'text', label: 'Your name' },
+  { name: 'email', type: 'email', label: 'Your email' },
+  { name: 'sujet', type: 'text', label: 'Subject' },
+] as const
+
 const ContactUs = () => {
   const { t } = useTranslation()
-  const [state, setState] = useState<ContactFormState>(initialState)
+  const [state, setState] = useState<ContactMessage>(initialState)
   const [send, setSend] = useState(false)
   const [sending, setSending] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -48,9 +70,9 @@ const ContactUs = () => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setState((prevState) => ({ ...prevState, [name]: value }))
+    // Writing again after a message was sent starts a new one.
+    setSend(false)
   }
-
-  const clearState = () => setState(initialState)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -58,16 +80,13 @@ const ContactUs = () => {
     setSending(true)
     setErrorMessage(null)
     try {
-      const result = await contactApi.submitContact(state)
-      if (result && result.ok) {
-        clearState()
-        setSend(true)
-      } else {
-        setErrorMessage(result && result.error ? result.error : 'Failed to send your message')
-      }
+      await contactApi.submitContact(state)
+      setState(initialState)
+      setSend(true)
     } catch (err) {
       console.error('contact-us submit failed', err)
-      setErrorMessage('Failed to send your message')
+      const reason = err instanceof FunctionError ? err.serverMessage : undefined
+      setErrorMessage(reason ?? 'Failed to send your message')
     } finally {
       setSending(false)
     }
@@ -99,87 +118,41 @@ const ContactUs = () => {
       <Page>
         <SectionTitle>{t('What can we help you with?')}</SectionTitle>
         <CardGrid>
-          <ReasonCard>
-            <CardBody>
-              <IconCircle>
-                <HelpIcon width="24px" color="secondary" />
-              </IconCircle>
-              <Heading scale="md" mb="8px">
-                {t('Wallet & swap support')}
-              </Heading>
-              <Text color="textSubtle" fontSize="14px">
-                {t(
-                  'Stuck swap, missing token, RPC errors, or transaction that will not confirm. Include your wallet address and a transaction hash when relevant.',
-                )}
-              </Text>
-            </CardBody>
-          </ReasonCard>
-
-          <ReasonCard>
-            <CardBody>
-              <IconCircle>
-                <TeamPlayerIcon width="24px" color="secondary" />
-              </IconCircle>
-              <Heading scale="md" mb="8px">
-                {t('Partnerships & listings')}
-              </Heading>
-              <Text color="textSubtle" fontSize="14px">
-                {t(
-                  'Token listings, farms or gardens integrations, cross-chain bridges, environmental non-profits, and other collaboration proposals.',
-                )}
-              </Text>
-            </CardBody>
-          </ReasonCard>
-
-          <ReasonCard>
-            <CardBody>
-              <IconCircle>
-                <MegaphoneIcon width="24px" color="secondary" />
-              </IconCircle>
-              <Heading scale="md" mb="8px">
-                {t('Press & media')}
-              </Heading>
-              <Text color="textSubtle" fontSize="14px">
-                {t(
-                  'Interviews, articles, podcasts, and brand assets. Reach out with your outlet, deadline, and angle and we will get back quickly.',
-                )}
-              </Text>
-            </CardBody>
-          </ReasonCard>
-
-          <ReasonCard>
-            <CardBody>
-              <IconCircle>
-                <VerifiedIcon width="24px" color="secondary" />
-              </IconCircle>
-              <Heading scale="md" mb="8px">
-                {t('Security disclosures')}
-              </Heading>
-              <Text color="textSubtle" fontSize="14px">
-                {t(
-                  'Found a vulnerability in our contracts or front end? Please report it privately. Do not post details publicly until we have responded.',
-                )}
-              </Text>
-            </CardBody>
-          </ReasonCard>
+          {REASONS.map(({ Icon, title, text }) => (
+            <ReasonCard key={title}>
+              <CardBody>
+                <IconCircle>
+                  <Icon width="24px" color="secondary" />
+                </IconCircle>
+                <Heading scale="md" mb="8px">
+                  {t(title)}
+                </Heading>
+                <Text color="textSubtle" fontSize="14px">
+                  {t(text)}
+                </Text>
+              </CardBody>
+            </ReasonCard>
+          ))}
         </CardGrid>
 
         <Divider />
 
         <SectionTitle>{t('Send us a message')}</SectionTitle>
         <Text color="textSubtle" mb="24px">
-          {t('Fill in the form and we will reply to the email you provide. Required fields are marked by your browser.')}
+          {t(
+            'Fill in the form and we will reply to the email you provide. Required fields are marked by your browser.',
+          )}
         </Text>
 
         {send && (
-          <Flex alignItems="center" mb="16px">
+          <Flex alignItems="center" mb="16px" role="status">
             <Text color="success" mr="16px">
               {t('Your message has been sent!')}
             </Text>
           </Flex>
         )}
         {errorMessage && (
-          <Flex alignItems="center" mb="16px">
+          <Flex alignItems="center" mb="16px" role="alert">
             <Text color="failure" mr="16px">
               {t(errorMessage)}
             </Text>
@@ -200,59 +173,23 @@ const ContactUs = () => {
             />
           </HoneypotField>
 
-          <Flex mb="16px">
-            <Text color="textSubtle" mr="16px">
-              {t('Your name')}
-            </Text>
-          </Flex>
-          <Flex mb="16px">
-            <Input
-              type="text"
-              name="clientName"
-              id="clientName"
-              value={state.clientName}
-              required
-              onChange={handleChange}
-              disabled={sending}
-            />
-          </Flex>
-          <Flex mb="16px">
-            <Text color="textSubtle" mr="16px">
-              {t('Your email')}
-            </Text>
-          </Flex>
-          <Flex mb="16px">
-            <Input
-              type="email"
-              name="email"
-              id="email"
-              value={state.email}
-              required
-              onChange={handleChange}
-              disabled={sending}
-            />
-          </Flex>
-          <Flex mb="16px">
-            <Text color="textSubtle" mr="16px">
-              {t('Subjet')}
-            </Text>
-          </Flex>
-          <Flex mb="16px">
-            <Input
-              type="text"
-              name="sujet"
-              id="sujet"
-              value={state.sujet}
-              required
-              onChange={handleChange}
-              disabled={sending}
-            />
-          </Flex>
-          <Flex mb="16px">
-            <Text color="textSubtle" mr="16px">
-              {t('Message')}
-            </Text>
-          </Flex>
+          {INPUTS.map(({ name, type, label }) => (
+            <React.Fragment key={name}>
+              <FieldLabel htmlFor={name}>{t(label)}</FieldLabel>
+              <Flex mb="16px">
+                <Input
+                  type={type}
+                  name={name}
+                  id={name}
+                  value={state[name]}
+                  required
+                  onChange={handleChange}
+                  disabled={sending}
+                />
+              </Flex>
+            </React.Fragment>
+          ))}
+          <FieldLabel htmlFor="message">{t('Message')}</FieldLabel>
           <Flex mb="16px">
             <Textarea
               name="message"
@@ -293,7 +230,9 @@ const ContactUs = () => {
         </Box>
         <Box mt="16px">
           <Text color="textSubtle" fontSize="14px">
-            {t('We typically respond within 2–3 business days. For urgent security issues, mark the subject with "Security".')}
+            {t(
+              'We typically respond within 2–3 business days. For urgent security issues, mark the subject with "Security".',
+            )}
           </Text>
         </Box>
 
@@ -334,6 +273,13 @@ const Textarea = styled.textarea`
   &:focus:not(:disabled) {
     box-shadow: ${({ theme }) => theme.shadows.focus};
   }
+`
+
+const FieldLabel = styled.label`
+  color: ${({ theme }) => theme.colors.textSubtle};
+  display: block;
+  line-height: 1.5;
+  margin-bottom: 16px;
 `
 
 const HoneypotField = styled.div`

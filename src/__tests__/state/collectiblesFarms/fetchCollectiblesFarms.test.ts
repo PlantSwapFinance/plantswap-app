@@ -12,6 +12,7 @@ const ANSWERS = {
   variantIdEnd: 4,
   isActive: true,
   isAddedByUser: false,
+  lastRewardBlock: 12345678n,
   depositBlockTimeMinimum: 28800n,
   depositPointsPerToken: 5,
 }
@@ -41,5 +42,9 @@ describe('collectibles farms public data', () => {
   it('reads the collection and its variants', () => {
     expect(data.nftAddress.toLowerCase()).toBe(NFT_ADDRESS.toLowerCase())
     expect(data).toMatchObject({ variantIdStart: 0, variantIdEnd: 4 })
+  })
+
+  it('reads the block of the last reward', () => {
+    expect(data.lastRewardBlock).toBe('12345678')
   })
 })

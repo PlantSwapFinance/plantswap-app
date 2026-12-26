@@ -16,6 +16,7 @@ const PUBLIC_FIELDS = {
   variantIdEnd: { name: 'variantIdEnd', read: Number },
   isActive: { name: 'isActive', read: Boolean },
   isAddedByUser: { name: 'isAddedByUser', read: Boolean },
+  lastRewardBlock: { name: 'lastRewardBlock', read: toSerializedBigNumber },
   depositBlockTimeMinimum: { name: 'depositBlockTimeMinimum', read: toSerializedBigNumber },
   depositPointsPerToken: { name: 'depositPointsPerToken', read: toSerializedBigNumber },
 }

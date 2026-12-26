@@ -13,7 +13,7 @@ import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 interface TransferNftModalProps {
   nft: Nft
   tokenIds: number[]
-  onSuccess: () => any
+  onSuccess: () => void
   onDismiss?: () => void
 }
 
@@ -41,39 +41,42 @@ const Label = styled.label`
 const TransferNftModal: React.FC<TransferNftModalProps> = ({ nft, tokenIds, onSuccess, onDismiss }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [value, setValue] = useState('')
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
   const contract = useERC721(getAddressByType(nft.type))
   const { toastSuccess } = useToast()
 
   const handleConfirm = async () => {
-    try {
-      const isValidAddress = isAddress(value)
+    if (!isAddress(value)) {
+      setError(t('Please enter a valid wallet address'))
+      return
+    }
 
-      if (!isValidAddress) {
-        setError(t('Please enter a valid wallet address'))
-      } else {
-        const tx = await contract.transferFrom(account, value, tokenIds[0])
-        setIsLoading(true)
-        const receipt = await tx.wait()
-        if (receipt.status) {
-          onDismiss()
-          onSuccess()
-          toastSuccess(t('NFT successfully transferred!'))
-        } else {
-          setError(t('Unable to transfer NFT'))
-          setIsLoading(false)
-        }
+    // Locks the form before the wallet opens, so a second click cannot send twice.
+    setError(null)
+    setIsLoading(true)
+    try {
+      const tx = await contract.transferFrom(account, value, tokenIds[0])
+      const receipt = await tx.wait()
+      if (!receipt.status) {
+        throw new Error('The transfer was reverted')
       }
     } catch (err) {
       console.error('Unable to transfer NFT:', err)
+      setError(t('Unable to transfer NFT'))
+      setIsLoading(false)
+      return
     }
+
+    onDismiss()
+    onSuccess()
+    toastSuccess(t('NFT successfully transferred!'))
   }
 
   const handleChange = (evt: React.ChangeEvent<HTMLInputElement>) => {
-    const { value: inputValue } = evt.target
-    setValue(inputValue)
+    setError(null)
+    setValue(evt.target.value)
   }
 
   return (
@@ -96,7 +99,7 @@ const TransferNftModal: React.FC<TransferNftModalProps> = ({ nft, tokenIds, onSu
           placeholder={t('Paste address')}
           value={value}
           onChange={handleChange}
-          isWarning={error}
+          isWarning={!!error}
           disabled={isLoading}
         />
       </ModalContent>

@@ -41,7 +41,7 @@ export const getFarmsOfTab = (farms: Farm[], isTokenOnly: boolean, tab: FarmList
   farms.filter((farm) => !!farm.isTokenOnly === isTokenOnly && getFarmTab(farm) === tab)
 
 /** USD price of a farm's quote token, which for a garden is the staked token itself. */
-const getQuoteTokenPrice = ({ quoteToken }: Farm, cakePrice: BigNumber): BigNumber =>
+export const getQuoteTokenPrice = ({ quoteToken }: Farm, cakePrice: BigNumber): BigNumber =>
   quoteToken.symbol === 'CAKE' ? cakePrice : new BigNumber(quoteToken.busdPrice ?? 0)
 
 /** Adds the liquidity and the APRs. A farm that has not loaded yet is returned as it is. */

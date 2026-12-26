@@ -4,6 +4,7 @@ import {
   formatStakedBalance,
   getDisplayApr,
   getFarmsOfTab,
+  getQuoteTokenPrice,
   getTabFromPath,
   hasStake,
   selectFarms,
@@ -65,6 +66,18 @@ describe('hasStake', () => {
   it('is false until the user data has loaded', () => {
     expect(hasStake(farm(1, { userData: undefined }))).toBe(false)
     expect(hasStake(farm(1, { userData: staked }))).toBe(true)
+  })
+})
+
+describe('getQuoteTokenPrice', () => {
+  it('is the price of the token a garden stakes', () => {
+    const quoteToken = { symbol: 'PLANT', address, busdPrice: '0.0082' } as Farm['quoteToken']
+    expect(getQuoteTokenPrice(farm(0, { quoteToken, isTokenOnly: true }), prices.cakePrice).toNumber()).toBe(0.0082)
+  })
+
+  it('is 0 until it has loaded', () => {
+    const quoteToken = { symbol: 'PLANT', address } as Farm['quoteToken']
+    expect(getQuoteTokenPrice(farm(0, { quoteToken }), prices.cakePrice).toNumber()).toBe(0)
   })
 })
 

@@ -10,7 +10,7 @@ import useApproveConfirmTransaction from 'hooks/useApproveConfirmTransaction'
 import { useProfile as useProfileContract, usePlantswapGardeners } from 'hooks/useContract'
 import { getPlantProfileAddress } from 'utils/addressHelpers'
 import SelectionCard from '../SelectionCard'
-import ApproveConfirmButtons from '../ApproveConfirmButtons'
+import ApproveConfirmButtons from 'components/ApproveConfirmButtons'
 import useActiveWeb3React from '../../../../hooks/useActiveWeb3React'
 
 type ChangeProfilePicPageProps = InjectedModalProps

@@ -71,63 +71,46 @@ const ApproveConfirmButtons: React.FC<ApproveConfirmButtonsProps> = ({
   const { t } = useTranslation()
   const confirmButtonText = confirmLabel ?? t('Confirm')
 
-  const ApproveConfirmRow = () => {
-    return (
-      <StyledApproveConfirmButtonRow>
-        <Box>
-          <Button
-            disabled={isApproveDisabled}
-            onClick={onApprove}
-            endIcon={isApproving ? spinnerIcon : undefined}
-            isLoading={isApproving}
-          >
-            {isApproving ? t('Enabling') : t('Enable')}
-          </Button>
-        </Box>
-        <Flex justifyContent="center">
-          <ChevronRight />
-          <ChevronBottom />
-        </Flex>
-        <Box>
-          <Button
-            onClick={onConfirm}
-            disabled={isConfirmDisabled}
-            isLoading={isConfirming}
-            endIcon={isConfirming ? spinnerIcon : undefined}
-          >
-            {isConfirming ? t('Confirming') : confirmButtonText}
-          </Button>
-        </Box>
-      </StyledApproveConfirmButtonRow>
-    )
+  const approveButton = (
+    <Box>
+      <Button
+        disabled={isApproveDisabled}
+        onClick={onApprove}
+        endIcon={isApproving ? spinnerIcon : undefined}
+        isLoading={isApproving}
+      >
+        {isApproving ? t('Enabling') : t('Enable')}
+      </Button>
+    </Box>
+  )
+
+  const confirmButton = (
+    <Box>
+      <Button
+        onClick={onConfirm}
+        disabled={isConfirmDisabled}
+        isLoading={isConfirming}
+        endIcon={isConfirming ? spinnerIcon : undefined}
+      >
+        {isConfirming ? t('Confirming') : confirmButtonText}
+      </Button>
+    </Box>
+  )
+
+  if (buttonArrangement === ButtonArrangement.SEQUENTIAL) {
+    return isApproveDisabled ? confirmButton : approveButton
   }
 
-  const ApproveConfirmSequential = () => {
-    return (
-      <>
-        {isApproveDisabled ? (
-          <Box>
-            <Button
-              onClick={onConfirm}
-              disabled={isConfirmDisabled}
-              isLoading={isConfirming}
-              endIcon={isConfirming ? spinnerIcon : undefined}
-            >
-              {isConfirming ? t('Confirming') : confirmButtonText}
-            </Button>
-          </Box>
-        ) : (
-          <Box>
-            <Button onClick={onApprove} endIcon={isApproving ? spinnerIcon : undefined} isLoading={isApproving}>
-              {isApproving ? t('Enabling') : t('Enable')}
-            </Button>
-          </Box>
-        )}
-      </>
-    )
-  }
-
-  return buttonArrangement === ButtonArrangement.ROW ? ApproveConfirmRow() : ApproveConfirmSequential()
+  return (
+    <StyledApproveConfirmButtonRow>
+      {approveButton}
+      <Flex justifyContent="center">
+        <ChevronRight />
+        <ChevronBottom />
+      </Flex>
+      {confirmButton}
+    </StyledApproveConfirmButtonRow>
+  )
 }
 
 export default ApproveConfirmButtons

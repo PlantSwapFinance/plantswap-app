@@ -11,7 +11,7 @@ import { hasSufficientAllowance } from 'utils/contractHelpers'
 import { getMasterGardeningSchoolNftAddress } from 'utils/addressHelpers'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
-import ApproveConfirmButtons from './ApproveConfirmButtons'
+import ApproveConfirmButtons from 'components/ApproveConfirmButtons'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 interface ClaimNftModalProps extends InjectedModalProps {

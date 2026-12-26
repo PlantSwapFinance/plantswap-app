@@ -14,7 +14,7 @@ import CollectiblesFarmCard from './components/CollectiblesFarmCard'
 import AddCollectiblesFarms from './components/CollectiblesFarmCard/Modals/AddCollectiblesFarms'
 import CollectiblesFarmRow from './components/CollectiblesFarmsTable/CollectiblesFarmRow'
 import { toFarmViewItem } from './farmViewItems'
-import { getCollectiblesFarmApr, getStakedCount } from './helpers'
+import { getCollectiblesFarmApr, getPendingReward, getStakedCount } from './helpers'
 
 const CollectiblesFarms: React.FC = () => {
   const { t } = useTranslation()
@@ -29,12 +29,18 @@ const CollectiblesFarms: React.FC = () => {
 
   const getLiveApr = (farm: CollectiblesFarm) => (farm.isFinished ? 0 : getCollectiblesFarmApr(farm, blocksPerYear))
 
-  // The pending rewards are not read from the contracts yet, so there is nothing to sort by them with.
-  const list = usePoolList(collectiblesFarms, {
+  // Every farm pays PLANT.
+  const pricedFarms = collectiblesFarms.map((farm) => ({
+    ...farm,
+    stakingExtraRewardTokenPrice: plantPrice.toNumber(),
+  }))
+
+  const list = usePoolList(pricedFarms, {
     isStaked: (farm) => getStakedCount(farm) > 0,
     getSearchText: ({ label, stakingRewardToken }) => `${label} ${stakingRewardToken.symbol}`,
     sortValues: {
       apr: getLiveApr,
+      earned: (farm) => getPendingReward(farm).toNumber(),
       totalStaked: ({ totalStaked }) => toSafeBigNumber(totalStaked).toNumber(),
     },
   })

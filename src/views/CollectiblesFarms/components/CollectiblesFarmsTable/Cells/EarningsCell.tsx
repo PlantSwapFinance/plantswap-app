@@ -2,11 +2,10 @@ import React from 'react'
 import styled from 'styled-components'
 import { Skeleton, Text, Flex, Box, useModal, useMatchBreakpoints } from '@plantswap/uikit'
 import { CollectiblesFarm } from 'state/types'
-import BigNumber from 'bignumber.js'
-// import { BIG_ZERO } from 'utils/bigNumber'
 import { formatNumber, getBalanceNumber, getFullDisplayBalance } from 'utils/formatBalance'
 import Balance from 'components/Balance'
 import { useTranslation } from 'contexts/Localization'
+import { getPendingReward } from '../../../helpers'
 import BaseCell, { CellContent } from './BaseCell'
 import CollectModal from '../../CollectiblesFarmCard/Modals/CollectModal'
 
@@ -26,14 +25,9 @@ const StyledCell = styled(BaseCell)`
 const EarningsCell: React.FC<EarningsCellProps> = ({ collectiblesFarm, account, userDataLoaded }) => {
   const { t } = useTranslation()
   const { isXs, isSm } = useMatchBreakpoints()
-  const { cfId, stakingRewardToken, 
-    // userData, 
-    stakingExtraRewardTokenPrice } = collectiblesFarm
-  const isManualPlantPool = cfId === 0
+  const { cfId, stakingRewardToken, stakingExtraRewardTokenPrice } = collectiblesFarm
 
-  const earnings = new BigNumber(0)
-  // const earnings = userData?.pendingReward ? new BigNumber(userData.pendingReward) : BIG_ZERO
-  // These will be reassigned later if its Auto PLANT vault
+  const earnings = getPendingReward(collectiblesFarm)
   const stakingRewardTokenBalance = getBalanceNumber(earnings)
   const stakingRewardTokenDollarBalance = getBalanceNumber(earnings.multipliedBy(stakingExtraRewardTokenPrice ?? 0))
   const hasEarnings = account && earnings.gt(0)
@@ -51,7 +45,6 @@ const EarningsCell: React.FC<EarningsCellProps> = ({ collectiblesFarm, account, 
       earningsDollarValue={stakingRewardTokenDollarBalance}
       cfId={cfId}
       isBnbPool={isBnbPool}
-      isCompoundPool={isManualPlantPool}
     />,
   )
 

@@ -1,6 +1,5 @@
 import React from 'react'
 import { Text } from '@plantswap/uikit'
-import BigNumber from 'bignumber.js'
 import { CollectiblesFarmCategory } from 'config/constants/types'
 import { formatNumber, getBalanceNumber, getFullDisplayBalance } from 'utils/formatBalance'
 import { useTranslation } from 'contexts/Localization'
@@ -9,6 +8,7 @@ import StakingHarvestActionPanel from 'components/StakingHarvestActionPanel'
 
 import { CollectiblesFarm } from 'state/types'
 
+import { getPendingReward } from '../../../helpers'
 import CollectModal from '../../CollectiblesFarmCard/Modals/CollectModal'
 import useActiveWeb3React from '../../../../../hooks/useActiveWeb3React'
 
@@ -39,7 +39,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
   stakingRewardToken,
   totalStaked,
   // collectiblesFarmingPoolContract,
-  // userData,
+  userData,
   userDataLoaded,
   stakingExtraRewardTokenPrice,
 }) => {
@@ -47,8 +47,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
   const { account } = useActiveWeb3React()
   // const { collectiblesList } = useCollectiblesFarmsTokenList(account, cfId, getAddress(collectiblesFarmingPoolContract), totalStaked)
 
-  const earnings = new BigNumber(0)
-  // const earnings = userData?.pendingReward ? new BigNumber(userData.pendingReward) : BIG_ZERO
+  const earnings = getPendingReward({ userData })
   const stakingRewardTokenBalance = getBalanceNumber(earnings, stakingRewardToken.decimals)
   const stakingRewardTokenDollarBalance = getBalanceNumber(
     earnings.multipliedBy(stakingExtraRewardTokenPrice ?? 0),
@@ -56,7 +55,6 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
   )
   const fullBalance = getFullDisplayBalance(earnings, stakingRewardToken.decimals)
   const formattedBalance = formatNumber(stakingRewardTokenBalance, 3, 3)
-  const isCompoundPool = cfId === 0
   const isBnbPool = collectiblesFarmCategory === CollectiblesFarmCategory.BINANCE
 
   const [userTokens, setUserToken] = React.useState<number[]>([])
@@ -77,7 +75,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
       {1 > 0 && (
         <>
           <Text fontSize="12px" bold color="textSubtle" as="span" textTransform="uppercase">
-            {t('Collectibles stacked')} - {totalStaked}
+            {t('Collectibles stacked')} - {totalStaked?.toString()}
           </Text>
           {/* collectiblesList.map((collectible) => (
             <>
@@ -106,7 +104,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
       earnings={earnings}
       earningsToken={stakingRewardToken}
       earningsTokenPrice={stakingExtraRewardTokenPrice}
-      isCompoundPool={isCompoundPool}
+      isCompoundPool={false}
       userDataLoaded={userDataLoaded}
       collectModalNode={
         <CollectModal
@@ -116,7 +114,6 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
           earningsDollarValue={stakingRewardTokenDollarBalance}
           cfId={cfId}
           isBnbPool={isBnbPool}
-          isCompoundPool={isCompoundPool}
         />
       }
       title={actionTitle}

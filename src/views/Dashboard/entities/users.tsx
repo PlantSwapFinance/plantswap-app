@@ -46,7 +46,7 @@ export const usersEntity: AdminEntity<UserValues> = {
   columns: 2,
   text: {
     title: 'User List',
-    description: 'The list of all Esports Central users',
+    description: 'The list of all PlantSwap users',
     create: 'Create User/Create a invitation',
     edit: 'Update a user',
     empty: 'No user yet!',
@@ -103,7 +103,7 @@ export const usersAccessEntity: AdminEntity<UserAccessValues> = {
   columns: 2,
   text: {
     title: 'User Access',
-    description: 'The list of all Esports Central users',
+    description: 'The list of all PlantSwap users',
     create: 'Create a User Access',
     edit: 'Update a user access',
     empty: 'No user access yet!',
@@ -162,7 +162,7 @@ export const usersTypeEntity: AdminEntity<UserTypeValues> = {
   columns: 1,
   text: {
     title: 'User Type',
-    description: 'The list of all Esports Central users',
+    description: 'The list of all PlantSwap users',
     create: 'Create User Type',
     edit: 'Update a user type',
     empty: 'No user type yet!',
@@ -205,8 +205,7 @@ export const usernamesEntity: AdminEntity<UsernameValues> = {
   columns: 2,
   text: {
     title: 'Username List',
-    description:
-      'The list of all Esports Central usernames used by active profile, username blocked, reserved or retired.',
+    description: 'The list of all PlantSwap usernames used by active profile, username blocked, reserved or retired.',
     create: 'Reserve/Block a username',
     empty: 'No user yet!',
   },

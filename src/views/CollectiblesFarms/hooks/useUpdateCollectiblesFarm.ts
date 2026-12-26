@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { fetchCollectiblesFarmsUserDataAsync } from 'state/actions'
+import { refreshCollectiblesFarmsUserData } from 'state/actions'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
 import { VERTICALGARDEN_GAS_LIMIT } from 'config'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
@@ -20,7 +20,7 @@ const useUpdateCollectiblesFarm = (cfId) => {
 
   const handleUpdate = useCallback(async () => {
     await updateCollectiblesFarm(collectiblesFarmContract)
-    fetchCollectiblesFarmsUserDataAsync(account).catch(console.error)
+    refreshCollectiblesFarmsUserData(account).catch(console.error)
   }, [account, collectiblesFarmContract])
 
   return { onUpdate: handleUpdate }

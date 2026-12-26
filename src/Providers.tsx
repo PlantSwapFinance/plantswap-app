@@ -11,12 +11,6 @@ import { RefreshContextProvider } from 'contexts/RefreshContext'
 import { EffectsProvider } from 'components/Effects3D'
 import { BnbBalanceProvider } from 'contexts/BnbBalanceContext'
 import { ToastsProvider } from 'contexts/ToastsContext'
-import { migrateLegacyLocalStorage } from 'state/persistence/migrateLegacyStorage'
-
-// One-shot migration: reads the legacy `redux-localstorage-simple` keys
-// into the new Zustand `persist` shape. Safe to call repeatedly — it
-// no-ops once the migration flag is set.
-migrateLegacyLocalStorage()
 
 const ThemeProviderWrapper = (props) => {
   const [isDark] = useThemeManager()

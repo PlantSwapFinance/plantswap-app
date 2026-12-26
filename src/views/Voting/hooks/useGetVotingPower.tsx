@@ -27,52 +27,50 @@ const initialState: State = {
   total: BIG_ZERO,
 }
 
+const fetchVotingPower = async (account: string, block?: number): Promise<State> => {
+  const blockNumber = block || (await simpleRpcProvider.getBlockNumber())
+  const eligiblePools = await getActivePools(blockNumber)
+  const poolAddresses = eligiblePools.map(({ contractAddress }) => getAddress(contractAddress))
+  const votingPower = await getVotingPower(account, poolAddresses, blockNumber)
+
+  return {
+    verificationHash: votingPower.verificationHash,
+    plantBalance: new BigNumber(votingPower.plantBalance),
+    plantBnbLpBalance: new BigNumber(votingPower.plantBnbLpBalance),
+    plantPoolBalance: new BigNumber(votingPower.plantPoolBalance),
+    poolsBalance: new BigNumber(votingPower.poolsBalance),
+    plantVaultBalance: new BigNumber(votingPower.plantVaultBalance),
+    total: new BigNumber(votingPower.total),
+  }
+}
+
 const useGetVotingPower = (block?: number, isActive = true): State & { isLoading: boolean } => {
   const { account } = useActiveWeb3React()
-  const [votingPower, setVotingPower] = useState(initialState)
-  const [isLoading, setIsLoading] = useState(!!account)
+  /** The last answer, with the wallet and block it is for. */
+  const [answer, setAnswer] = useState<{ account: string; block?: number; votingPower: State }>()
 
   useEffect(() => {
-    const fetchVotingPower = async () => {
-      setIsLoading(true)
+    if (!account || !isActive) return undefined
 
-      try {
-        const blockNumber = block || (await simpleRpcProvider.getBlockNumber())
-        const eligiblePools = await getActivePools(blockNumber)
-        const poolAddresses = eligiblePools.map(({ contractAddress }) => getAddress(contractAddress))
-        const {
-          plantBalance,
-          plantBnbLpBalance,
-          plantPoolBalance,
-          total,
-          poolsBalance,
-          plantVaultBalance,
-          verificationHash,
-        } = await getVotingPower(account, poolAddresses, blockNumber)
-
-        if (isActive) {
-          setVotingPower((prevVotingPower) => ({
-            ...prevVotingPower,
-            verificationHash,
-            plantBalance: new BigNumber(plantBalance),
-            plantBnbLpBalance: new BigNumber(plantBnbLpBalance),
-            plantPoolBalance: new BigNumber(plantPoolBalance),
-            poolsBalance: new BigNumber(poolsBalance),
-            plantVaultBalance: new BigNumber(plantVaultBalance),
-            total: new BigNumber(total),
-          }))
-        }
-      } finally {
-        setIsLoading(false)
-      }
+    let isCurrent = true
+    fetchVotingPower(account, block)
+      .catch((error) => {
+        console.error('Failed to fetch the voting power', error)
+        return initialState
+      })
+      .then((votingPower) => {
+        // The wallet can have changed meanwhile.
+        if (isCurrent) setAnswer({ account, block, votingPower })
+      })
+    return () => {
+      isCurrent = false
     }
+  }, [account, block, isActive])
 
-    if (account && isActive) {
-      fetchVotingPower()
-    }
-  }, [account, block, setVotingPower, isActive, setIsLoading])
+  // Compared on render, so that the voting power of the previous wallet is never shown.
+  const isAnswered = Boolean(account) && answer?.account === account && answer.block === block
 
-  return { ...votingPower, isLoading }
+  return { ...(isAnswered ? answer.votingPower : initialState), isLoading: Boolean(account) && !isAnswered }
 }
 
 export default useGetVotingPower

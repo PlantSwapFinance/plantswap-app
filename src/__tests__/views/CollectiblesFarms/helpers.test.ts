@@ -1,4 +1,5 @@
-import { acceptsVariant, getStakedNfts } from 'views/CollectiblesFarms/helpers'
+import { CollectiblesFarm } from 'state/types'
+import { acceptsVariant, getPendingReward, getStakedNfts } from 'views/CollectiblesFarms/helpers'
 
 describe('acceptsVariant', () => {
   it('takes every variant without a range', () => {
@@ -26,5 +27,13 @@ describe('getStakedNfts', () => {
 
   it('has none without records', () => {
     expect(getStakedNfts([], 0)).toEqual([])
+  })
+})
+
+describe('getPendingReward', () => {
+  it('is what the store has, and zero until it is read', () => {
+    const userData = { pendingReward: '270049300060787' } as unknown as CollectiblesFarm['userData']
+    expect(getPendingReward({ userData }).toFixed()).toBe('270049300060787')
+    expect(getPendingReward({}).toFixed()).toBe('0')
   })
 })

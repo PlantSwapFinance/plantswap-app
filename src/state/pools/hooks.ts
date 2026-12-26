@@ -18,6 +18,10 @@ export const useFetchPublicPoolsData = () => {
   }, [slowRefresh])
 }
 
+/** Whether the stakes in the store are those of `account`, and not of the wallet connected before it. */
+export const usePoolsUserDataLoaded = (account: string | undefined): boolean =>
+  usePoolsStore((state) => state.userDataLoaded && Boolean(account) && state.userDataAccount === account)
+
 export const usePools = (account): { pools: Pool[]; userDataLoaded: boolean } => {
   const { fastRefresh } = useRefresh()
   useEffect(() => {
@@ -27,6 +31,9 @@ export const usePools = (account): { pools: Pool[]; userDataLoaded: boolean } =>
   }, [account, fastRefresh])
 
   const pools = usePoolsStore((state) => state.data)
-  const userDataLoaded = usePoolsStore((state) => state.userDataLoaded)
-  return { pools: pools.map(transformPool), userDataLoaded }
+  const userDataLoaded = usePoolsUserDataLoaded(account)
+  return {
+    pools: pools.map((pool) => transformPool(userDataLoaded ? pool : { ...pool, userData: undefined })),
+    userDataLoaded,
+  }
 }

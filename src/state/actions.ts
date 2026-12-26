@@ -16,7 +16,7 @@ export {
 
 export {
   fetchCollectiblesFarmsPublicDataAsync,
-  fetchCollectiblesFarmsUserDataAsync,
+  refreshCollectiblesFarmsUserData,
   cfupdateUserRewardTokenAllowance,
   cfupdateUserIsApprovedForAl,
   cfupdateUserCollectiblesBalance,

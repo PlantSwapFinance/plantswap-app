@@ -32,9 +32,14 @@ export const LanguageProvider: React.FC<{ children?: React.ReactNode }> = ({ chi
       const codeFromStorage = getLanguageCodeFromLS()
 
       if (codeFromStorage !== EN.locale) {
-        const enLocale = languageMap.get(EN.locale)
-        const currentLocale = await fetchLocale(codeFromStorage)
-        languageMap.set(codeFromStorage, { ...enLocale, ...currentLocale })
+        try {
+          const enLocale = languageMap.get(EN.locale)
+          const currentLocale = await fetchLocale(codeFromStorage)
+          languageMap.set(codeFromStorage, { ...enLocale, ...currentLocale })
+        } catch (error) {
+          // The texts stay in English, and the choice stays saved for the next visit.
+          console.error(error)
+        }
       }
 
       setState((prevState) => ({
@@ -53,11 +58,22 @@ export const LanguageProvider: React.FC<{ children?: React.ReactNode }> = ({ chi
         isFetching: true,
       }))
 
-      const locale = await fetchLocale(language.locale)
-      const enLocale = languageMap.get(EN.locale)
+      try {
+        const locale = await fetchLocale(language.locale)
+        const enLocale = languageMap.get(EN.locale)
 
-      // Merge the EN locale to ensure that any locale fetched has all the keys
-      languageMap.set(language.locale, { ...enLocale, ...locale })
+        // Merge the EN locale to ensure that any locale fetched has all the keys
+        languageMap.set(language.locale, { ...enLocale, ...locale })
+      } catch (error) {
+        // Keep the current language, so that this one can be picked again.
+        console.error(error)
+        setState((prevState) => ({
+          ...prevState,
+          isFetching: false,
+        }))
+        return
+      }
+
       localStorage.setItem(LS_KEY, language.locale)
 
       setState((prevState) => ({

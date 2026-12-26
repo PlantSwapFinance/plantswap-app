@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { fetchCollectiblesFarmsUserDataAsync } from 'state/actions'
+import { refreshCollectiblesFarmsUserData } from 'state/actions'
 import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
 import { COLLECTIBLESFARM_GAS_LIMIT } from 'config'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
@@ -41,7 +41,7 @@ const useCollectiblesFarmStake = (cfId) => {
         })
         .catch(console.error)
 
-      fetchCollectiblesFarmsUserDataAsync(account).catch(console.error)
+      refreshCollectiblesFarmsUserData(account).catch(console.error)
     },
     [account, collectiblesFarmContract, cfId],
   )

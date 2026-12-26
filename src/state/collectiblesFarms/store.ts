@@ -11,6 +11,7 @@ import {
   fetchUserBalances,
   fetchUserRewardsHarvested,
   fetchUserExtraRewardsHarvested,
+  fetchUserPendingRewards,
 } from './fetchCollectiblesFarmsUser'
 
 export const initialState: CollectiblesFarmsState = {
@@ -35,7 +36,7 @@ export const setCollectiblesFarmsPublicData = (payload: any[]): void => {
   )
 }
 
-export const setCollectiblesFarmsUserData = (payload: any[]): void => {
+export const setCollectiblesFarmsUserData = (payload: any[], account: string): void => {
   useCollectiblesFarmsStore.setState(
     (state) => ({
       data: state.data.map((cf) => {
@@ -43,6 +44,7 @@ export const setCollectiblesFarmsUserData = (payload: any[]): void => {
         return userData ? { ...cf, userData } : cf
       }),
       userDataLoaded: true,
+      userDataAccount: account,
     }),
     false,
     'collectiblesFarms/setCollectiblesFarmsUserData',
@@ -56,10 +58,13 @@ export const updateCollectiblesFarmsUserData = (payload: {
   cfId: CollectiblesFarmId
   field: string
   value: unknown
+  account: string
 }): void => {
   useCollectiblesFarmsStore.setState(
     (state) => {
-      const { field, value, cfId } = payload
+      const { field, value, cfId, account } = payload
+      // The wallet changed meanwhile: the value is not the one of the wallet on screen.
+      if (state.userDataAccount !== account) return state
       const index = state.data.findIndex((cf) => String(cf.cfId) === String(cfId))
       if (index < 0) return state
       const updated = [...state.data]
@@ -87,7 +92,11 @@ export const fetchCollectiblesFarmsPublicData = async (): Promise<void> => {
   }
 }
 
+/** The wallet whose collectibles farms were last asked for. */
+let requestedAccount: string | undefined
+
 export const fetchCollectiblesFarmsUserData = async (account: string): Promise<void> => {
+  requestedAccount = account
   const allowancesRewardTokens = await fetchCollectiblesFarmsRewardTokenAllowance(account)
   const isApprovedForAlls = await fetchCollectiblesFarmsIsApprovedForAll(account)
   const collectiblesBalances = await fetchUserCollectiblesBalance(account)
@@ -95,6 +104,7 @@ export const fetchCollectiblesFarmsUserData = async (account: string): Promise<v
   const nftBalances = await fetchUserBalances(account)
   const rewardsHarvestedss = await fetchUserRewardsHarvested(account)
   const extraRewardsHarvesteds = await fetchUserExtraRewardsHarvested(account)
+  const pendingRewards = await fetchUserPendingRewards(account)
 
   const userData = collectiblesFarmsConfig.map((cf) => ({
     cfId: cf.cfId,
@@ -105,41 +115,59 @@ export const fetchCollectiblesFarmsUserData = async (account: string): Promise<v
     nftBalance: nftBalances[cf.cfId],
     rewardsHarvested: rewardsHarvestedss[cf.cfId],
     extraRewardsHarvested: extraRewardsHarvesteds[cf.cfId],
+    pendingReward: pendingRewards[cf.cfId],
   }))
-  setCollectiblesFarmsUserData(userData)
+  // The wallet changed meanwhile: these are not the stakes of the one on screen.
+  if (requestedAccount !== account) return
+  setCollectiblesFarmsUserData(userData, account)
+}
+
+/** After a transaction of `account`. Does nothing when another wallet is on screen by then. */
+export const refreshCollectiblesFarmsUserData = async (account: string): Promise<void> => {
+  if (requestedAccount === account) await fetchCollectiblesFarmsUserData(account)
 }
 
 export const cfupdateUserRewardTokenAllowance = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const allowancesRewardTokens = await fetchCollectiblesFarmsRewardTokenAllowance(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'allowancesRewardToken', value: allowancesRewardTokens[cfId] })
+  updateCollectiblesFarmsUserData({
+    cfId,
+    field: 'allowancesRewardToken',
+    value: allowancesRewardTokens[cfId],
+    account,
+  })
 }
 
 export const cfupdateUserIsApprovedForAl = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const isApprovedForAlls = await fetchCollectiblesFarmsIsApprovedForAll(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'isApprovedForAll', value: isApprovedForAlls[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'isApprovedForAll', value: isApprovedForAlls[cfId], account })
 }
 
 export const cfupdateUserCollectiblesBalance = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const collectiblesBalances = await fetchUserCollectiblesBalance(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesBalance', value: collectiblesBalances[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesBalance', value: collectiblesBalances[cfId], account })
 }
 
 export const cfupdateUserCollectiblesUse = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const collectiblesUses = await fetchUserCollectiblesUses(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesUse', value: collectiblesUses[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'collectiblesUse', value: collectiblesUses[cfId], account })
 }
 
 export const cfupdateUserBalances = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const nftBalances = await fetchUserBalances(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'nftBalance', value: nftBalances[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'nftBalance', value: nftBalances[cfId], account })
 }
 
 export const cfupdateUserRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const rewardsHarvestedss = await fetchUserRewardsHarvested(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'rewardsHarvested', value: rewardsHarvestedss[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'rewardsHarvested', value: rewardsHarvestedss[cfId], account })
 }
 
 export const cfupdateUserExtraRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const extraRewardsHarvesteds = await fetchUserExtraRewardsHarvested(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'extraRewardsHarvested', value: extraRewardsHarvesteds[cfId] })
+  updateCollectiblesFarmsUserData({
+    cfId,
+    field: 'extraRewardsHarvested',
+    value: extraRewardsHarvesteds[cfId],
+    account,
+  })
 }

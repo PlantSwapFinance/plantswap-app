@@ -4,7 +4,7 @@ import { CollectiblesFarm } from 'state/types'
 import { formatAmount, toFarmToken } from 'components/FarmView/helpers'
 import { getTowerSize } from 'components/FarmView/layout'
 import { FarmViewItem } from 'components/FarmView/types'
-import { getCollectiblesFarmApr, getStakedCount } from './helpers'
+import { getCollectiblesFarmApr, getPendingReward, getStakedCount } from './helpers'
 
 /**
  * Maps a collectibles farm, as the page already holds it, to its tower and
@@ -38,7 +38,7 @@ export const toFarmViewItem = (
       rewardTokens: [toFarmToken(stakingRewardToken)],
       isFinished: Boolean(isFinished),
       isStaked: stakedCount > 0,
-      hasPendingReward: false,
+      hasPendingReward: getPendingReward(collectiblesFarm).gt(0),
       size: getTowerSize(0),
     },
     title: label,

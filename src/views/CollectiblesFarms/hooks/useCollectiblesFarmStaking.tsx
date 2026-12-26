@@ -1,6 +1,7 @@
 import { Staking, useStakeModals } from 'components/PoolList/staking'
 import Balance from 'components/Balance'
-import { useCollectiblesFarmsStore } from 'state/collectiblesFarms/store'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
+import { useCollectiblesFarmsUserDataLoaded } from 'state/collectiblesFarms/hooks'
 import { useGetCollectibles } from 'state/hooks'
 import { CollectiblesFarm } from 'state/types'
 import StakeModal from '../components/CollectiblesFarmCard/Modals/StakeModal'
@@ -9,7 +10,8 @@ import { getStakedCount } from '../helpers'
 /** The wallet's collectibles in a farm, as the shared stake actions need them. The modal asks for the approval. */
 const useCollectiblesFarmStaking = (collectiblesFarm: CollectiblesFarm): Staking => {
   const { nftsInWallet } = useGetCollectibles()
-  const isLoading = !useCollectiblesFarmsStore((state) => state.userDataLoaded)
+  const { account } = useActiveWeb3React()
+  const isLoading = !useCollectiblesFarmsUserDataLoaded(account)
   const stakedCount = getStakedCount(collectiblesFarm)
   const { onStake, onUnstake } = useStakeModals({
     symbol: 'Gardeners',

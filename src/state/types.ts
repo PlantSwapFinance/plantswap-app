@@ -112,6 +112,8 @@ export interface CollectiblesFarm extends CollectiblesFarmConfig {
     nftBalance: BigNumber
     rewardsHarvested: BigNumber
     extraRewardsHarvested: BigNumber
+    /** PLANT earned up to the farm's last reward update, for all the staked collectibles. */
+    pendingReward: BigNumber
     userTokens: {
       tokenId: number
       nft: {
@@ -246,11 +248,15 @@ export interface VerticalGardensState {
 export interface CollectiblesFarmsState {
   data: CollectiblesFarm[]
   userDataLoaded: boolean
+  /** The wallet the `userData` belongs to. It lags behind the connected one after a switch. */
+  userDataAccount?: string
 }
 
 export interface PoolsState {
   data: Pool[]
   userDataLoaded: boolean
+  /** The wallet the `userData` belongs to. It lags behind the connected one after a switch. */
+  userDataAccount?: string
 }
 
 export interface ProfileState {

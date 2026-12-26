@@ -1,4 +1,9 @@
 import { persist, createJSONStorage, PersistOptions, StorageValue } from 'zustand/middleware'
+import { migrateLegacyLocalStorage } from './migrateLegacyStorage'
+
+// A persisted store reads localStorage while its module loads. They all import
+// this file, so here the migration runs before any of them does.
+migrateLegacyLocalStorage()
 
 /**
  * Project defaults for `zustand/middleware` `persist`.

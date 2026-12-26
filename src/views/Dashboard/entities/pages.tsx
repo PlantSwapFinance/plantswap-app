@@ -35,7 +35,7 @@ export const pagesEntity: AdminEntity<PageValues> = {
   path: 'pages',
   text: {
     title: 'Page List',
-    description: 'The list of all Esports Central pages',
+    description: 'The list of all PlantSwap pages',
     create: 'Create a page',
     edit: 'Update a page',
     empty: 'No page yet!',
@@ -57,7 +57,7 @@ export const pagesAccessEntity: AdminEntity<PageValues> = {
   path: 'pagesAccess',
   text: {
     title: 'Page Access',
-    description: 'The list of all Esports Central pages',
+    description: 'The list of all PlantSwap pages',
     create: 'Create a Page Access',
     edit: 'Update a page access',
     empty: 'No page yet!',

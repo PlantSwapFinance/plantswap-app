@@ -50,7 +50,7 @@ const HarvestCard = () => {
           )
           toastSuccess(
             `${t('Harvested')}!`,
-            t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'CAKE' }),
+            t('Your %symbol% earnings have been sent to your wallet!', { symbol: 'PLANT' }),
           )
           play('harvest', { origin: originOf(button), amount: getBalanceNumber(farmWithBalance.balance) })
         } catch (error) {

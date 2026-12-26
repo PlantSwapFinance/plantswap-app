@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { fetchCollectiblesFarmsUserDataAsync } from 'state/actions'
+import { refreshCollectiblesFarmsUserData } from 'state/actions'
 import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
@@ -35,7 +35,7 @@ const useUnstakeCollectiblesFarm = (cfId) => {
         })
         .catch(console.error)
 
-      fetchCollectiblesFarmsUserDataAsync(account).catch(console.error)
+      refreshCollectiblesFarmsUserData(account).catch(console.error)
     },
     [account, collectiblesFarmContract, cfId],
   )

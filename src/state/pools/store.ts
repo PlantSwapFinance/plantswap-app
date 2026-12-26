@@ -43,7 +43,7 @@ export const setPoolsPublicData = (payload: PoolPublicData[]): void => {
   )
 }
 
-export const setPoolsUserData = (payload: any[]): void => {
+export const setPoolsUserData = (payload: any[], account: string): void => {
   usePoolsStore.setState(
     (state) => ({
       data: state.data.map((pool) => {
@@ -51,16 +51,24 @@ export const setPoolsUserData = (payload: any[]): void => {
         return userPoolData ? { ...pool, userData: userPoolData } : pool
       }),
       userDataLoaded: true,
+      userDataAccount: account,
     }),
     false,
     'pools/setPoolsUserData',
   )
 }
 
-export const updatePoolsUserData = (payload: { sousId: number; field: string; value: unknown }): void => {
+export const updatePoolsUserData = (payload: {
+  sousId: number
+  field: string
+  value: unknown
+  account: string
+}): void => {
   usePoolsStore.setState(
     (state) => {
-      const { field, value, sousId } = payload
+      const { field, value, sousId, account } = payload
+      // The wallet changed meanwhile: the value is not the one of the wallet on screen.
+      if (state.userDataAccount !== account) return state
       const index = state.data.findIndex((p) => p.sousId === sousId)
       if (index < 0) return state
       const updated = [...state.data]
@@ -131,7 +139,11 @@ export const fetchPoolsStakingLimits = async (): Promise<void> => {
   setPoolsPublicData(stakingLimitData as Pool[])
 }
 
+/** The wallet whose pools were last asked for. */
+let requestedAccount: string | undefined
+
 export const fetchPoolsUserData = async (account: string): Promise<void> => {
+  requestedAccount = account
   const allowances = await fetchPoolsAllowance(account)
   const stakingTokenBalances = await fetchUserBalances(account)
   const stakedBalances = await fetchUserStakeBalances(account)
@@ -145,25 +157,27 @@ export const fetchPoolsUserData = async (account: string): Promise<void> => {
     pendingReward: pendingRewards[pool.sousId],
   }))
 
-  setPoolsUserData(userData)
+  // The wallet changed meanwhile: these are not the stakes of the one on screen.
+  if (requestedAccount !== account) return
+  setPoolsUserData(userData, account)
 }
 
 export const updateUserAllowance = async (sousId: number, account: string): Promise<void> => {
   const allowances = await fetchPoolsAllowance(account)
-  updatePoolsUserData({ sousId, field: 'allowance', value: allowances[sousId] })
+  updatePoolsUserData({ sousId, field: 'allowance', value: allowances[sousId], account })
 }
 
 export const updateUserBalance = async (sousId: number, account: string): Promise<void> => {
   const tokenBalances = await fetchUserBalances(account)
-  updatePoolsUserData({ sousId, field: 'stakingTokenBalance', value: tokenBalances[sousId] })
+  updatePoolsUserData({ sousId, field: 'stakingTokenBalance', value: tokenBalances[sousId], account })
 }
 
 export const updateUserStakedBalance = async (sousId: number, account: string): Promise<void> => {
   const stakedBalances = await fetchUserStakeBalances(account)
-  updatePoolsUserData({ sousId, field: 'stakedBalance', value: stakedBalances[sousId] })
+  updatePoolsUserData({ sousId, field: 'stakedBalance', value: stakedBalances[sousId], account })
 }
 
 export const updateUserPendingReward = async (sousId: number, account: string): Promise<void> => {
   const pendingRewards = await fetchUserPendingRewards(account)
-  updatePoolsUserData({ sousId, field: 'pendingReward', value: pendingRewards[sousId] })
+  updatePoolsUserData({ sousId, field: 'pendingReward', value: pendingRewards[sousId], account })
 }

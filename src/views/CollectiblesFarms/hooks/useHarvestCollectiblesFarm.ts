@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { cfupdateUserRewardsHarvested } from 'state/collectiblesFarms'
+import { refreshCollectiblesFarmsUserData } from 'state/collectiblesFarms'
 import { fetchUserStakedTokenIds } from 'state/collectiblesFarms/fetchCollectiblesFarmsUser'
 import { useCollectiblesFarmingPool } from 'hooks/useContract'
 import { COLLECTIBLESFARM_GAS_LIMIT } from 'config'
@@ -29,8 +29,8 @@ const useCollectiblesFarmHarvest = (cfId) => {
 
   const handleHarvest = useCallback(async () => {
     await harvestCollectiblesFarm(collectiblesFarmContract, account)
-    cfupdateUserRewardsHarvested(cfId, account)
-  }, [account, collectiblesFarmContract, cfId])
+    refreshCollectiblesFarmsUserData(account).catch(console.error)
+  }, [account, collectiblesFarmContract])
 
   return { onReward: handleHarvest }
 }

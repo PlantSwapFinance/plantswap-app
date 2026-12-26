@@ -24,6 +24,10 @@ export const getCollectiblesFarmApr = (collectiblesFarm: CollectiblesFarm, block
 export const getStakedCount = (collectiblesFarm: CollectiblesFarm): number =>
   toSafeBigNumber(collectiblesFarm.userData?.collectiblesBalance).toNumber()
 
+/** The PLANT the wallet can harvest, in the token's smallest unit. */
+export const getPendingReward = (collectiblesFarm: Pick<CollectiblesFarm, 'userData'>): BigNumber =>
+  toSafeBigNumber(collectiblesFarm.userData?.pendingReward)
+
 /** What the farm pays, and which collectibles it takes. */
 export const getTitles = (
   { label, stakingRewardToken, collectiblesFarmMasterGardenerAllocPt }: CollectiblesFarm,

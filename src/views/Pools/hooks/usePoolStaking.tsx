@@ -2,7 +2,8 @@ import { PoolCategory } from 'config/constants/types'
 import { useTranslation } from 'contexts/Localization'
 import { StakedTokenAmount, Staking, useStakeModals } from 'components/PoolList/staking'
 import { useERC20 } from 'hooks/useContract'
-import { usePoolsStore } from 'state/pools/store'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
+import { usePoolsUserDataLoaded } from 'state/pools/hooks'
 import { Pool } from 'state/types'
 import { getAddress } from 'utils/addressHelpers'
 import StakeModal from '../components/StakeModal'
@@ -13,8 +14,9 @@ const usePoolStaking = (pool: Pool): Staking => {
   const { sousId, stakingToken, earningToken, stakingTokenPrice, stakingLimit, isFinished, poolCategory } = pool
   const { allowance, stakedBalance, stakingTokenBalance } = pool.userData
   const { t } = useTranslation()
+  const { account } = useActiveWeb3React()
   // `usePools` fills in zeros while the wallet's data is loading, which would ask it to approve again.
-  const isLoading = !usePoolsStore((state) => state.userDataLoaded)
+  const isLoading = !usePoolsUserDataLoaded(account)
   const { symbol } = stakingToken
 
   const stakingTokenContract = useERC20(stakingToken.address ? getAddress(stakingToken.address) : '')

@@ -6,8 +6,7 @@ import PoolCard from 'components/PoolList/PoolCard'
 import { ActionTitle, CardStake } from 'components/PoolList/staking'
 import { AprRow } from 'components/PoolList/TokenApr'
 import { CollectiblesFarm } from 'state/types'
-import { BIG_ZERO } from 'utils/bigNumber'
-import { getStakedCount, getTitles } from '../../helpers'
+import { getPendingReward, getStakedCount, getTitles } from '../../helpers'
 import useCollectiblesFarmStaking from '../../hooks/useCollectiblesFarmStaking'
 import CollectiblesFarmApr from '../CollectiblesFarmApr'
 import CollectiblesFarmDetails from '../CollectiblesFarmDetails'
@@ -29,8 +28,7 @@ const CardActions: React.FC<CollectiblesFarmProps> = ({ collectiblesFarm }) => {
         <>
           <ActionTitle highlighted={stakingRewardToken.symbol}>{t('Earned')}</ActionTitle>
           <HarvestActions
-            // The pending reward is not read from the contract yet.
-            earnings={BIG_ZERO}
+            earnings={getPendingReward(collectiblesFarm)}
             stakingRewardToken={stakingRewardToken}
             cfId={cfId}
             stakingExtraRewardTokenPrice={stakingExtraRewardTokenPrice}

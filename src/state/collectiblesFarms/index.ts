@@ -4,7 +4,7 @@ export {
   setCollectiblesFarmsUserData,
   updateCollectiblesFarmsUserData,
   fetchCollectiblesFarmsPublicData as fetchCollectiblesFarmsPublicDataAsync,
-  fetchCollectiblesFarmsUserData as fetchCollectiblesFarmsUserDataAsync,
+  refreshCollectiblesFarmsUserData,
   cfupdateUserRewardTokenAllowance,
   cfupdateUserIsApprovedForAl,
   cfupdateUserCollectiblesBalance,

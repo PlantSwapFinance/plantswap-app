@@ -106,6 +106,8 @@ export const fetchUserStakedTokenIds = async (account: string, farmAddress: stri
   const [[depositCount]] = await multicall(collectiblesFarmABI, [
     { address: farmAddress, name: 'collectiblesUse', params: [account] },
   ])
+  if (Number(depositCount) === 0) return []
+
   const deposits = await multicall(
     collectiblesFarmABI,
     Array.from({ length: Number(depositCount) }, (_, index) => ({
@@ -121,6 +123,29 @@ export const fetchUserStakedTokenIds = async (account: string, farmAddress: stri
   )
 
   return tokenIds.filter((_, index) => stakes[index].stakedBlock > 0n && !stakes[index].isEscrowed)
+}
+
+/**
+ * The PLANT each farm owes the account, over all the collectibles it has staked there.
+ * The contract counts up to its last reward update, so a harvest, which updates it first, can pay more.
+ */
+export const fetchUserPendingRewards = async (account: string): Promise<Record<number, string>> => {
+  const pendingRewards = await Promise.all(
+    collectiblesFarmsConfig.map(async ({ cfId, collectiblesFarmingPoolContract }) => {
+      const address = getAddress(collectiblesFarmingPoolContract)
+      const tokenIds = await fetchUserStakedTokenIds(account, address)
+      if (tokenIds.length === 0) return [cfId, '0']
+
+      // Each answer is the PLANT, the extra token and the number of blocks they were earned in.
+      const answers = await multicall<bigint[][]>(
+        collectiblesFarmABI,
+        tokenIds.map((tokenId) => ({ address, name: 'pendingReward', params: [account, tokenId] })),
+      )
+      return [cfId, answers.reduce((total, [reward]) => total + reward, 0n).toString()]
+    }),
+  )
+
+  return Object.fromEntries(pendingRewards)
 }
 
 export const fetchUserRewardsHarvested = async (account) => {

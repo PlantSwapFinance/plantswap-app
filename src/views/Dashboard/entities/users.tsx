@@ -208,7 +208,7 @@ export const usernamesEntity: AdminEntity<UsernameValues> = {
   fields: [{ name: 'username', label: 'Username', required: true }],
   api: {
     readAll: usernamesApi.readAllUsernames,
-    create: usersApi.createUsers,
+    create: usernamesApi.createUsernames,
     remove: usernamesApi.deleteUsernames,
   },
   renderRow: ({ userId, username }) => (

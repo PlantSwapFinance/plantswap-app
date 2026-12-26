@@ -2,95 +2,61 @@ import * as THREE from 'three'
 import React, { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import BlobShadows from '../BlobShadows'
+import BurnFlakes from '../BurnFlakes'
 import CoinStream from '../CoinStream'
-import Embers from '../Embers'
 import Forest, { FOREST_SPOTS } from '../Forest'
 import ShareSign from '../ShareSign'
-import { LANES, LaneId, getChestFill, getFireStrength } from '../coinFlow'
-import { PAINTED, STEM, mergeParts, paint } from '../geometry'
+import { LANES, LaneId, getChestFill } from '../coinFlow'
+import { PAINTED, mergeParts, paint } from '../geometry'
 import { useJourneyState } from '../journeyState'
 import { useModels } from '../models'
-import type { JourneyPalette } from '../palette'
-import { CHEST, FIRE_PIT, TREES_LANE_END } from '../world'
+import { CHEST, BURN_BASIN, TREES_LANE_END } from '../world'
 
 export type LaneLabels = Record<LaneId, string>
 
 const SIGNS: Record<LaneId, { position: [number, number, number]; color: string }> = {
   trees: { position: [TREES_LANE_END.x, 0, 3.9], color: '#2b6e37' },
-  burn: { position: [FIRE_PIT.x, 0, 3.9], color: '#c2410c' },
+  burn: { position: [BURN_BASIN.x, 0, 3.9], color: '#56635c' },
   treasury: { position: [CHEST.x + 0.1, 0, 3.9], color: '#8a6100' },
 }
 /** Signs lean back to face the camera, which looks down on this stop. */
 const SIGN_TILT = -0.42
 
 const BLOBS = [
-  { x: FIRE_PIT.x, z: FIRE_PIT.z, width: 3.4, depth: 3 },
+  { x: BURN_BASIN.x, z: BURN_BASIN.z, width: 3.4, depth: 3 },
   { x: CHEST.x, z: CHEST.z, width: 2.9, depth: 2.2 },
   ...Object.values(SIGNS).map(({ position }) => ({ x: position[0], z: position[2] - 0.2, width: 2.6, depth: 0.9 })),
 ]
 
-const createPit = (): THREE.BufferGeometry => {
-  const stones = Array.from({ length: 11 }, (_, i) => {
-    const angle = (i / 11) * Math.PI * 2
-    return paint(new THREE.DodecahedronGeometry(0.25), i % 2 ? '#8d8a85' : '#a5a19a', {
-      position: [Math.cos(angle) * 0.95, 0.13, Math.sin(angle) * 0.95],
-      rotation: [i, i * 2, 0],
-      scale: [1, 0.85 + (i % 3) * 0.12, 1],
+/** A round basin of cut stone, dark and still inside. */
+const createBasin = (): THREE.BufferGeometry => {
+  const blocks = Array.from({ length: 12 }, (_, i) => {
+    const angle = (i / 12) * Math.PI * 2
+    return paint(new THREE.BoxGeometry(0.52, 0.5, 0.26), i % 2 ? '#8f948f' : '#a3a8a2', {
+      position: [Math.sin(angle) * 0.95, 0.25, Math.cos(angle) * 0.95],
+      rotation: [0, angle, 0],
     })
   })
   return mergeParts([
-    ...stones,
-    paint(new THREE.CylinderGeometry(0.9, 0.9, 0.06, 14), '#2a1a14', { position: [0, 0.05, 0] }),
-    ...[0.3, 1.4, 2.5].map((yaw) =>
-      paint(new THREE.CylinderGeometry(0.09, 0.09, 1.2, 6), STEM, {
-        position: [0, 0.2, 0],
-        rotation: [Math.PI / 2 - 0.12, yaw, 0],
-      }),
-    ),
+    ...blocks,
+    paint(new THREE.TorusGeometry(0.95, 0.1, 6, 28), '#bcc1ba', {
+      position: [0, 0.52, 0],
+      rotation: [Math.PI / 2, 0, 0],
+    }),
+    paint(new THREE.CylinderGeometry(0.88, 0.88, 0.04, 28), '#39423d', { position: [0, 0.4, 0] }),
   ])
 }
 
-const createFlames = (): THREE.BufferGeometry =>
-  mergeParts([
-    paint(new THREE.ConeGeometry(0.5, 1.25, 6), '#ff6a1a', { position: [0, 0.62, 0] }),
-    paint(new THREE.ConeGeometry(0.28, 0.85, 5), '#ff4d0d', { position: [0.36, 0.42, 0.1], rotation: [0, 0, -0.16] }),
-    paint(new THREE.ConeGeometry(0.27, 0.8, 5), '#ff4d0d', { position: [-0.34, 0.4, 0.16], rotation: [0, 0, 0.18] }),
-    paint(new THREE.ConeGeometry(0.3, 0.75, 6), '#ffc93c', { position: [0.02, 0.4, 0.3] }),
-  ])
-
-/** The burn lane ends here: coins fall in and leave as embers. */
-const FirePit: React.FC<{ additiveEmbers: boolean }> = ({ additiveEmbers }) => {
-  const journey = useJourneyState()
-  const flames = useRef<THREE.Mesh>(null)
-  const pit = useMemo(createPit, [])
-  const flameGeometry = useMemo(createFlames, [])
-  useEffect(
-    () => () => {
-      pit.dispose()
-      flameGeometry.dispose()
-    },
-    [pit, flameGeometry],
-  )
-
-  useFrame(() => {
-    if (!flames.current) return
-    const { time } = journey
-    // Embers of a flame before the first coin, a real fire after it.
-    const strength = 0.3 + 0.7 * getFireStrength(journey.flow)
-    const flicker = 1 + Math.sin(time * 11) * 0.06 + Math.sin(time * 17.3) * 0.05
-    flames.current.scale.set(strength * (2 - flicker), strength * flicker, strength * (2 - flicker))
-    flames.current.rotation.y = Math.sin(time * 2.1) * 0.25
-  })
-
+/** The burn lane ends here: coins fall in, and are gone for good. */
+const BurnBasin: React.FC = () => {
+  const basin = useMemo(createBasin, [])
+  useEffect(() => () => basin.dispose(), [basin])
   return (
-    <group position={[FIRE_PIT.x, 0, FIRE_PIT.z]}>
-      <mesh geometry={pit}>
+    <group position={[BURN_BASIN.x, 0, BURN_BASIN.z]}>
+      <mesh geometry={basin} castShadow receiveShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
-      <mesh ref={flames} geometry={flameGeometry} position={[0, 0.12, 0]}>
-        <meshBasicMaterial vertexColors toneMapped={false} />
-      </mesh>
-      <Embers additive={additiveEmbers} position={[0, 0.2, 0]} />
+      <BurnFlakes position={[0, 0.4, 0]} />
     </group>
   )
 }
@@ -161,7 +127,7 @@ const Chest: React.FC = () => {
 
   return (
     <group position={[CHEST.x, 0, CHEST.z]} rotation={[0, -0.12, 0]}>
-      <mesh geometry={chest}>
+      <mesh geometry={chest} castShadow receiveShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
       <mesh ref={gold} geometry={goldGeometry}>
@@ -172,18 +138,17 @@ const Chest: React.FC = () => {
 }
 
 interface FundSplitStopProps {
-  palette: JourneyPalette
   labels: LaneLabels
 }
 
-/** The Development Fund: the river forks into trees, fire and treasury, 45/45/10. */
-const FundSplitStop: React.FC<FundSplitStopProps> = ({ palette, labels }) => {
+/** The Development Fund: the river forks into trees, burned PLANT and treasury, 45/45/10. */
+const FundSplitStop: React.FC<FundSplitStopProps> = ({ labels }) => {
   const models = useModels()
   return (
     <>
       <BlobShadows blobs={BLOBS} />
       <Forest />
-      <FirePit additiveEmbers={palette.additiveEmbers} />
+      <BurnBasin />
       <Chest />
       {LANES.map(({ id, share }) => (
         <ShareSign

@@ -6,16 +6,21 @@ import Scene3D from 'components/Scene3D/Scene3D'
 import type { Hotspots } from '../land/hotspots'
 import type { LandScene } from '../land/landModel'
 import Backdrop from './Backdrop'
+import Ground from './Ground'
 import JourneyCamera, { JourneyWorld } from './JourneyCamera'
 import JourneyDebug from './JourneyDebug'
-import { STOPS } from './journeyMap'
+import { JOURNEY_END, STOPS } from './journeyMap'
 import { JourneyStateContext, createJourneyState, useJourneyState } from './journeyState'
 import { getPalette } from './palette'
+import LeafDrift from './LeafDrift'
+import Meadow from './Meadow'
 import ReadySignal from './ReadySignal'
 import FarmStop from './stops/FarmStop'
 import FundSplitStop, { LaneLabels } from './stops/FundSplitStop'
+import LogoFieldStop from './stops/LogoFieldStop'
 import SeedStop from './stops/SeedStop'
-import { FARM, FORK } from './world'
+import StoryStop from './stops/StoryStop'
+import { FARM, FORK, LOGO_FIELD, STORY } from './world'
 import { ModelsContext } from './models'
 import useScrollProgress, { SectionRefs } from './useScrollProgress'
 
@@ -55,17 +60,12 @@ const Visit: React.FC<{ from: number; to: number; x: number; children: React.Rea
 }
 
 /** The journey's own ground ends behind its horizon. This one carries on under the other places. */
-const WorldGround: React.FC<{ color: string }> = ({ color }) => (
-  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[20, -0.02, -80]}>
-    <planeGeometry args={[420, 420]} />
-    <meshLambertMaterial color={color} />
-  </mesh>
-)
+const WORLD_GROUND = { size: [420, 420] as [number, number], position: [20, -0.02, -80] as [number, number, number] }
 
-const INITIAL_CAMERA = { position: [0.2, 1, 5.4] as [number, number, number], near: 0.1, far: 120 }
+const INITIAL_CAMERA = { position: [0.2, 1, 5.4] as [number, number, number], near: 0.1, far: 160 }
 
 export interface HomeJourneyProps {
-  /** The hero, the farm and the Development Fund sections. */
+  /** The hero, the farm, the story, the Development Fund and the field sections. */
   sections: SectionRefs
   isDark: boolean
   labels: LaneLabels
@@ -84,7 +84,7 @@ export interface HomeJourneyProps {
 
 /**
  * The home page as one place: from a seed, through the farm, to the forest
- * the Development Fund plants. Decorative: the page's own text says it all.
+ * the Development Fund plants, and over it to a field that is the logo. Decorative: the page's own text says it all.
  * Loaded lazily, inside a <Scene3DBoundary>.
  */
 const HomeJourney: React.FC<HomeJourneyProps> = ({
@@ -117,7 +117,7 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({
 
   return (
     <>
-      <Scene3D decorative paused={paused} camera={INITIAL_CAMERA}>
+      <Scene3D decorative shadows="soft" paused={paused} camera={INITIAL_CAMERA}>
         <JourneyStateContext.Provider value={journey}>
           <JourneyCamera scrollProgress={scrollProgress} world={world} />
           <Backdrop palette={palette} />
@@ -128,11 +128,19 @@ const HomeJourney: React.FC<HomeJourneyProps> = ({
             <Visit x={FARM.x} from={STOPS.seedEnd - 0.12} to={STOPS.fundStart + 0.05}>
               <FarmStop palette={palette} />
             </Visit>
-            <Visit x={FORK.x} from={STOPS.farmEnd - 0.05} to={1}>
-              <FundSplitStop palette={palette} labels={labels} />
+            <Visit x={STORY.x} from={STOPS.farmEnd - 0.05} to={STOPS.fundStart}>
+              <StoryStop />
+            </Visit>
+            <Visit x={FORK.x} from={STOPS.farmEnd - 0.05} to={STOPS.fieldStart}>
+              <FundSplitStop labels={labels} />
             </Visit>
           </ModelsContext.Provider>
-          {children && <WorldGround color={palette.ground} />}
+          <Visit x={LOGO_FIELD.x} from={STOPS.fundEnd} to={JOURNEY_END}>
+            <LogoFieldStop palette={palette} />
+          </Visit>
+          <Meadow palette={palette} />
+          <LeafDrift />
+          {children && <Ground palette={palette} {...WORLD_GROUND} />}
           {children}
           <ReadySignal onReady={onReady} />
           {debug && <JourneyDebug output={debugPanel} />}

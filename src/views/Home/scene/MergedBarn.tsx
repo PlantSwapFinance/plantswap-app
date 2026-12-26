@@ -70,7 +70,14 @@ const MergedBarn: React.FC<ThreeElements['group']> = (props) => {
   return (
     <group {...props} dispose={null}>
       {meshes.map(({ material, geometry }) => (
-        <mesh key={material.uuid} geometry={geometry} material={material} position={[0, MODEL_FLOOR_OFFSET, 0]} />
+        <mesh
+          key={material.uuid}
+          geometry={geometry}
+          material={material}
+          position={[0, MODEL_FLOOR_OFFSET, 0]}
+          castShadow
+          receiveShadow
+        />
       ))}
       {/* The model's round sign over the door is blank. */}
       <mesh

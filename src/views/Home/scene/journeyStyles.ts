@@ -21,12 +21,12 @@ export const JourneyScrim = styled.div`
     &::before {
       content: '';
       position: absolute;
-      inset: -28px -32px;
+      inset: -52px -72px;
       z-index: -1;
-      border-radius: 48px;
+      border-radius: 140px;
       background: ${({ theme }) => theme.colors.background};
-      opacity: 0.93;
-      filter: blur(16px);
+      opacity: 0.9;
+      filter: blur(34px);
       pointer-events: none;
     }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { LANES } from './coinFlow'
 import { smoothRamp } from './journeyMap'
-import { CHEST, FARM, FIRE_PIT, FORK, RIVER_WIDTH, TREES_LANE_END } from './world'
+import { CHEST, FARM, BURN_BASIN, FORK, RIVER_WIDTH, TREES_LANE_END } from './world'
 
 /** From the crop rows of the farm, up and over the field, down to the fork. Shared by the three lanes. */
 const TRUNK: [number, number, number][] = [
@@ -23,7 +23,7 @@ const BRANCHES: Record<(typeof LANES)[number]['id'], [number, number, number][]>
   burn: [
     [FORK.x, 0.45, FORK.z + 1.7],
     [FORK.x, 0.45, FORK.z + 3.7],
-    [FIRE_PIT.x, 0.55, FIRE_PIT.z - 1],
+    [BURN_BASIN.x, 0.55, BURN_BASIN.z - 1],
   ],
   treasury: [
     [FORK.x + 1.3, 0.45, FORK.z + 1.7],

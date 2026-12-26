@@ -1,4 +1,5 @@
 import React from 'react'
+import donations from 'config/constants/donations'
 import { useTotalSupply, FetchStatus } from 'hooks/useTokenBalance'
 import { getBalanceNumber, formatLocalisedCompactNumber } from 'utils/formatBalance'
 import { usePricePlantBusd } from 'state/farms/hooks'
@@ -37,7 +38,7 @@ const PlantDataRow: React.FC<PlantDataRowProps> = ({ burnedBalance, burnedStatus
   const plantPriceBusd = usePricePlantBusd()
   const mcap = plantSupply !== undefined ? plantPriceBusd.times(plantSupply) : undefined
   const mcapString = mcap ? formatLocalisedCompactNumber(mcap.toNumber()) : ''
-  const ecologicalContributionString = formatLocalisedCompactNumber(10500)
+  const ecologicalContributionString = donations.reduce((sum, { amountUsd }) => sum + amountUsd, 0).toLocaleString()
 
   return (
     <StatRow $columns={5}>

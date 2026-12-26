@@ -7,7 +7,7 @@ import { clamp01, ramp } from './journeyMap'
 import { useJourneyState } from './journeyState'
 import { RIVER_SAMPLES, getRiverPoint } from './riverPath'
 import useCoinModel from './useCoinModel'
-import { CHEST, FIRE_PIT } from './world'
+import { CHEST, BURN_BASIN } from './world'
 import type { TreeSpot } from './forestLayout'
 
 const COIN_SCALE = 0.42
@@ -16,7 +16,7 @@ const DROP_AT = 0.9
 /** Keeps coins inside the edges of their lane. */
 const EDGE = 0.1
 
-const LANE_COLORS = { trees: '#4fbf63', burn: '#ff8a3c', treasury: '#ffcf4a' }
+const LANE_COLORS = { trees: '#4fbf63', burn: '#c3b7a2', treasury: '#ffcf4a' }
 
 const RIBBON_VERTEX = /* glsl */ `
   attribute float aTrip;
@@ -105,7 +105,7 @@ const CoinStream: React.FC<CoinStreamProps> = ({ trees }) => {
     return Array.from({ length: count }, (_, i) => {
       const lane = getLaneIndex(i)
       const { id } = LANES[lane]
-      let end = { x: FIRE_PIT.x, z: FIRE_PIT.z }
+      let end = { x: BURN_BASIN.x, z: BURN_BASIN.z }
       if (id === 'treasury') end = { x: CHEST.x, z: CHEST.z }
       if (id === 'trees') {
         end = trees[planted % trees.length]
@@ -166,6 +166,7 @@ const CoinStream: React.FC<CoinStreamProps> = ({ trees }) => {
         name="coin-stream"
         args={[geometry, material, count]}
         frustumCulled={false}
+        castShadow
         dispose={null}
       />
     </>

@@ -27,7 +27,12 @@ export const CellContent = styled(Flex)`
 const StyledNameCell = styled(BaseCell)`
   flex: 5;
   flex-direction: row;
+  gap: 8px;
   padding-left: 12px;
+  /* The images are as wide as what holds them, up to their size, so they stand in the cell itself. */
+  > :first-child {
+    flex-shrink: 0;
+  }
   ${({ theme }) => theme.mediaQueries.sm} {
     flex: 1 0 150px;
     padding-left: 32px;
@@ -50,7 +55,7 @@ export const NameCell: React.FC<NameCellProps> = ({ image, title, subtitle, desc
 
   return (
     <StyledNameCell role="cell">
-      <Box mr="8px">{image}</Box>
+      {image}
       <CellContent>
         {isStaked && (
           <Text fontSize="12px" bold color={isFinished ? 'failure' : 'secondary'} textTransform="uppercase">

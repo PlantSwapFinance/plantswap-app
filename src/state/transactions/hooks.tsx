@@ -36,12 +36,12 @@ export function useTransactionAdder(): (
   )
 }
 
+const NO_TRANSACTIONS: { [txHash: string]: TransactionDetails } = {}
+
 // returns all the transactions for the current chain
 export function useAllTransactions(): { [txHash: string]: TransactionDetails } {
   const { chainId } = useActiveWeb3React()
-  const state = useTransactionsStore()
-
-  return chainId ? state[chainId] ?? {} : {}
+  return useTransactionsStore((state) => state[chainId]) ?? NO_TRANSACTIONS
 }
 
 export function useIsTransactionPending(transactionHash?: string): boolean {

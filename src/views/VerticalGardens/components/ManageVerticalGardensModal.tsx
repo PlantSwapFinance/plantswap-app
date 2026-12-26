@@ -72,16 +72,12 @@ const TotalsRow = styled(Flex)`
   background-color: ${({ theme }) => theme.colors.background};
 `
 
-const FormError: React.FC = ({ children }) => (
-  <Text color="failure" mb="4px">
-    {children}
-  </Text>
-)
-
 const FormErrors: React.FC<{ errors: string[] }> = ({ errors }) => (
   <Box mt="8px">
     {errors.map((error) => (
-      <FormError key={error}>{error}</FormError>
+      <Text key={error} color="failure" mb="4px">
+        {error}
+      </Text>
     ))}
   </Box>
 )
@@ -231,13 +227,7 @@ const ManageVerticalGardensModal: React.FC<ManageVerticalGardensModalProps> = ({
 
             if (editingVgId === vg.vgId) {
               return (
-                <Box
-                  key={key}
-                  mb="16px"
-                  p="12px"
-                  border={`1px solid ${theme.colors.cardBorder}`}
-                  borderRadius="8px"
-                >
+                <Box key={key} mb="16px" p="12px" border={`1px solid ${theme.colors.cardBorder}`} borderRadius="8px">
                   <Flex justifyContent="space-between" alignItems="center" mb="8px">
                     <Text bold>
                       #{vg.vgId} — {symbol}
@@ -277,9 +267,7 @@ const ManageVerticalGardensModal: React.FC<ManageVerticalGardensModalProps> = ({
 
             const total = new BigNumber(totalAllocPoint)
             const allocBn = new BigNumber(allocPt ?? 0)
-            const share = total.isGreaterThan(0)
-              ? `${allocBn.times(100).div(total).toFixed(2)}%`
-              : '—'
+            const share = total.isGreaterThan(0) ? `${allocBn.times(100).div(total).toFixed(2)}%` : '—'
 
             return (
               <TableRow key={key}>
@@ -299,7 +287,12 @@ const ManageVerticalGardensModal: React.FC<ManageVerticalGardensModalProps> = ({
                   <Text>{share}</Text>
                 </CellNumber>
                 <CellAction>
-                  <Button scale="sm" variant="secondary" disabled={anyPending || pid === undefined} onClick={() => startEdit(vg.vgId, allocPt ?? 0)}>
+                  <Button
+                    scale="sm"
+                    variant="secondary"
+                    disabled={anyPending || pid === undefined}
+                    onClick={() => startEdit(vg.vgId, allocPt ?? 0)}
+                  >
                     {t('Edit')}
                   </Button>
                 </CellAction>

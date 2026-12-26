@@ -31,8 +31,8 @@ export const fetchPoolsBlockLimits = async () => {
     const endBlock = ends[index]
     return {
       sousId: plantPoolConfig.sousId,
-      startBlock: new BigNumber(startBlock.toString()).toJSON(),
-      endBlock: new BigNumber(endBlock.toString()).toJSON(),
+      startBlock: Number(startBlock),
+      endBlock: Number(endBlock),
     }
   })
 }

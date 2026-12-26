@@ -1,12 +1,12 @@
 import React, { useCallback } from 'react'
-import type { Currency } from '@pancakeswap/sdk'
-import { Percent, Trade } from '@pancakeswap/sdk'
+import { Percent } from '@pancakeswap/sdk'
+import { SwapTrade } from 'utils/types'
 /**
  * Local swap-execution state used by the Swap view. Distinct from
  * `state/swap/store`'s `SwapState`, which is the global swap-store record.
  */
 export interface SwapExecutionState {
-  tradeToConfirm: Trade | undefined
+  tradeToConfirm: SwapTrade | undefined
   attemptingTxn: boolean
   swapErrorMessage: string | undefined
   txHash: string | undefined
@@ -14,7 +14,7 @@ export interface SwapExecutionState {
 
 export interface UseExecuteSwapParams {
   swapCallback: (() => Promise<string>) | null
-  tradeToConfirm: Trade | undefined
+  tradeToConfirm: SwapTrade | undefined
   priceImpactWithoutFee: Percent | undefined
   confirmPriceImpactWithoutFee: (priceImpactWithoutFee: Percent) => Promise<boolean>
   setSwapState: React.Dispatch<React.SetStateAction<SwapExecutionState>>

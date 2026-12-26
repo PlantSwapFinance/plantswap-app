@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo } from 'react'
-import { Trade } from '@pancakeswap/sdk'
 import currencyEquals from './../../../utils/currencyEquals'
 import { InjectedModalProps } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
@@ -7,6 +6,7 @@ import TransactionConfirmationModal, {
   ConfirmationModalContent,
   TransactionErrorContent,
 } from 'components/TransactionConfirmationModal'
+import type { AnyTrade } from '../pond/pondModel'
 import SwapCoinFlip from './SwapCoinFlip'
 import SwapModalFooter from './SwapModalFooter'
 import SwapModalHeader from './SwapModalHeader'
@@ -16,7 +16,7 @@ import SwapModalHeader from './SwapModalHeader'
  * @param tradeA trade A
  * @param tradeB trade B
  */
-function tradeMeaningfullyDiffers(tradeA: Trade, tradeB: Trade): boolean {
+function tradeMeaningfullyDiffers(tradeA: AnyTrade, tradeB: AnyTrade): boolean {
   return (
     tradeA.tradeType !== tradeB.tradeType ||
     !currencyEquals(tradeA.inputAmount.currency, tradeB.inputAmount.currency) ||
@@ -26,8 +26,8 @@ function tradeMeaningfullyDiffers(tradeA: Trade, tradeB: Trade): boolean {
   )
 }
 interface ConfirmSwapModalProps {
-  trade?: Trade
-  originalTrade?: Trade
+  trade?: AnyTrade
+  originalTrade?: AnyTrade
   attemptingTxn: boolean
   txHash?: string
   recipient: string | null

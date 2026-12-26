@@ -34,37 +34,33 @@ const Container = styled.div`
 
 const ToggleView: React.FC<ToggleViewProps> = ({ viewMode, onToggle, className, id, showFarm = false }) => {
   const { t } = useTranslation()
-  const handleToggle = (mode: ViewMode) => {
-    if (viewMode !== mode) {
-      onToggle(mode)
-    }
-  }
-
-  const cardId = id ? `${id}CardView` : undefined
-  const tableId = id ? `${id}TableView` : undefined
-  const farmId = id ? `${id}FarmView` : undefined
+  const views = [
+    { mode: ViewMode.CARD, name: 'CardView', label: t('Card view'), Icon: CardViewIcon },
+    { mode: ViewMode.TABLE, name: 'TableView', label: t('Table view'), Icon: ListViewIcon },
+  ]
+  if (showFarm) views.push({ mode: ViewMode.FARM, name: 'FarmView', label: t('Farm view'), Icon: FarmHouseIcon })
 
   return (
     <Container className={className}>
-      <IconButton variant="text" scale="sm" id={cardId} onClick={() => handleToggle(ViewMode.CARD)}>
-        <CardViewIcon color={viewMode === ViewMode.CARD ? 'primary' : 'textDisabled'} />
-      </IconButton>
-      <IconButton variant="text" scale="sm" id={tableId} onClick={() => handleToggle(ViewMode.TABLE)}>
-        <ListViewIcon color={viewMode === ViewMode.TABLE ? 'primary' : 'textDisabled'} />
-      </IconButton>
-      {showFarm && (
-        <IconButton
-          variant="text"
-          scale="sm"
-          id={farmId}
-          aria-label={t('Farm view')}
-          title={t('Farm view')}
-          aria-pressed={viewMode === ViewMode.FARM}
-          onClick={() => handleToggle(ViewMode.FARM)}
-        >
-          <FarmHouseIcon color={viewMode === ViewMode.FARM ? 'primary' : 'textDisabled'} />
-        </IconButton>
-      )}
+      {views.map(({ mode, name, label, Icon }) => {
+        const isActive = viewMode === mode
+        return (
+          <IconButton
+            key={mode}
+            variant="text"
+            scale="sm"
+            id={id && `${id}${name}`}
+            aria-label={label}
+            title={label}
+            aria-pressed={isActive}
+            onClick={() => {
+              if (!isActive) onToggle(mode)
+            }}
+          >
+            <Icon color={isActive ? 'primary' : 'textDisabled'} />
+          </IconButton>
+        )
+      })}
     </Container>
   )
 }

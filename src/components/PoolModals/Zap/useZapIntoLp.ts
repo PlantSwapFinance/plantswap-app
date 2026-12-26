@@ -1,19 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Contract, MaxUint256, TransactionResponse, formatUnits } from 'ethers'
-import type { Currency } from '@pancakeswap/sdk'
-import { CurrencyAmount, Token, Trade, TradeType } from '@pancakeswap/sdk'
+import { useCallback } from 'react'
+import { Contract, TransactionResponse, formatUnits } from 'ethers'
+import type { Currency, CurrencyAmount, Token, Trade, TradeType } from '@pancakeswap/sdk'
 import { abi as IUniswapV2PairABI } from '@uniswap/v2-core/build/IUniswapV2Pair.json'
-import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import useTransactionDeadline from 'hooks/useTransactionDeadline'
-import { useTransactionAdder } from 'state/transactions/hooks'
-import { useUserSlippageTolerance } from 'state/user/hooks'
-import ERC20_ABI from 'config/abi/erc20.json'
-import { BIPS_BASE, ROUTER_ADDRESS } from 'config/constants'
-import { calculateGasMargin, getRouterContract, getSigner } from 'utils'
-import { simpleRpcProvider } from 'utils/providers'
+import { calculateGasMargin } from 'utils'
 import { ZapTarget } from './useZapTarget'
-
-const FACTORY_ABI = ['function getPair(address tokenA, address tokenB) view returns (address pair)']
+import useOpenZapRouter from './useOpenZapRouter'
+import { applySlippage } from './zapRouter'
 
 export type ZapStepId = 'approve-input' | 'swap-a' | 'swap-b' | 'approve-a' | 'approve-b' | 'add-liquidity' | 'stake'
 
@@ -55,63 +47,17 @@ export const getZapSteps = (plan: Pick<ZapPlan, 'input'>, target: ZapTarget, lpS
   return steps
 }
 
-export enum ZapRouteState {
-  LOADING,
-  VALID,
-  INVALID,
-}
-
 /**
- * Checks that the swap router's factory pair for the two tokens is the pool's LP token, so liquidity
- * added through the router mints the token the pool stakes.
+ * Sizes a deposit to the pair's ratio: all of one side, and what matches it of the other. Uniswap V2
+ * routers would take the same amounts, and would leave the rest in the wallet.
  */
-export const useZapRouteState = (target?: ZapTarget): ZapRouteState => {
-  const [state, setState] = useState(ZapRouteState.LOADING)
-
-  useEffect(() => {
-    if (!target) {
-      setState(ZapRouteState.INVALID)
-      return undefined
-    }
-    let cancelled = false
-    setState(ZapRouteState.LOADING)
-    const check = async () => {
-      try {
-        const router = new Contract(ROUTER_ADDRESS, ['function factory() view returns (address)'], simpleRpcProvider)
-        const factoryAddress: string = await router.factory()
-        const factory = new Contract(factoryAddress, FACTORY_ABI, simpleRpcProvider)
-        const pairAddress: string = await factory.getPair(target.tokenA.address, target.tokenB.address)
-        if (!cancelled) {
-          setState(
-            pairAddress.toLowerCase() === target.lpAddress.toLowerCase() ? ZapRouteState.VALID : ZapRouteState.INVALID,
-          )
-        }
-      } catch (error) {
-        console.error('Failed to check the zap route', error)
-        if (!cancelled) setState(ZapRouteState.INVALID)
-      }
-    }
-    void check()
-    return () => {
-      cancelled = true
-    }
-  }, [target])
-
-  return state
-}
-
-export const applySlippage = (amount: bigint, slippageBips: number): bigint =>
-  (amount * (BIPS_BASE - BigInt(slippageBips))) / BIPS_BASE
-
-export const sendWithGasMargin = async (
-  contract: Contract,
-  method: string,
-  args: unknown[],
-  value?: bigint,
-): Promise<TransactionResponse> => {
-  const options = value && value > 0n ? { value } : {}
-  const gasEstimate: bigint = await contract[method].estimateGas(...args, options)
-  return contract[method](...args, { ...options, gasLimit: calculateGasMargin(gasEstimate) })
+export const matchReserves = (
+  [heldA, heldB]: [bigint, bigint],
+  [reserveA, reserveB]: [bigint, bigint],
+): [bigint, bigint] => {
+  if (reserveA <= 0n || reserveB <= 0n) return [heldA, heldB]
+  const optimalB = (heldA * reserveB) / reserveA
+  return optimalB <= heldB ? [heldA, optimalB] : [(heldB * reserveA) / reserveB, heldB]
 }
 
 /**
@@ -121,42 +67,31 @@ export const sendWithGasMargin = async (
  * is sent; any leftover dust from the pair ratio stays in the wallet.
  */
 const useZapIntoLp = (target: ZapTarget | undefined, onStake: (amount: string) => Promise<void> | void) => {
-  const { account, chainId, library } = useActiveWeb3React()
-  const deadline = useTransactionDeadline()
-  const [allowedSlippage] = useUserSlippageTolerance()
-  const addTransaction = useTransactionAdder()
+  const openRouter = useOpenZapRouter()
 
   return useCallback(
     async (plan: ZapPlan, onStepStart: (step: ZapStepId) => void): Promise<string> => {
-      if (!target || !account || !chainId || !library || !deadline) {
-        throw new Error('Connect your wallet to convert tokens')
-      }
+      if (!target || !openRouter) throw new Error('Connect your wallet to convert tokens')
       const { input, amountIn, halfA, halfB, tradeA, tradeB } = plan
       const { tokenA, tokenB, lpAddress } = target
-      const signer = await getSigner(library, account)
-      const router = await getRouterContract(chainId, library, account)
-      const erc20 = (address: string) => new Contract(address, ERC20_ABI, signer)
-      const balanceOf = async (address: string): Promise<bigint> => erc20(address).balanceOf(account)
-
-      const ensureAllowance = async (step: ZapStepId, token: Token, amount: bigint) => {
-        onStepStart(step)
-        const contract = erc20(token.address)
-        const allowance: bigint = await contract.allowance(account, ROUTER_ADDRESS)
-        if (allowance >= amount) return
-        const response = await sendWithGasMargin(contract, 'approve', [ROUTER_ADDRESS, MaxUint256])
-        addTransaction(response, {
-          summary: `Approve ${token.symbol}`,
-          approval: { tokenAddress: token.address, spender: ROUTER_ADDRESS },
-        })
-        await response.wait()
-      }
+      const {
+        router,
+        signer,
+        account,
+        deadline,
+        slippageBips,
+        addTransaction,
+        balanceOf,
+        ensureAllowance,
+        addLiquidity,
+      } = await openRouter()
 
       const swap = async (step: ZapStepId, trade: Trade<Currency, Currency, TradeType>, amount: bigint) => {
         onStepStart(step)
         // Re-quote on chain right before sending: an earlier swap in this zap may have moved the route's price.
         const path = trade.route.path.map((token) => token.address)
         const amounts: bigint[] = await router.getAmountsOut(amount, path)
-        const amountOutMin = applySlippage(amounts[amounts.length - 1], allowedSlippage)
+        const amountOutMin = applySlippage(amounts[amounts.length - 1], slippageBips)
         const value = input.isNative ? amount : undefined
         const [plain, feeOnTransfer, args] = input.isNative
           ? [
@@ -193,7 +128,8 @@ const useZapIntoLp = (target: ZapTarget | undefined, onStake: (amount: string) =
       const bIsInput = isSameToken(input, tokenB)
 
       if (!input.isNative) {
-        await ensureAllowance('approve-input', input as Token, amountIn.quotient)
+        onStepStart('approve-input')
+        await ensureAllowance(input as Token, amountIn.quotient)
       }
 
       // Balance deltas measure what the swaps really returned (taxed tokens, slippage).
@@ -224,67 +160,31 @@ const useZapIntoLp = (target: ZapTarget | undefined, onStake: (amount: string) =
         pair.token0(),
       ])
       const aIsToken0 = token0.toLowerCase() === tokenA.address.toLowerCase()
-      const reserveA: bigint = aIsToken0 ? reserve0 : reserve1
-      const reserveB: bigint = aIsToken0 ? reserve1 : reserve0
-      let amountA = heldA
-      let amountB = heldB
-      if (reserveA > 0n && reserveB > 0n) {
-        const optimalB = (heldA * reserveB) / reserveA
-        if (optimalB <= heldB) {
-          amountB = optimalB
-        } else {
-          amountA = (heldB * reserveA) / reserveB
-        }
-      }
-      const minA = applySlippage(amountA, allowedSlippage)
-      const minB = applySlippage(amountB, allowedSlippage)
+      const [amountA, amountB] = matchReserves([heldA, heldB], aIsToken0 ? [reserve0, reserve1] : [reserve1, reserve0])
 
-      // With BNB in, the WBNB side stays native and goes through addLiquidityETH.
-      const nativeSide = input.isNative ? (aIsInput ? 'a' : bIsInput ? 'b' : null) : null
       // A side that is the input was approved in the first step (or is native BNB).
-      if (!aIsInput) await ensureAllowance('approve-a', tokenA, amountA)
-      if (!bIsInput) await ensureAllowance('approve-b', tokenB, amountB)
+      if (!aIsInput) {
+        onStepStart('approve-a')
+        await ensureAllowance(tokenA, amountA)
+      }
+      if (!bIsInput) {
+        onStepStart('approve-b')
+        await ensureAllowance(tokenB, amountB)
+      }
 
       onStepStart('add-liquidity')
-      const lpBefore = await balanceOf(lpAddress)
-      let response: TransactionResponse
-      if (nativeSide) {
-        const [token, tokenAmount, tokenMin, bnbAmount, bnbMin] =
-          nativeSide === 'a' ? [tokenB, amountB, minB, amountA, minA] : [tokenA, amountA, minA, amountB, minB]
-        response = await sendWithGasMargin(
-          router,
-          'addLiquidityETH',
-          [token.address, tokenAmount, tokenMin, bnbMin, account, deadline],
-          bnbAmount,
-        )
-      } else {
-        response = await sendWithGasMargin(router, 'addLiquidity', [
-          tokenA.address,
-          tokenB.address,
-          amountA,
-          amountB,
-          minA,
-          minB,
-          account,
-          deadline,
-        ])
-      }
-      addTransaction(response, {
-        summary: `Add ${formatUnits(amountA, tokenA.decimals)} ${tokenA.symbol} and ${formatUnits(
-          amountB,
-          tokenB.decimals,
-        )} ${tokenB.symbol}`,
-      })
-      await response.wait()
-      const minted = (await balanceOf(lpAddress)) - lpBefore
-      if (minted <= 0n) throw new Error('No LP tokens were received')
+      // With BNB in, the WBNB side stays native.
+      const lpAmount = await addLiquidity(
+        lpAddress,
+        { token: tokenA, amount: amountA, isNative: input.isNative && aIsInput, symbol: tokenA.symbol },
+        { token: tokenB, amount: amountB, isNative: input.isNative && bIsInput, symbol: tokenB.symbol },
+      )
 
       onStepStart('stake')
-      const lpAmount = formatUnits(minted, 18)
       await onStake(lpAmount)
       return lpAmount
     },
-    [target, account, chainId, library, deadline, allowedSlippage, addTransaction, onStake],
+    [target, openRouter, onStake],
   )
 }
 

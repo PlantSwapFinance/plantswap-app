@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
+import React from 'react'
 import styled from 'styled-components'
-import { Link as RouterLink } from 'react-router-dom'
 import { ChainId } from '@pancakeswap/sdk'
 import { Box, Flex, Text, Link, IconButton, CopyIcon } from '@plantswap/uikit'
+import TextLink from 'components/Links/TextLink'
 import { useTranslation } from 'contexts/Localization'
 import Container from 'components/Layout/Container'
+import useCopyToClipboard from 'hooks/useCopyToClipboard'
 import tokens from 'config/constants/tokens'
 import { getBscScanLink } from 'utils'
 
@@ -78,22 +79,14 @@ const FooterLinkItem: React.FC<FooterLink> = ({ label, href, external }) =>
       {label}
     </Link>
   ) : (
-    <Link as={RouterLink} to={href} fontSize="14px" color="textSubtle">
+    <TextLink to={href} fontSize="14px" color="textSubtle">
       {label}
-    </Link>
+    </TextLink>
   )
 
 const CopyPlantAddress: React.FC = () => {
   const { t } = useTranslation()
-  const [copied, setCopied] = useState(false)
-
-  const copy = () => {
-    if (!navigator.clipboard) return
-    navigator.clipboard.writeText(PLANT_ADDRESS).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    })
-  }
+  const { copied, copy } = useCopyToClipboard(PLANT_ADDRESS)
 
   return (
     <AddressBox>

@@ -1,15 +1,8 @@
 import React, { useState } from 'react'
 import styled from 'styled-components'
-import { formatUnits } from 'ethers'
 import { Button, Flex, Input, Text } from '@plantswap/uikit'
-
-export const formatToken = (amount: bigint, decimals = 18) =>
-  Number(formatUnits(amount, decimals)).toLocaleString(undefined, { maximumFractionDigits: 6 })
-
-export const formatDate = (timestamp: bigint) =>
-  timestamp === 0n ? '—' : new Date(Number(timestamp) * 1000).toLocaleString()
-
-export const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`
+import { useTranslation } from 'contexts/Localization'
+import type { OwnerControls } from './useOwnerCalls'
 
 /** One setting: its name, its current value, and the inputs and buttons that change it. */
 export const ControlRow: React.FC<{
@@ -34,46 +27,66 @@ export const ControlRow: React.FC<{
   </Row>
 )
 
-/** A text input and the button that submits it. `validate` returns an error message, or null when the value is good. */
-export const InputAction: React.FC<{
+/** The button of one owner call: it loads while its call is sent, and waits while another one is. */
+export const CallButton: React.FC<{
+  controls: Pick<OwnerControls, 'pending' | 'disabled'>
+  callKey: string
+  variant?: 'primary' | 'secondary' | 'danger'
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}> = ({ controls, callKey, disabled, ...props }) => (
+  <Button scale="sm" disabled={controls.disabled || disabled} isLoading={controls.pending === callKey} {...props} />
+)
+
+/**
+ * A setting changed by typing its new value. `validate` returns an error message, or null when the value is good.
+ * The input is cleared once `onSubmit` resolves to true.
+ */
+export const InputSetting: React.FC<{
+  controls: OwnerControls
+  callKey: string
+  label: string
+  current?: React.ReactNode
+  hint?: string
   placeholder: string
   buttonLabel: string
-  disabled?: boolean
-  isLoading?: boolean
-  validate?: (value: string) => string | null
-  onSubmit: (value: string) => Promise<boolean> | void
-  inputType?: string
-}> = ({ placeholder, buttonLabel, disabled, isLoading, validate, onSubmit, inputType = 'text' }) => {
+  validate: (value: string) => string | null
+  onSubmit: (value: string) => Promise<boolean>
+}> = ({ controls, callKey, label, current, hint, placeholder, buttonLabel, validate, onSubmit }) => {
+  const { t } = useTranslation()
   const [value, setValue] = useState('')
-  const validation = value && validate ? validate(value) : null
+  const error = value ? validate(value) : null
   return (
-    <Flex flexDirection="column" style={{ gap: '4px', minWidth: '260px' }}>
-      <Flex style={{ gap: '8px' }}>
-        <Input
-          type={inputType}
-          scale="sm"
-          value={value}
-          placeholder={placeholder}
-          isWarning={Boolean(validation)}
-          onChange={(e) => setValue(e.target.value.trim())}
-        />
-        <Button
-          scale="sm"
-          disabled={disabled || !value || Boolean(validation)}
-          isLoading={isLoading}
-          onClick={async () => {
-            if ((await onSubmit(value)) !== false) setValue('')
-          }}
-        >
-          {buttonLabel}
-        </Button>
+    <ControlRow label={label} current={current} hint={hint}>
+      <Flex flexDirection="column" style={{ gap: '4px', minWidth: '260px' }}>
+        <Flex style={{ gap: '8px' }}>
+          <Input
+            scale="sm"
+            value={value}
+            placeholder={placeholder}
+            aria-label={label}
+            isWarning={Boolean(error)}
+            onChange={(e) => setValue(e.target.value.trim())}
+          />
+          <CallButton
+            controls={controls}
+            callKey={callKey}
+            disabled={!value || Boolean(error)}
+            onClick={async () => {
+              if (await onSubmit(value)) setValue('')
+            }}
+          >
+            {buttonLabel}
+          </CallButton>
+        </Flex>
+        {error && (
+          <Text color="failure" small>
+            {t(error)}
+          </Text>
+        )}
       </Flex>
-      {validation && (
-        <Text color="failure" small>
-          {validation}
-        </Text>
-      )}
-    </Flex>
+    </ControlRow>
   )
 }
 

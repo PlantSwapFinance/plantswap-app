@@ -1,6 +1,7 @@
 import { ChainId, Token } from '@pancakeswap/sdk'
 import { Tags, TokenInfo, TokenList } from '@uniswap/token-lists'
 import { useMemo } from 'react'
+import type { SupportedChainId } from 'config/constants'
 import { DEFAULT_LIST_OF_LISTS } from 'config/constants/lists'
 import DEFAULT_TOKEN_LIST from '../../config/constants/tokenLists/pancake-default.tokenlist.json'
 import { UNSUPPORTED_LIST_URLS } from '../../config/constants/lists'
@@ -32,7 +33,7 @@ export class WrappedTokenInfo extends Token {
   public readonly tags: TagInfo[]
 
   constructor(tokenInfo: TokenInfo, tags: TagInfo[]) {
-    super(tokenInfo.chainId, tokenInfo.address, tokenInfo.decimals, tokenInfo.symbol, tokenInfo.name)
+    super(tokenInfo.chainId, tokenInfo.address as `0x${string}`, tokenInfo.decimals, tokenInfo.symbol, tokenInfo.name)
     this.tokenInfo = tokenInfo
     this.tags = tags
   }
@@ -42,9 +43,9 @@ export class WrappedTokenInfo extends Token {
   }
 }
 
-export type TokenAddressMap = Readonly<
-  { [chainId in ChainId]: Readonly<{ [tokenAddress: string]: { token: WrappedTokenInfo; list: TokenList } }> }
->
+type TokenEntries = { [tokenAddress: string]: { token: WrappedTokenInfo; list: TokenList } }
+
+export type TokenAddressMap = Readonly<{ [chainId in SupportedChainId]: Readonly<TokenEntries> }>
 
 /**
  * An empty result, useful as a default.
@@ -54,38 +55,26 @@ const EMPTY_LIST: TokenAddressMap = {
   [ChainId.BSC_TESTNET]: {},
 }
 
-const listCache: WeakMap<TokenList, TokenAddressMap> | null =
-  typeof WeakMap !== 'undefined' ? new WeakMap<TokenList, TokenAddressMap>() : null
+const isSupportedChain = (chainId: number): chainId is SupportedChainId => chainId in EMPTY_LIST
 
+const listCache = new WeakMap<TokenList, TokenAddressMap>()
+
+/** The tokens of a list by chain and address. Those on a chain the app does not run on are left out. */
 export function listToTokenMap(list: TokenList): TokenAddressMap {
-  const result = listCache?.get(list)
-  if (result) return result
+  const cached = listCache.get(list)
+  if (cached) return cached
 
-  const map = list.tokens.reduce<TokenAddressMap>(
-    (tokenMap, tokenInfo) => {
-      const tags: TagInfo[] =
-        tokenInfo.tags
-          ?.map((tagId) => {
-            if (!list.tags?.[tagId]) return undefined
-            return { ...list.tags[tagId], id: tagId }
-          })
-          ?.filter((x): x is TagInfo => Boolean(x)) ?? []
-      const token = new WrappedTokenInfo(tokenInfo, tags)
-      if (tokenMap[token.chainId][token.address] !== undefined) throw Error('Duplicate tokens.')
-      return {
-        ...tokenMap,
-        [token.chainId]: {
-          ...tokenMap[token.chainId],
-          [token.address]: {
-            token,
-            list,
-          },
-        },
-      }
-    },
-    { ...EMPTY_LIST },
-  )
-  listCache?.set(list, map)
+  const map: { [chainId in SupportedChainId]: TokenEntries } = { [ChainId.BSC]: {}, [ChainId.BSC_TESTNET]: {} }
+  list.tokens.forEach((tokenInfo) => {
+    if (!isSupportedChain(tokenInfo.chainId)) return
+    const tags: TagInfo[] = (tokenInfo.tags ?? [])
+      .filter((tagId) => list.tags?.[tagId])
+      .map((tagId) => ({ ...list.tags[tagId], id: tagId }))
+    const token = new WrappedTokenInfo(tokenInfo, tags)
+    if (map[tokenInfo.chainId][token.address] !== undefined) throw Error('Duplicate tokens.')
+    map[tokenInfo.chainId][token.address] = { token, list }
+  })
+  listCache.set(list, map)
   return map
 }
 
@@ -123,8 +112,7 @@ function useCombinedTokenMapFromUrls(urls: string[] | undefined): TokenAddressMa
           const current = lists[currentUrl]?.current
           if (!current) return allTokens
           try {
-            const newTokens = Object.assign(listToTokenMap(current))
-            return combineMaps(allTokens, newTokens)
+            return combineMaps(allTokens, listToTokenMap(current))
           } catch (error) {
             console.error('Could not show token list due to error', error)
             return allTokens
@@ -136,27 +124,29 @@ function useCombinedTokenMapFromUrls(urls: string[] | undefined): TokenAddressMa
 
 // filter out unsupported lists
 export function useActiveListUrls(): string[] | undefined {
-  return useListsStore((state) => state.activeListUrls)?.filter((url) => !UNSUPPORTED_LIST_URLS.includes(url))
+  const activeListUrls = useListsStore((state) => state.activeListUrls)
+  return useMemo(() => activeListUrls?.filter((url) => !UNSUPPORTED_LIST_URLS.includes(url)), [activeListUrls])
 }
 
 export function useInactiveListUrls(): string[] {
   const lists = useAllLists()
   const allActiveListUrls = useActiveListUrls()
-  return Object.keys(lists).filter((url) => !allActiveListUrls?.includes(url) && !UNSUPPORTED_LIST_URLS.includes(url))
+  return useMemo(
+    () => Object.keys(lists).filter((url) => !allActiveListUrls?.includes(url) && !UNSUPPORTED_LIST_URLS.includes(url)),
+    [lists, allActiveListUrls],
+  )
 }
 
 // get all the tokens from active lists, combine with local default tokens
 export function useCombinedActiveList(): TokenAddressMap {
   const activeListUrls = useActiveListUrls()
   const activeTokens = useCombinedTokenMapFromUrls(activeListUrls)
-  const defaultTokenMap = listToTokenMap(DEFAULT_TOKEN_LIST)
-  return combineMaps(activeTokens, defaultTokenMap)
+  return useMemo(() => combineMaps(activeTokens, listToTokenMap(DEFAULT_TOKEN_LIST)), [activeTokens])
 }
 
 // all tokens from inactive lists
 export function useCombinedInactiveList(): TokenAddressMap {
-  const allInactiveListUrls: string[] = useInactiveListUrls()
-  return useCombinedTokenMapFromUrls(allInactiveListUrls)
+  return useCombinedTokenMapFromUrls(useInactiveListUrls())
 }
 
 // used to hide warnings on import for default tokens
@@ -166,14 +156,14 @@ export function useDefaultTokenList(): TokenAddressMap {
 
 // list of tokens not supported on interface, used to show warnings and prevent swaps and adds
 export function useUnsupportedTokenList(): TokenAddressMap {
-  // get hard coded unsupported tokens
-  const localUnsupportedListMap = listToTokenMap(UNSUPPORTED_TOKEN_LIST)
-
   // get any loaded unsupported tokens
   const loadedUnsupportedListMap = useCombinedTokenMapFromUrls(UNSUPPORTED_LIST_URLS)
 
-  // format into one token address map
-  return combineMaps(localUnsupportedListMap, loadedUnsupportedListMap)
+  // combine them with the hard coded ones
+  return useMemo(
+    () => combineMaps(listToTokenMap(UNSUPPORTED_TOKEN_LIST), loadedUnsupportedListMap),
+    [loadedUnsupportedListMap],
+  )
 }
 
 export function useIsListActive(url: string): boolean {

@@ -18,16 +18,16 @@ interface ApyCalculatorModalProps {
   isFarm?: boolean
 }
 
+const TIMEFRAMES_IN_DAYS = [1, 7, 30, 365]
+
 const Grid = styled.div`
   display: grid;
   grid-template-columns: repeat(3, auto);
-  grid-template-rows: repeat(4, auto);
+  grid-template-rows: repeat(5, auto);
   margin-bottom: 12px;
 `
 
-const GridItem = styled.div``
-
-const GridHeaderItem = styled.div`
+const GridItem = styled.div`
   max-width: 180px;
 `
 
@@ -68,37 +68,20 @@ const ApyCalculatorModal: React.FC<ApyCalculatorModalProps> = ({
   const { t } = useTranslation()
   const oneThousandDollarsWorthOfToken = 1000 / tokenPrice
 
-  const tokenEarnedPerThousand1D = tokenEarnedPerThousandDollarsCompounding({
-    numberOfDays: 1,
-    farmApr: apr,
-    tokenPrice,
-    roundingDecimals,
-    compoundFrequency,
-    performanceFee,
-  })
-  const tokenEarnedPerThousand7D = tokenEarnedPerThousandDollarsCompounding({
-    numberOfDays: 7,
-    farmApr: apr,
-    tokenPrice,
-    roundingDecimals,
-    compoundFrequency,
-    performanceFee,
-  })
-  const tokenEarnedPerThousand30D = tokenEarnedPerThousandDollarsCompounding({
-    numberOfDays: 30,
-    farmApr: apr,
-    tokenPrice,
-    roundingDecimals,
-    compoundFrequency,
-    performanceFee,
-  })
-  const tokenEarnedPerThousand365D = tokenEarnedPerThousandDollarsCompounding({
-    numberOfDays: 365,
-    farmApr: apr,
-    tokenPrice,
-    roundingDecimals,
-    compoundFrequency,
-    performanceFee,
+  const rows = TIMEFRAMES_IN_DAYS.map((numberOfDays) => {
+    const tokensEarned = tokenEarnedPerThousandDollarsCompounding({
+      numberOfDays,
+      farmApr: apr,
+      tokenPrice,
+      roundingDecimals,
+      compoundFrequency,
+      performanceFee,
+    })
+    return {
+      numberOfDays,
+      tokensEarned,
+      roi: getRoi({ amountEarned: tokensEarned, amountInvested: oneThousandDollarsWorthOfToken }),
+    }
   })
 
   return (
@@ -120,12 +103,12 @@ const ApyCalculatorModal: React.FC<ApyCalculatorModalProps> = ({
         </Box>
       )}
       <Grid>
-        <GridHeaderItem>
+        <GridItem>
           <Text fontSize="12px" bold color="textSubtle" textTransform="uppercase" mb="12px">
             {t('Timeframe')}
           </Text>
-        </GridHeaderItem>
-        <GridHeaderItem>
+        </GridItem>
+        <GridItem>
           <Text
             textAlign="right"
             fontSize="12px"
@@ -138,74 +121,27 @@ const ApyCalculatorModal: React.FC<ApyCalculatorModalProps> = ({
           >
             {t('ROI')}
           </Text>
-        </GridHeaderItem>
-        <GridHeaderItem>
+        </GridItem>
+        <GridItem>
           <Text textAlign="right" fontSize="12px" bold color="textSubtle" textTransform="uppercase" mb="12px">
             {t('%symbol% per $1,000', { symbol: earningTokenSymbol })}
           </Text>
-        </GridHeaderItem>
-        {/* 1 day row */}
-        <GridItem>
-          <Text>{t('%num%d', { num: 1 })}</Text>
         </GridItem>
-        <GridItem>
-          <Text textAlign="right" mr="12px" ml="12px">
-            {getRoi({ amountEarned: tokenEarnedPerThousand1D, amountInvested: oneThousandDollarsWorthOfToken }).toFixed(
-              roundingDecimals,
-            )}
-            %
-          </Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right">{tokenEarnedPerThousand1D}</Text>
-        </GridItem>
-        {/* 7 day row */}
-        <GridItem>
-          <Text>{t('%num%d', { num: 7 })}</Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right" mr="12px" ml="12px">
-            {getRoi({ amountEarned: tokenEarnedPerThousand7D, amountInvested: oneThousandDollarsWorthOfToken }).toFixed(
-              roundingDecimals,
-            )}
-            %
-          </Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right">{tokenEarnedPerThousand7D}</Text>
-        </GridItem>
-        {/* 30 day row */}
-        <GridItem>
-          <Text>{t('%num%d', { num: 30 })}</Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right" mr="12px" ml="12px">
-            {getRoi({
-              amountEarned: tokenEarnedPerThousand30D,
-              amountInvested: oneThousandDollarsWorthOfToken,
-            }).toFixed(roundingDecimals)}
-            %
-          </Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right">{tokenEarnedPerThousand30D}</Text>
-        </GridItem>
-        {/* 365 day / APY row */}
-        <GridItem style={{ maxWidth: '180px' }}>
-          <Text>{t('365d (APY)')}</Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right" mr="12px" ml="12px">
-            {getRoi({
-              amountEarned: tokenEarnedPerThousand365D,
-              amountInvested: oneThousandDollarsWorthOfToken,
-            }).toFixed(roundingDecimals)}
-            %
-          </Text>
-        </GridItem>
-        <GridItem>
-          <Text textAlign="right">{tokenEarnedPerThousand365D}</Text>
-        </GridItem>
+        {rows.map(({ numberOfDays, tokensEarned, roi }) => (
+          <React.Fragment key={numberOfDays}>
+            <GridItem>
+              <Text>{numberOfDays === 365 ? t('365d (APY)') : t('%num%d', { num: numberOfDays })}</Text>
+            </GridItem>
+            <GridItem>
+              <Text textAlign="right" mr="12px" ml="12px">
+                {roi.toFixed(roundingDecimals)}%
+              </Text>
+            </GridItem>
+            <GridItem>
+              <Text textAlign="right">{tokensEarned}</Text>
+            </GridItem>
+          </React.Fragment>
+        ))}
       </Grid>
       <Flex justifyContent="center">
         <Box mb="28px" maxWidth="280px" p="4px">

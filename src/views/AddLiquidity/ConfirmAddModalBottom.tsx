@@ -1,6 +1,4 @@
-import type { Currency } from '@pancakeswap/sdk'
-import { CurrencyAmount, Fraction, Percent } from '@pancakeswap/sdk'
-import React from 'react'
+import type { Currency, CurrencyAmount, Fraction, Percent } from '@pancakeswap/sdk'
 import { Button, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { RowBetween, RowFixed } from '../../components/Layout/Row'
@@ -18,7 +16,7 @@ function ConfirmAddModalBottom({
   noLiquidity?: boolean
   price?: Fraction
   currencies: { [field in Field]?: Currency }
-  parsedAmounts: { [field in Field]?: CurrencyAmount }
+  parsedAmounts: { [field in Field]?: CurrencyAmount<Currency> }
   poolTokenPercentage?: Percent
   onAdd: () => void
 }) {

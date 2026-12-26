@@ -1,4 +1,4 @@
-import React, { ChangeEvent, FormEvent, lazy, useMemo, useState } from 'react'
+import React, { FormEvent, lazy, useState } from 'react'
 import styled from 'styled-components'
 import {
   AutoRenewIcon,
@@ -15,61 +15,54 @@ import {
   Input,
   Text,
 } from '@plantswap/uikit'
-import times from 'lodash/times'
 import isEmpty from 'lodash/isEmpty'
 import { useTranslation } from 'contexts/Localization'
 import { getBscScanLink } from 'utils'
 import { DEFAULT_GAS_LIMIT } from 'config'
+import { getTxErrorToast } from 'utils/txError'
 import truncateWalletAddress from 'utils/truncateWalletAddress'
 import Container from 'components/Layout/Container'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import { useFoundationNonProfit } from 'hooks/useContract'
 import useToast from 'hooks/useToast'
-import ReactMarkdown from 'components/ReactMarkdown'
-import BreadcrumbLink from '../components/BreadcrumbLink'
+import BannerCard from 'components/BannerCard'
+import BreadcrumbLink from 'components/Proposal/BreadcrumbLink'
+import { FormErrors, Label } from 'components/Proposal/FormLabels'
+import Layout from 'components/Proposal/Layout'
+import MarkdownField from 'components/Proposal/MarkdownField'
+import MarkdownPreview from 'components/Proposal/MarkdownPreview'
+import TextListCard from 'components/Proposal/TextListCard'
+import { makeTextItems } from 'components/Proposal/textItems'
+import useProposalForm from 'components/Proposal/useProposalForm'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { FormState } from './types'
-import Layout from '../components/Layout'
-import { FormErrors, Label } from './styles'
-import OrganisationTeam, { TeamMember, makeChoice, MINIMUM_CHOICES } from './OrganisationTeam'
-import WebsiteAndSocialList, { Address, makeAddress, MINIMUM_ADDRESS } from './WebsiteAndSocialList'
-import { getFormErrors } from './helpers'
-import { ADMIN_ADDRESS } from '../config'
-import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
+import { MINIMUM_ADDRESSES, MINIMUM_TEAM_MEMBERS, getFormErrors } from './helpers'
 
-const EasyMde = lazy(() => import('components/EasyMde'))
 const TeamSelection = lazy(() => import('./TeamSelection'))
 
-const StyledCard = styled(Card)`
+const Notice = styled(BannerCard)`
   z-index: 1;
   position: absolute;
   top: 0px;
-  border-top-left-radius: 0px;
-  border-top-right-radius: 0px;
-  border-bottom: 1px ${({ theme }) => theme.colors.secondary} solid;
-  border-left: 1px ${({ theme }) => theme.colors.secondary} solid;
-  border-right: 1px ${({ theme }) => theme.colors.secondary} solid;
-  background: ${({ theme }) =>
-    theme.isDark
-      ? 'linear-gradient(360deg, rgba(60, 123, 71, 0.9) 0%, rgba(30, 78, 38, 0.9) 100%)'
-      : 'linear-gradient(180deg, rgba(218, 255, 224, 0.9) 0%,  rgba(185, 254, 197, 0.9) 51.04%, rgba(170, 230, 180, 0.9) 100%)'};
 `
+
+const getInitialState = (): FormState => ({
+  name: '',
+  body: '',
+  donationAddress: '',
+  teamId: 1,
+  logoUrl: 'https://',
+  organisationTeam: makeTextItems(MINIMUM_TEAM_MEMBERS),
+  websiteAndSocialList: makeTextItems(MINIMUM_ADDRESSES),
+})
 
 const gasOptions = {
   gasLimit: DEFAULT_GAS_LIMIT,
 }
 
 const CreateProposal = () => {
-  const [state, setState] = useState<FormState>({
-    name: '',
-    body: '',
-    donationAddress: '',
-    teamId: 1,
-    logoUrl: 'https://',
-    organisationTeam: times(MINIMUM_CHOICES).map(makeChoice),
-    websiteAndSocialList: times(MINIMUM_ADDRESS).map(makeAddress),
-  })
+  const { state, touched, updateValue, handleChange } = useProposalForm(getInitialState)
   const [isLoading, setIsLoading] = useState(false)
-  const [fieldsState, setFieldsState] = useState<{ [key: string]: boolean }>({})
 
   const { t } = useTranslation()
   const { toastSuccess, toastError } = useToast()
@@ -86,61 +79,21 @@ const CreateProposal = () => {
       setIsLoading(true)
 
       const tx = await foundationNonProfitContract.submitProposal(name, donationAddress, logoUrl, teamId, gasOptions)
-      // eslint-disable-next-line
-      const receipt = await tx.wait()
+      await tx.wait()
       toastSuccess(t('Proposal created!'))
     } catch (error) {
-      toastError(t('Error'), error?.message || error?.error)
+      const { title, description } = getTxErrorToast(error)
+      toastError(t(title), t(description))
       console.error(error)
+    } finally {
       setIsLoading(false)
     }
   }
 
-  const updateValue = (key: string, value: string | number | TeamMember[] | Address[]) => {
-    setState((prevState) => ({
-      ...prevState,
-      [key]: value,
-    }))
-
-    // Keep track of what fields the user has attempted to edit
-    setFieldsState((prevFieldsState) => ({
-      ...prevFieldsState,
-      [key]: true,
-    }))
-  }
-
-  const handleChange = (evt: ChangeEvent<HTMLInputElement>) => {
-    const { name: inputName, value } = evt.currentTarget
-    updateValue(inputName, value)
-  }
-
-  const handleEasyMdeChange = (value: string) => {
-    updateValue('body', value)
-  }
-
-  const handleChoiceChange = (newChoices: TeamMember[]) => {
-    updateValue('organisationTeam', newChoices)
-  }
-
-  const handleAddressChange = (newWebsiteAndSocialList: Address[]) => {
-    updateValue('websiteAndSocialList', newWebsiteAndSocialList)
-  }
-
-  const handleTeamChange = (value: number) => {
-    updateValue('teamId', value)
-  }
-
-  const options = useMemo(
-    () => ({
-      hideIcons: account === ADMIN_ADDRESS ? [] : ['guide', 'fullscreen', 'preview', 'side-by-side', 'image'],
-    }),
-    [account],
-  )
-
   return (
     <>
       <Container py="40px">
-        <StyledCard>
+        <Notice>
           <CardBody p={['16px', null, null, '24px']}>
             <Flex alignItems="center" justifyContent="center" flexDirection={['column', null, null, 'row']}>
               <Flex>
@@ -156,7 +109,7 @@ const CreateProposal = () => {
               </Flex>
             </Flex>
           </CardBody>
-        </StyledCard>
+        </Notice>
         <Box mb="48px" padding="24px">
           <Breadcrumbs>
             <BreadcrumbLink to="/">{t('Home')}</BreadcrumbLink>
@@ -170,7 +123,7 @@ const CreateProposal = () => {
               <Box mb="24px">
                 <Label htmlFor="name">{t('Name of the ecological non-profit')}</Label>
                 <Input id="name" name="name" value={name} scale="lg" onChange={handleChange} required />
-                {formErrors.name && fieldsState.name && <FormErrors errors={formErrors.name} />}
+                <FormErrors errors={formErrors.name} isTouched={touched.name} />
               </Box>
               <Box mb="24px">
                 <Label htmlFor="body">
@@ -179,17 +132,11 @@ const CreateProposal = () => {
                 <Text color="textSubtle" mb="8px">
                   {t('Tip: write in Markdown!')}
                 </Text>
-                <EasyMde
-                  id="body"
-                  name="body"
-                  onTextChange={handleEasyMdeChange}
-                  value={body}
-                  options={options}
-                  required
-                />
+                <MarkdownField id="body" value={body} onTextChange={(value) => updateValue('body', value)} />
+                <FormErrors errors={formErrors.body} isTouched={touched.body} />
               </Box>
               <Box mb="24px">
-                <Label htmlFor="name">{t('Donation address')}</Label>
+                <Label htmlFor="donationAddress">{t('Donation address')}</Label>
                 <Text color="textSubtle" mb="8px">
                   {t('Tip: wallet address compatible with Binance Smart Chain BEP-20 token')}
                 </Text>
@@ -201,45 +148,47 @@ const CreateProposal = () => {
                   onChange={handleChange}
                   required
                 />
-                {formErrors.donationAddress && fieldsState.donationAddress && (
-                  <FormErrors errors={formErrors.donationAddress} />
-                )}
+                <FormErrors errors={formErrors.donationAddress} isTouched={touched.donationAddress} />
               </Box>
               <Box mb="24px">
-                <Label htmlFor="name">{t('Organisation logo url')}</Label>
+                <Label htmlFor="logoUrl">{t('Organisation logo url')}</Label>
                 <Text color="textSubtle" mb="8px">
                   {t('Tip: transparent background .png logo')}
                 </Text>
                 <Input id="logoUrl" name="logoUrl" value={logoUrl} scale="lg" onChange={handleChange} required />
-                {formErrors.logoUrl && fieldsState.logoUrl && <FormErrors errors={formErrors.logoUrl} />}
+                <FormErrors errors={formErrors.logoUrl} isTouched={touched.logoUrl} />
               </Box>
               <Box mb="24px">
-                <OrganisationTeam organisationTeam={organisationTeam} onChange={handleChoiceChange} />
-                {formErrors.organisationTeam && fieldsState.organisationTeam && (
-                  <FormErrors errors={formErrors.organisationTeam} />
-                )}
+                <TextListCard
+                  title={t('Organisation team')}
+                  items={organisationTeam}
+                  onChange={(items) => updateValue('organisationTeam', items)}
+                  minimum={MINIMUM_TEAM_MEMBERS}
+                  placeholder={t('Input team members')}
+                  addLabel={t('Add team members')}
+                />
+                <FormErrors errors={formErrors.organisationTeam} isTouched={touched.organisationTeam} />
               </Box>
-              {body && (
-                <Box mb="24px">
-                  <Card>
-                    <CardHeader>
-                      <Heading as="h3" scale="md">
-                        {t('Preview')}
-                      </Heading>
-                    </CardHeader>
-                    <CardBody p="0" px="24px">
-                      <ReactMarkdown>{body}</ReactMarkdown>
-                    </CardBody>
-                  </Card>
-                </Box>
-              )}
+              {body && <MarkdownPreview>{body}</MarkdownPreview>}
             </Box>
             <Box mb="24px">
-              <TeamSelection currentTeamId={teamId} onChange={handleTeamChange} />
-              <WebsiteAndSocialList websiteAndSocialList={websiteAndSocialList} onChange={handleAddressChange} />
-              {formErrors.websiteAndSocialList && fieldsState.websiteAndSocialList && (
-                <FormErrors errors={formErrors.websiteAndSocialList} />
-              )}
+              <TeamSelection currentTeamId={teamId} onChange={(value) => updateValue('teamId', value)} />
+              <TextListCard
+                title={t('Website and social medial')}
+                description={t('This information will be used to confirm the validity of this proposal')}
+                items={websiteAndSocialList}
+                onChange={(items) => updateValue('websiteAndSocialList', items)}
+                minimum={MINIMUM_ADDRESSES}
+                placeholder={t('Label / Website or Social media username')}
+                addLabel={t('Add Address')}
+              >
+                <Text small>{t('Add these prefixes to label each input')}</Text>
+                <Text small>{t('website/https://example.com')}</Text>
+                <Text small mb="16px">
+                  {t('twitter/@plantswapdefi')}
+                </Text>
+              </TextListCard>
+              <FormErrors errors={formErrors.websiteAndSocialList} isTouched={touched.websiteAndSocialList} />
             </Box>
             {account && (
               <Flex alignItems="center" mb="8px">
@@ -258,18 +207,16 @@ const CreateProposal = () => {
                 </CardHeader>
                 <CardBody>
                   {account ? (
-                    <>
-                      <Button
-                        type="submit"
-                        width="100%"
-                        isLoading={isLoading}
-                        endIcon={isLoading ? <AutoRenewIcon spin color="currentColor" /> : null}
-                        disabled={!isEmpty(formErrors)}
-                        mb="16px"
-                      >
-                        {t('Submit')}
-                      </Button>
-                    </>
+                    <Button
+                      type="submit"
+                      width="100%"
+                      isLoading={isLoading}
+                      endIcon={isLoading ? <AutoRenewIcon spin color="currentColor" /> : null}
+                      disabled={!isEmpty(formErrors)}
+                      mb="16px"
+                    >
+                      {t('Submit')}
+                    </Button>
                   ) : (
                     <ConnectWalletButton width="100%" type="button" />
                   )}

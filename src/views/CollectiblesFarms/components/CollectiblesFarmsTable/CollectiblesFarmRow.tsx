@@ -1,57 +1,93 @@
-import React, { useState } from 'react'
-import styled from 'styled-components'
+import React from 'react'
 import { useMatchBreakpoints } from '@plantswap/uikit'
+import { useTranslation } from 'contexts/Localization'
+import ActionPanel from 'components/PoolList/ActionPanel'
+import { AprCell, NameCell, TotalStakedCell } from 'components/PoolList/cells'
+import { DetailRow } from 'components/PoolList/details'
+import { PoolTableRow } from 'components/PoolList/PoolTable'
+import { PanelStake } from 'components/PoolList/staking'
 import { CollectiblesFarm } from 'state/types'
-import useDelayedUnmount from 'hooks/useDelayedUnmount'
-import SvgCell from './Cells/SvgCell'
-import NameCell from './Cells/NameCell'
+import { getBalanceNumber } from 'utils/formatBalance'
+import { getStakedCount, getTitles } from '../../helpers'
+import useCollectiblesFarmStaking from '../../hooks/useCollectiblesFarmStaking'
+import CollectiblesFarmApr from '../CollectiblesFarmApr'
+import { CollectiblesFarmLinks, CollectiblesTotalStaked } from '../CollectiblesFarmDetails'
+import CollectiblesFarmImage from '../CollectiblesFarmImage'
+import Harvest from './ActionPanel/Harvest'
 import EarningsCell from './Cells/EarningsCell'
-import AprCell from './Cells/AprCell'
-import TotalStakedCell from './Cells/TotalStakedCell'
-import ExpandActionCell from './Cells/ExpandActionCell'
-import ActionPanel from './ActionPanel/ActionPanel'
 
-interface CollectiblesFarmProps {
+interface CollectiblesFarmRowProps {
   collectiblesFarm: CollectiblesFarm
   account: string
   userDataLoaded: boolean
 }
 
-const StyledRow = styled.div`
-  background-color: transparent;
-  display: flex;
-  cursor: pointer;
-`
-
-const CollectiblesFarmRow: React.FC<CollectiblesFarmProps> = ({ collectiblesFarm, account, userDataLoaded }) => {
-  const { isXs, isSm, isMd, isLg, isXl } = useMatchBreakpoints()
-  const [expanded, setExpanded] = useState(false)
-  const shouldRenderActionPanel = useDelayedUnmount(expanded, 300)
-
-  const toggleExpanded = () => {
-    setExpanded((prev) => !prev)
-  }
+const CollectiblesFarmPanel: React.FC<CollectiblesFarmRowProps & { expanded: boolean }> = ({
+  collectiblesFarm,
+  account,
+  userDataLoaded,
+  expanded,
+}) => {
+  const { t } = useTranslation()
+  const { isXs, isSm, isMd } = useMatchBreakpoints()
+  const staking = useCollectiblesFarmStaking(collectiblesFarm)
 
   return (
-    <>
-      <StyledRow role="row" onClick={toggleExpanded}>
-        <SvgCell collectiblesFarm={collectiblesFarm} />
-        <NameCell collectiblesFarm={collectiblesFarm} />
-        <EarningsCell collectiblesFarm={collectiblesFarm} account={account} userDataLoaded={userDataLoaded} />
-        <AprCell collectiblesFarm={collectiblesFarm} />
-        {(isLg || isXl) && <TotalStakedCell collectiblesFarm={collectiblesFarm} />}
-        <ExpandActionCell expanded={expanded} isFullLayout={isMd || isLg || isXl} />
-      </StyledRow>
-      {shouldRenderActionPanel && (
-        <ActionPanel
-          account={account}
+    <ActionPanel
+      expanded={expanded}
+      info={
+        <>
+          {(isXs || isSm) && (
+            <DetailRow label={t('APR')}>
+              <CollectiblesFarmApr collectiblesFarm={collectiblesFarm} />
+            </DetailRow>
+          )}
+          {(isXs || isSm || isMd) && <CollectiblesTotalStaked collectiblesFarm={collectiblesFarm} />}
+          <CollectiblesFarmLinks collectiblesFarm={collectiblesFarm} account={account} />
+        </>
+      }
+    >
+      <Harvest {...collectiblesFarm} userDataLoaded={userDataLoaded} />
+      <PanelStake staking={staking} />
+    </ActionPanel>
+  )
+}
+
+const CollectiblesFarmRow: React.FC<CollectiblesFarmRowProps> = ({ collectiblesFarm, account, userDataLoaded }) => {
+  const { t } = useTranslation()
+  const { isLg, isXl } = useMatchBreakpoints()
+  const { description, stakingRewardToken, totalStaked, isFinished } = collectiblesFarm
+
+  return (
+    <PoolTableRow
+      renderPanel={(expanded) => (
+        <CollectiblesFarmPanel
           collectiblesFarm={collectiblesFarm}
+          account={account}
           userDataLoaded={userDataLoaded}
           expanded={expanded}
-          breakpoints={{ isXs, isSm, isMd, isLg, isXl }}
         />
       )}
-    </>
+    >
+      <NameCell
+        image={<CollectiblesFarmImage collectiblesFarm={collectiblesFarm} />}
+        {...getTitles(collectiblesFarm, t)}
+        description={description}
+        isStaked={getStakedCount(collectiblesFarm) > 0}
+        isFinished={isFinished}
+      />
+      <EarningsCell collectiblesFarm={collectiblesFarm} account={account} userDataLoaded={userDataLoaded} />
+      <AprCell label={`${stakingRewardToken.symbol} ${t('APR')}`}>
+        <CollectiblesFarmApr collectiblesFarm={collectiblesFarm} />
+      </AprCell>
+      {(isLg || isXl) && (
+        <TotalStakedCell
+          label={t('Total collectibles staked')}
+          amount={totalStaked === undefined ? undefined : getBalanceNumber(totalStaked, 0)}
+          symbol="NFT"
+        />
+      )}
+    </PoolTableRow>
   )
 }
 

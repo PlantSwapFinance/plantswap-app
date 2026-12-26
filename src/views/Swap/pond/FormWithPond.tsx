@@ -1,13 +1,11 @@
-import React, { lazy, useCallback, useRef, useState } from 'react'
+import React, { lazy } from 'react'
 import type { Currency, Percent } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { EFFECTS_3D } from 'config/constants/effects'
 import { useTranslation } from 'contexts/Localization'
-import use3DCapability from 'hooks/use3DCapability'
 import useTheme from 'hooks/useTheme'
 import useCoinLogos from 'components/Logo/useCoinLogos'
 import {
-  Beside,
   Facts,
   Panel,
   Stage,
@@ -19,7 +17,7 @@ import {
   useIdle,
 } from 'components/Pond/panel'
 import { REACTIONS, Severity, getCoinRadius, getPondRadius, getReserveShare } from 'components/Pond/pondModel'
-import useRoomBeside from 'components/Pond/useRoomBeside'
+import SceneBeside from 'components/Pond/SceneBeside'
 import { Scene3DBoundary } from 'components/Scene3D'
 import { unwrappedToken } from 'utils/wrappedCurrency'
 import FormattedPriceImpact from '../components/FormattedPriceImpact'
@@ -174,29 +172,14 @@ const PondPanel: React.FC<PanelProps & { onFail: () => void }> = ({
   )
 }
 
-/** Without 3D the page is what it was before the pond, and reads nothing for it. */
-const PondWith3D: React.FC<PanelProps> = (props) => {
-  const capability = use3DCapability()
-  const [failed, setFailed] = useState(false)
-  const onFail = useCallback(() => setFailed(true), [])
-
-  return capability === 'off' || failed ? null : <PondPanel {...props} onFail={onFail} />
-}
-
 /**
  * The swap form, with the pool it trades in as a pond on its right where the
  * window has room for both. Everywhere else, and without 3D, only the form.
  */
-const FormWithPond: React.FC<{ pond: SwapPondProps | null; children: React.ReactNode }> = ({ pond, children }) => {
-  const box = useRef<HTMLDivElement>(null)
-  const room = useRoomBeside(box)
-
-  return (
-    <Beside ref={box}>
-      {children}
-      {EFFECTS_3D.pond && pond && room !== null && <PondWith3D {...pond} width={room} />}
-    </Beside>
-  )
-}
+const FormWithPond: React.FC<{ pond: SwapPondProps | null; children: React.ReactNode }> = ({ pond, children }) => (
+  <SceneBeside renderPanel={EFFECTS_3D.pond && pond && ((room) => <PondPanel {...pond} {...room} />)}>
+    {children}
+  </SceneBeside>
+)
 
 export default FormWithPond

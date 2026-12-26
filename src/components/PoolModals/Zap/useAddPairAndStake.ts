@@ -1,18 +1,10 @@
 import { useCallback, useMemo } from 'react'
-import { Contract, Interface, MaxUint256, TransactionResponse, formatUnits } from 'ethers'
+import { Interface } from 'ethers'
 import type { Currency } from '@pancakeswap/sdk'
-import { Token } from '@pancakeswap/sdk'
 import { abi as IUniswapV2PairABI } from '@uniswap/v2-core/build/IUniswapV2Pair.json'
-import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import useTransactionDeadline from 'hooks/useTransactionDeadline'
 import { useMultipleContractSingleData } from 'state/multicall/hooks'
-import { useTransactionAdder } from 'state/transactions/hooks'
-import { useUserSlippageTolerance } from 'state/user/hooks'
-import ERC20_ABI from 'config/abi/erc20.json'
-import { ROUTER_ADDRESS } from 'config/constants'
-import { getRouterContract, getSigner } from 'utils'
 import { ZapTarget } from './useZapTarget'
-import { applySlippage, sendWithGasMargin } from './useZapIntoLp'
+import useOpenZapRouter from './useOpenZapRouter'
 
 const PAIR_INTERFACE = new Interface(IUniswapV2PairABI)
 
@@ -84,84 +76,37 @@ export const estimateMintedLp = (reserves: PairReserves | undefined, amountA: bi
  * does not use stays in the wallet.
  */
 const useAddPairAndStake = (target: ZapTarget | undefined, onStake: (amount: string) => Promise<void> | void) => {
-  const { account, chainId, library } = useActiveWeb3React()
-  const deadline = useTransactionDeadline()
-  const [allowedSlippage] = useUserSlippageTolerance()
-  const addTransaction = useTransactionAdder()
+  const openRouter = useOpenZapRouter()
 
   return useCallback(
     async (plan: PairPlan, onStepStart: (step: PairStepId) => void): Promise<string> => {
-      if (!target || !account || !chainId || !library || !deadline) {
-        throw new Error('Connect your wallet to add liquidity')
-      }
+      if (!target || !openRouter) throw new Error('Connect your wallet to add liquidity')
       const { currencyA, currencyB, amountA, amountB } = plan
       if (amountA <= 0n || amountB <= 0n) throw new Error('Enter an amount for both tokens')
       const { tokenA, tokenB, lpAddress } = target
-      const signer = await getSigner(library, account)
-      const router = await getRouterContract(chainId, library, account)
-      const erc20 = (address: string) => new Contract(address, ERC20_ABI, signer)
-      const balanceOf = async (address: string): Promise<bigint> => erc20(address).balanceOf(account)
+      const { ensureAllowance, addLiquidity } = await openRouter()
 
-      const ensureAllowance = async (step: PairStepId, token: Token, amount: bigint) => {
-        onStepStart(step)
-        const contract = erc20(token.address)
-        const allowance: bigint = await contract.allowance(account, ROUTER_ADDRESS)
-        if (allowance >= amount) return
-        const response = await sendWithGasMargin(contract, 'approve', [ROUTER_ADDRESS, MaxUint256])
-        addTransaction(response, {
-          summary: `Approve ${token.symbol}`,
-          approval: { tokenAddress: token.address, spender: ROUTER_ADDRESS },
-        })
-        await response.wait()
+      if (!currencyA.isNative) {
+        onStepStart('approve-a')
+        await ensureAllowance(tokenA, amountA)
       }
-
-      if (!currencyA.isNative) await ensureAllowance('approve-a', tokenA, amountA)
-      if (!currencyB.isNative) await ensureAllowance('approve-b', tokenB, amountB)
-
-      const minA = applySlippage(amountA, allowedSlippage)
-      const minB = applySlippage(amountB, allowedSlippage)
+      if (!currencyB.isNative) {
+        onStepStart('approve-b')
+        await ensureAllowance(tokenB, amountB)
+      }
 
       onStepStart('add-liquidity')
-      const lpBefore = await balanceOf(lpAddress)
-      let response: TransactionResponse
-      if (currencyA.isNative || currencyB.isNative) {
-        const [token, tokenAmount, tokenMin, bnbAmount, bnbMin] = currencyA.isNative
-          ? [tokenB, amountB, minB, amountA, minA]
-          : [tokenA, amountA, minA, amountB, minB]
-        response = await sendWithGasMargin(
-          router,
-          'addLiquidityETH',
-          [token.address, tokenAmount, tokenMin, bnbMin, account, deadline],
-          bnbAmount,
-        )
-      } else {
-        response = await sendWithGasMargin(router, 'addLiquidity', [
-          tokenA.address,
-          tokenB.address,
-          amountA,
-          amountB,
-          minA,
-          minB,
-          account,
-          deadline,
-        ])
-      }
-      addTransaction(response, {
-        summary: `Add ${formatUnits(amountA, currencyA.decimals)} ${currencyA.symbol} and ${formatUnits(
-          amountB,
-          currencyB.decimals,
-        )} ${currencyB.symbol}`,
-      })
-      await response.wait()
-      const minted = (await balanceOf(lpAddress)) - lpBefore
-      if (minted <= 0n) throw new Error('No LP tokens were received')
+      const lpAmount = await addLiquidity(
+        lpAddress,
+        { token: tokenA, amount: amountA, isNative: currencyA.isNative, symbol: currencyA.symbol },
+        { token: tokenB, amount: amountB, isNative: currencyB.isNative, symbol: currencyB.symbol },
+      )
 
       onStepStart('stake')
-      const lpAmount = formatUnits(minted, 18)
       await onStake(lpAmount)
       return lpAmount
     },
-    [target, account, chainId, library, deadline, allowedSlippage, addTransaction, onStake],
+    [target, openRouter, onStake],
   )
 }
 

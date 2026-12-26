@@ -53,8 +53,8 @@ export function usePairs(currencies: [Currency | undefined, Currency | undefined
       return [
         PairState.EXISTS,
         new Pair(
-          new CurrencyAmount(token0, reserve0.toString()),
-          new CurrencyAmount(token1, reserve1.toString()),
+          CurrencyAmount.fromRawAmount(token0, reserve0.toString()),
+          CurrencyAmount.fromRawAmount(token1, reserve1.toString()),
         ),
       ]
     })
@@ -62,5 +62,6 @@ export function usePairs(currencies: [Currency | undefined, Currency | undefined
 }
 
 export function usePair(tokenA?: Currency, tokenB?: Currency): [PairState, Pair | null] {
-  return usePairs([[tokenA, tokenB]])[0]
+  const currencies = useMemo((): [Currency, Currency][] => [[tokenA, tokenB]], [tokenA, tokenB])
+  return usePairs(currencies)[0]
 }

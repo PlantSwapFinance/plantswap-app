@@ -1,8 +1,7 @@
-import { ReactText } from 'react'
 import { Language } from '@plantswap/uikit'
 
 export type ContextData = {
-  [key: string]: ReactText
+  [key: string]: string | number
 }
 
 export interface ProviderState {

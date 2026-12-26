@@ -1,5 +1,4 @@
-import React from 'react'
-import { Trade, TradeType } from '@pancakeswap/sdk'
+import { TradeType } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { Field } from 'state/swap/actions'
 import { useUserSlippageTolerance } from 'state/user/hooks'
@@ -8,9 +7,11 @@ import { AutoColumn } from 'components/Layout/Column'
 import QuestionHelper from 'components/QuestionHelper'
 import { RowBetween, RowFixed } from 'components/Layout/Row'
 import SwapRoute from 'components/SwapRoute'
+import type { AnyTrade } from '../pond/pondModel'
 import FormattedPriceImpact from './FormattedPriceImpact'
+import LiquidityProviderFeeHelp from './LiquidityProviderFeeHelp'
 
-function TradeSummary({ trade, allowedSlippage }: { trade: Trade; allowedSlippage: number }) {
+function TradeSummary({ trade, allowedSlippage }: { trade: AnyTrade; allowedSlippage: number }) {
   const { priceImpactWithoutFee, realizedLPFee } = computeTradePriceBreakdown(trade)
   const isExactIn = trade.tradeType === TradeType.EXACT_INPUT
   const slippageAdjustedAmounts = computeSlippageAdjustedAmounts(trade, allowedSlippage)
@@ -30,9 +31,8 @@ function TradeSummary({ trade, allowedSlippage }: { trade: Trade; allowedSlippag
         <RowFixed>
           <Text fontSize="14px">
             {isExactIn
-              ? `${slippageAdjustedAmounts[Field.OUTPUT]?.toSignificant(4)} ${trade.outputAmount.currency.symbol}` ??
-                '-'
-              : `${slippageAdjustedAmounts[Field.INPUT]?.toSignificant(4)} ${trade.inputAmount.currency.symbol}` ?? '-'}
+              ? `${slippageAdjustedAmounts[Field.OUTPUT]?.toSignificant(4)} ${trade.outputAmount.currency.symbol}`
+              : `${slippageAdjustedAmounts[Field.INPUT]?.toSignificant(4)} ${trade.inputAmount.currency.symbol}`}
           </Text>
         </RowFixed>
       </RowBetween>
@@ -54,17 +54,7 @@ function TradeSummary({ trade, allowedSlippage }: { trade: Trade; allowedSlippag
           <Text fontSize="14px" color="textSubtle">
             Liquidity Provider Fee
           </Text>
-          <QuestionHelper
-            text={
-              <>
-                <Text mb="12px">For each trade a 0.25% fee is paid</Text>
-                <Text>- 0.17% to LP token holders</Text>
-                <Text>- 0.03% to the Treasury</Text>
-                <Text>- 0.05% towards PLANT buyback and burn</Text>
-              </>
-            }
-            ml="4px"
-          />
+          <QuestionHelper text={<LiquidityProviderFeeHelp />} ml="4px" />
         </RowFixed>
         <Text fontSize="14px">
           {realizedLPFee ? `${realizedLPFee.toSignificant(4)} ${trade.inputAmount.currency.symbol}` : '-'}
@@ -75,7 +65,7 @@ function TradeSummary({ trade, allowedSlippage }: { trade: Trade; allowedSlippag
 }
 
 export interface AdvancedSwapDetailsProps {
-  trade?: Trade
+  trade?: AnyTrade
 }
 
 export function AdvancedSwapDetails({ trade }: AdvancedSwapDetailsProps) {

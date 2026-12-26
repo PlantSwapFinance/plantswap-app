@@ -24,8 +24,8 @@ const TeamAvatar = styled.img`
   }
 `
 
-const AvatarWrapper = styled.div<{ bg: string }>`
-  background: url('${({ bg }) => bg}');
+const AvatarWrapper = styled.div<{ $picture?: string }>`
+  ${({ $picture }) => $picture && `background-image: url('/images/nfts/${$picture}');`}
   background-repeat: no-repeat;
   background-size: cover;
   border-radius: 50%;
@@ -37,17 +37,21 @@ const AvatarWrapper = styled.div<{ bg: string }>`
     border-radius: 50%;
   }
 `
-// TODO: replace with no profile avatar icon
-const AvatarInactive = styled(NoProfileAvatarIcon)`
+
+const NoPicture = styled(NoProfileAvatarIcon)`
   width: 100%;
   height: 100%;
 `
 
+/** The NFT and the team come from their own requests: either can be missing from a profile that exists. */
 const ProfileAvatar: React.FC<ProfileAvatarProps> = ({ profile }) => {
+  const picture = profile.nft?.images?.md
+  const teamPicture = profile.team?.images?.alt
+
   return (
-    <AvatarWrapper bg={`/images/nfts/${profile.nft?.images?.md}`}>
-      {!profile.isActive && <AvatarInactive />}
-      <TeamAvatar src={`/images/teams/${profile.team.images.alt}`} alt={profile.team.name} />
+    <AvatarWrapper $picture={picture}>
+      {(!profile.isActive || !picture) && <NoPicture />}
+      {teamPicture && <TeamAvatar src={`/images/teams/${teamPicture}`} alt={profile.team.name} />}
     </AvatarWrapper>
   )
 }

@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 import { Grid, Box } from '@plantswap/uikit'
 
-export const AddressColumn = styled(Box).attrs({ alignItems: 'center' })`
+export const AddressColumn = styled(Box)`
   grid-area: address;
 `
 

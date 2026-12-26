@@ -4,7 +4,7 @@ import { ContextApi } from 'contexts/Localization/types'
 // The sidebar collapses to icons only, so keep the top level short: one entry
 // per section (Trade / Earn / Impact / Community / More) and put the pages
 // inside it. Clicking a section while collapsed expands the sidebar and opens it.
-const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
+const getPublicEntries = (t: ContextApi['t']): MenuEntry[] => [
   {
     label: t('Home'),
     icon: 'HomeIcon',
@@ -137,4 +137,36 @@ const config: (t: ContextApi['t']) => MenuEntry[] = (t) => [
   },
 ]
 
-export default config
+/** Pages that are not announced yet, or that only the admin wallet can open (see `AppRoutes`). */
+const getAdminEntry = (t: ContextApi['t']): MenuEntry => ({
+  label: t('Admin'),
+  icon: 'ProjectIcon',
+  items: [
+    {
+      label: t('Dashboard'),
+      href: '/dashboard',
+    },
+    {
+      label: t('Voting'),
+      href: '/voting',
+    },
+    {
+      label: t('Market'),
+      href: '/market',
+      status: {
+        text: 'SOON',
+        color: 'silver',
+      },
+    },
+    {
+      label: t('PLANT on BscScan'),
+      href: 'https://bscscan.com/token/0x58BA5Bd8872ec18BD360a9592149daed2fC57c69',
+      target: '_blank',
+    },
+  ],
+})
+
+const getMenuEntries = (t: ContextApi['t'], isAdmin: boolean): MenuEntry[] =>
+  isAdmin ? [...getPublicEntries(t), getAdminEntry(t)] : getPublicEntries(t)
+
+export default getMenuEntries

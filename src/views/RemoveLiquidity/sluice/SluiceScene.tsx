@@ -1,17 +1,17 @@
 import * as THREE from 'three'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { COIN_GOLD } from 'components/Effects3D/stage'
+import { useFrame } from '@react-three/fiber'
 import PondBody, { PondLook } from 'components/Pond/PondBody'
+import PondLights from 'components/Pond/PondLights'
 import { getShore } from 'components/Pond/pondGeometry'
-import { useCoinFace, useDisposable } from 'components/Pond/sceneTools'
-import { createChannelGeometry, createStream, createStreamMaterial } from 'components/Pond/stream'
+import { useCoinFace, useDisposable, useStream, useWake } from 'components/Pond/sceneTools'
+import { createChannelGeometry } from 'components/Pond/stream'
 import { FIRST_WATER, SECOND_WATER } from 'components/Pond/waterColors'
 import { useScene3D } from 'components/Scene3D'
+import CoinMaterials from 'components/Scene3D/CoinMaterials'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { PAINTED } from 'views/Home/scene/geometry'
-import { getPalette } from 'views/Home/scene/palette'
 import {
   BUCKET,
   createBucketGeometry,
@@ -54,20 +54,13 @@ const Bucket: React.FC<BucketProps> = ({ side, logos, color, foam, motion, wake 
   const bucketGeometry = useDisposable(createBucketGeometry)
   const channelGeometry = useDisposable(createChannelGeometry)
   const coinGeometry = useDisposable(createCoinGeometry)
-  const streamMaterial = useDisposable(createStreamMaterial)
-  const [stream] = useState(createStream)
-  useEffect(() => () => stream.geometry.dispose(), [stream])
+  const { stream, streamMaterial } = useStream(color, foam)
   const face = useCoinFace(logos, wake)
 
   const outlet = useRef<THREE.Group>(null)
   const channel = useRef<THREE.Mesh>(null)
   const water = useRef<THREE.Mesh>(null)
   const content = useRef<THREE.Mesh>(null)
-
-  useEffect(() => {
-    streamMaterial.uniforms.uColor.value.set(color)
-    streamMaterial.uniforms.uFoam.value.set(foam)
-  }, [streamMaterial, color, foam])
 
   useFrame(() => {
     if (!outlet.current || !channel.current || !water.current || !content.current) return
@@ -119,9 +112,7 @@ const Bucket: React.FC<BucketProps> = ({ side, logos, color, foam, motion, wake 
         rotation={[-0.12, 0, 0]}
         scale={0.25}
       >
-        <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-1" map={face} roughness={0.5} toneMapped={false} />
-        <meshStandardMaterial attach="material-2" map={face} roughness={0.5} toneMapped={false} />
+        <CoinMaterials front={face} />
       </mesh>
     </>
   )
@@ -134,8 +125,6 @@ interface SluiceProps extends SluiceSceneProps {
 
 const Sluice: React.FC<SluiceProps> = ({ target, logos, isDark, onActiveChange }) => {
   const { reducedMotion } = useScene3D()
-  const invalidate = useThree((state) => state.invalidate)
-  const palette = getPalette(isDark)
   const frameGeometry = useDisposable(createFrameGeometry)
   const gateGeometry = useDisposable(createSluiceGateGeometry)
   const jettyGeometry = useDisposable(createJettyGeometry)
@@ -143,10 +132,7 @@ const Sluice: React.FC<SluiceProps> = ({ target, logos, isDark, onActiveChange }
   const gate = useRef<THREE.Mesh>(null)
   const [clock] = useState(() => createSluiceClock(target))
 
-  const wake = useCallback(() => {
-    onActiveChange(true)
-    invalidate()
-  }, [onActiveChange, invalidate])
+  const wake = useWake(onActiveChange)
   // The slider or the theme changed: draw it, also when the render loop is resting.
   useEffect(() => wake(), [wake, target, isDark, reducedMotion])
 
@@ -171,11 +157,7 @@ const Sluice: React.FC<SluiceProps> = ({ target, logos, isDark, onActiveChange }
   const { foam } = FIRST_WATER[theme]
   return (
     <group position={[0, SCENE_Y, 0]}>
-      <hemisphereLight
-        args={[palette.hemisphereSky, palette.hemisphereGround]}
-        intensity={palette.hemisphereIntensity}
-      />
-      <directionalLight position={[-4, 8, 5]} color={palette.sun} intensity={palette.sunIntensity} />
+      <PondLights isDark={isDark} />
       <PondBody getLook={getLook} isDark={isDark} island={ISLAND} reedAngles={REED_ANGLES} trees={TREES} />
       <group ref={sluice}>
         <mesh geometry={frameGeometry}>

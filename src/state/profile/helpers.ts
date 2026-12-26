@@ -1,3 +1,4 @@
+import { Nft } from 'config/constants/types'
 import { Profile } from 'state/types'
 
 export type ProfileResponse = {
@@ -11,7 +12,15 @@ export type ProfileResponse = {
 }
 
 export const transformProfileResponse = (profileResponse: ProfileResponse): Partial<Profile> => {
-  const { 0: userId, 1: numberPoints, 2: teamId, 3: nftAddress, 4: tokenId, 5: accountTypeId, 6: isActive } = profileResponse
+  const {
+    0: userId,
+    1: numberPoints,
+    2: teamId,
+    3: nftAddress,
+    4: tokenId,
+    5: accountTypeId,
+    6: isActive,
+  } = profileResponse
 
   return {
     userId: Number(userId),
@@ -23,3 +32,7 @@ export const transformProfileResponse = (profileResponse: ProfileResponse): Part
     isActive,
   }
 }
+
+/** The profile picture, or undefined when the NFT is not known: its metadata could not be read. */
+export const getAvatarUrl = (nft?: Nft | null): string | undefined =>
+  nft?.images?.sm ? `https://plantswap.finance/images/nfts/${nft.images.sm}` : undefined

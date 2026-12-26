@@ -14,37 +14,15 @@ export interface UpdateBlockNumberPayload {
   blockNumber: number
 }
 
-/**
- * Pure reducer for the application slice. Exported separately so tests can
- * exercise it without spinning up a Zustand store. Behaviour mirrors the
- * original `createReducer` exactly: monotonically increasing blockNumber
- * per chainId, no-op for regressions.
- */
-export const applicationReducer = (state: ApplicationState, payload: UpdateBlockNumberPayload): ApplicationState => {
-  const { chainId, blockNumber } = payload
-  if (typeof state.blockNumber[chainId] !== 'number') {
-    return {
-      blockNumber: { ...state.blockNumber, [chainId]: blockNumber },
-    }
-  }
-  return {
-    blockNumber: {
-      ...state.blockNumber,
-      [chainId]: Math.max(blockNumber, state.blockNumber[chainId]),
-    },
-  }
-}
+export const useApplicationStore = create<ApplicationState>()(devtools(() => initialState, { name: 'application' }))
 
-export const useApplicationStore = create<ApplicationState>()(
-  devtools(
-    () => initialState,
-    { name: 'application' },
-  ),
-)
-
-/**
- * Dispatch the latest blockNumber for a chainId. Monotonic per chain.
- */
-export const updateBlockNumber = (payload: UpdateBlockNumberPayload): void => {
-  useApplicationStore.setState((state) => applicationReducer(state, payload), false, 'application/updateBlockNumber')
+/** Records the latest block of a chain. Nodes can lag, so it never goes back. */
+export const updateBlockNumber = ({ chainId, blockNumber }: UpdateBlockNumberPayload): void => {
+  useApplicationStore.setState(
+    (state) => ({
+      blockNumber: { ...state.blockNumber, [chainId]: Math.max(blockNumber, state.blockNumber[chainId] ?? 0) },
+    }),
+    false,
+    'application/updateBlockNumber',
+  )
 }

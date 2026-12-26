@@ -1,6 +1,21 @@
+import { useState } from 'react'
 import styled from 'styled-components'
 
 export type Sort<Key extends string> = { key: Key; direction: 'asc' | 'desc' }
+
+/** A table's sort state. `onSort` flips the direction of the current column, or opens another in its first direction. */
+export const useSort = <Key extends string>(
+  initial: Sort<Key>,
+  firstDirection: (key: Key) => Sort<Key>['direction'] = () => 'asc',
+) => {
+  const [sort, setSort] = useState(initial)
+  const onSort = (key: Key) =>
+    setSort((prev) => {
+      if (prev.key !== key) return { key, direction: firstDirection(key) }
+      return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+    })
+  return { sort, onSort }
+}
 
 const SortButton = styled.button`
   background: none;

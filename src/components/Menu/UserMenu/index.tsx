@@ -18,7 +18,8 @@ const UserMenu = () => {
   const [onPresentWalletModal] = useModal(<WalletModal initialView={WalletView.WALLET_INFO} />)
   const [onPresentTransactionModal] = useModal(<WalletModal initialView={WalletView.TRANSACTIONS} />)
   const hasProfile = isInitialized && !!profile
-  const avatarSrc = profile ? `/images/nfts/${profile.nft.images.sm}` : undefined
+  // The picture is missing when its metadata could not be read; the menu then shows its wallet icon.
+  const avatarSrc = profile?.nft ? `/images/nfts/${profile.nft.images.sm}` : undefined
   const hasLowBnbBalance = useHasLowBnbBalance()
 
   if (!account) {

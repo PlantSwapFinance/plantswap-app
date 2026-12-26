@@ -1,10 +1,10 @@
-/* eslint-disable no-param-reassign */
 import { decodeBytes32String } from 'ethers'
 import type { Currency } from '@pancakeswap/sdk'
 import { Token } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
-import currencyEquals from './../utils/currencyEquals'
+import currencyEquals from '../utils/currencyEquals'
 import { useMemo } from 'react'
+import type { SupportedChainId } from 'config/constants'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import {
   TokenAddressMap,
@@ -27,31 +27,17 @@ function useTokensFromMap(tokenMap: TokenAddressMap, includeUserAdded: boolean):
   const userAddedTokens = useUserAddedTokens()
 
   return useMemo(() => {
-    if (!chainId) return {}
-
-    // reduce to just tokens
-    const mapWithoutUrls = Object.keys(tokenMap[chainId]).reduce<{ [address: string]: Token }>((newMap, address) => {
-      newMap[address] = tokenMap[chainId][address].token
-      return newMap
-    }, {})
-
+    const tokens: { [address: string]: Token } = {}
+    // a wallet can be on a chain the lists have no tokens for
+    Object.entries(tokenMap[chainId as SupportedChainId] ?? {}).forEach(([address, { token }]) => {
+      tokens[address] = token
+    })
     if (includeUserAdded) {
-      return (
-        userAddedTokens
-          // reduce into all ALL_TOKENS filtered by the current chain
-          .reduce<{ [address: string]: Token }>(
-            (tokenMap_, token) => {
-              tokenMap_[token.address] = token
-              return tokenMap_
-            },
-            // must make a copy because reduce modifies the map, and we do not
-            // want to make a copy in every iteration
-            { ...mapWithoutUrls },
-          )
-      )
+      userAddedTokens.forEach((token) => {
+        tokens[token.address] = token
+      })
     }
-
-    return mapWithoutUrls
+    return tokens
   }, [chainId, userAddedTokens, tokenMap, includeUserAdded])
 }
 
@@ -70,18 +56,12 @@ export function useAllInactiveTokens(): { [address: string]: Token } {
   const inactiveTokensMap = useCombinedInactiveList()
   const inactiveTokens = useTokensFromMap(inactiveTokensMap, false)
 
-  // filter out any tokens not in active list
-  const activeTokensAddresses = Object.keys(useAllTokens())
-  const filteredInactive = activeTokensAddresses
-    ? Object.keys(inactiveTokens).reduce<{ [address: string]: Token }>((newMap, address) => {
-        if (!activeTokensAddresses.includes(address)) {
-          newMap[address] = inactiveTokens[address]
-        }
-        return newMap
-      }, {})
-    : inactiveTokens
-
-  return filteredInactive
+  // filter out the tokens an active list has too
+  const activeTokens = useAllTokens()
+  return useMemo(
+    () => Object.fromEntries(Object.entries(inactiveTokens).filter(([address]) => !activeTokens[address])),
+    [inactiveTokens, activeTokens],
+  )
 }
 
 export function useUnsupportedTokens(): { [address: string]: Token } {
@@ -91,12 +71,7 @@ export function useUnsupportedTokens(): { [address: string]: Token } {
 
 export function useIsTokenActive(token: Token | undefined | null): boolean {
   const activeTokens = useAllTokens()
-
-  if (!activeTokens || !token) {
-    return false
-  }
-
-  return !!activeTokens[token.address]
+  return Boolean(token && activeTokens[token.address])
 }
 
 // used to detect extra search results
@@ -108,20 +83,14 @@ export function useFoundOnInactiveList(searchQuery: string): Token[] | undefined
     if (!chainId || searchQuery === '') {
       return undefined
     }
-    const tokens = filterTokens(Object.values(inactiveTokens), searchQuery)
-    return tokens
+    return filterTokens(Object.values(inactiveTokens), searchQuery)
   }, [chainId, inactiveTokens, searchQuery])
 }
 
 // Check if currency is included in custom list from user storage
 export function useIsUserAddedToken(currency: Currency | undefined | null): boolean {
   const userAddedTokens = useUserAddedTokens()
-
-  if (!currency) {
-    return false
-  }
-
-  return !!userAddedTokens.find((token) => currencyEquals(currency, token))
+  return Boolean(currency) && userAddedTokens.some((token) => currencyEquals(currency, token))
 }
 
 // parse a name or symbol from a token response
@@ -131,9 +100,9 @@ function parseStringOrBytes32(str: string | undefined, bytes32: string | undefin
   return str && str.length > 0
     ? str
     : // need to check for proper bytes string and valid terminator
-    bytes32 && BYTES32_REGEX.test(bytes32) && bytes32[63] === '0'
-    ? decodeBytes32String(bytes32)
-    : defaultValue
+      bytes32 && BYTES32_REGEX.test(bytes32) && bytes32[63] === '0'
+      ? decodeBytes32String(bytes32)
+      : defaultValue
 }
 
 // undefined if invalid or does not exist

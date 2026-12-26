@@ -103,7 +103,7 @@ export const fetchCollectiblesFarmsUserData = async (account: string): Promise<v
     collectiblesBalance: collectiblesBalances[cf.cfId],
     collectiblesUse: collectiblesUses[cf.cfId],
     nftBalance: nftBalances[cf.cfId],
-    rewardsHarvesteds: rewardsHarvestedss[cf.cfId],
+    rewardsHarvested: rewardsHarvestedss[cf.cfId],
     extraRewardsHarvested: extraRewardsHarvesteds[cf.cfId],
   }))
   setCollectiblesFarmsUserData(userData)
@@ -136,7 +136,7 @@ export const cfupdateUserBalances = async (cfId: CollectiblesFarmId, account: st
 
 export const cfupdateUserRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {
   const rewardsHarvestedss = await fetchUserRewardsHarvested(account)
-  updateCollectiblesFarmsUserData({ cfId, field: 'rewardsHarvesteds', value: rewardsHarvestedss[cfId] })
+  updateCollectiblesFarmsUserData({ cfId, field: 'rewardsHarvested', value: rewardsHarvestedss[cfId] })
 }
 
 export const cfupdateUserExtraRewardsHarvested = async (cfId: CollectiblesFarmId, account: string): Promise<void> => {

@@ -1,8 +1,7 @@
 import type { Token } from '@pancakeswap/sdk'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
-import { useTokenContract } from 'hooks/useContract'
 import useTotalSupply from 'hooks/useTotalSupply'
-import { useSingleCallResult } from 'state/multicall/hooks'
+import { useTokenBalance } from 'state/wallet/hooks'
 import { getPositionShare } from './pondModel'
 
 /**
@@ -11,9 +10,7 @@ import { getPositionShare } from './pondModel'
  */
 const usePoolShare = (liquidityToken: Token | undefined, staked = 0n): number | undefined => {
   const { account } = useActiveWeb3React()
-  const contract = useTokenContract(liquidityToken?.address, false)
-  // Not useTokenBalance: it gives `undefined` for a balance of zero, as it does while it loads.
-  const held: bigint | undefined = useSingleCallResult(contract, 'balanceOf', [account]).result?.[0]
+  const held = useTokenBalance(account ?? undefined, liquidityToken)?.quotient
   const supply = useTotalSupply(liquidityToken)
   return getPositionShare(held, staked, supply?.quotient)
 }

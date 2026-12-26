@@ -8,8 +8,7 @@ export type PageValues = {
 }
 
 const pages = functionTable<PageValues, Partial<PageValues>>('pages')
-// These read and write the users access table, not the `pages-access-*` functions.
-const pagesAccess = functionTable<PageValues>('users-access')
+const pagesAccess = functionTable<PageValues, Partial<PageValues>>('pages-access')
 
 export default {
   createPages: pages.create,
@@ -22,7 +21,7 @@ export default {
   createPagesAccess: pagesAccess.create,
   readAllPagesAccess: pagesAccess.readAll,
   readPageAccess: pagesAccess.read,
-  readPageAccessByPageId: (userId: string) => pagesAccess.readBy('userId', userId),
+  readPageAccessByPageId: (pageId: string) => pagesAccess.readBy('pageId', pageId),
   updatePagesAccess: pagesAccess.update,
   deletePagesAccess: pagesAccess.remove,
 }

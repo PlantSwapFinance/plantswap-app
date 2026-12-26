@@ -1,6 +1,4 @@
-import type { Currency } from '@pancakeswap/sdk'
-import { Percent, Price } from '@pancakeswap/sdk'
-import React from 'react'
+import type { Currency, Percent, Price } from '@pancakeswap/sdk'
 import { Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { AutoColumn } from '../../components/Layout/Column'
@@ -17,7 +15,7 @@ function PoolPriceBar({
   currencies: { [field in Field]?: Currency }
   noLiquidity?: boolean
   poolTokenPercentage?: Percent
-  price?: Price
+  price?: Price<Currency, Currency>
 }) {
   const { t } = useTranslation()
   return (

@@ -1,5 +1,4 @@
-
-import React from 'react'
+import type { Currency } from '@pancakeswap/sdk'
 import styled from 'styled-components'
 import CurrencyLogo from './CurrencyLogo'
 

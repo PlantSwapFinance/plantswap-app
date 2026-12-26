@@ -23,7 +23,8 @@ import { submitAndWait } from 'utils/calls/farms'
 import { getBep20Contract } from 'utils/contractHelpers'
 import { applySlippage } from 'utils/fundSplit'
 import { formatAmount } from './format'
-import { quotePlant } from './routerQuotes'
+import { isPlant, quotePlant } from './routerQuotes'
+import { getSplit } from './tokenRows'
 import type { TokenBalance } from './useWalletTokenBalances'
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
@@ -31,7 +32,7 @@ import type { TokenBalance } from './useWalletTokenBalances'
 // 'buyAndBurn': swapped for PLANT on the router, with the PLANT sent straight to the dead address.
 // 'buyPlant': swapped for PLANT on the router, with the PLANT sent back to the Development Fund to be split.
 // 'toTreasury': the split's treasury share, sent to the main operating expenses wallet.
-export type Step = {
+type Step = {
   kind: 'toBurnWallet' | 'trees' | 'toTreasury' | 'burn' | 'buyAndBurn' | 'buyPlant'
   amount: bigint
 }
@@ -52,9 +53,10 @@ const useFundTransfers = (onSettled: () => void) => {
   const { toastSuccess, toastError } = useToast()
   const addTransaction = useTransactionAdder()
   const [slippageBips] = useUserSlippageTolerance()
-  // Steps still to send per token. A split computes its amounts from one balance up front, so
-  // when a later transfer fails it resumes with the same amounts instead of re-splitting what is left.
-  const [pendingSteps, setPendingSteps] = useState<Record<string, Step[]>>({})
+  // Transfers still to send per token of the Development Fund. A split computes its amounts from one balance up
+  // front, so when a later transfer fails it resumes with the same amounts instead of re-splitting what is left.
+  // Only splits are kept: a failed burn or swap, from this wallet or another, must never be resumed as one.
+  const [pendingSplits, setPendingSplits] = useState<Record<string, Step[]>>({})
   const [busyToken, setBusyToken] = useState<string | null>(null)
 
   /**
@@ -113,16 +115,15 @@ const useFundTransfers = (onSettled: () => void) => {
     return toastSuccess(t('Transfer confirmed'), summary)
   }
 
-  /** Sends the steps in order and stops at the first that fails, keeping it and the next ones in `pendingSteps`. */
-  const sendSteps = async (token: TokenBalance, steps: Step[]) => {
+  /** Sends the steps in order and stops at the first that fails. `onRemaining` gets the ones left after each. */
+  const sendSteps = async (token: TokenBalance, steps: Step[], onRemaining?: (steps: Step[]) => void) => {
     setBusyToken(token.address)
-    setPendingSteps((prev) => ({ ...prev, [token.address]: steps }))
     try {
       const signer = await getSigner(library, account)
       const contract = getBep20Contract(token.address, signer)
       for (let i = 0; i < steps.length; i++) {
         await sendStep(token, steps[i], signer, contract)
-        setPendingSteps((prev) => ({ ...prev, [token.address]: steps.slice(i + 1) }))
+        onRemaining?.(steps.slice(i + 1))
       }
     } catch (e) {
       console.error(e)
@@ -136,7 +137,34 @@ const useFundTransfers = (onSettled: () => void) => {
     }
   }
 
-  return { sendSteps, pendingSteps, busyToken }
+  const hasPendingSplit = (token: TokenBalance) => pendingSplits[token.address]?.length > 0
+
+  /** Splits the token's balance between the burn, tree planting and treasury wallets, or sends what is left to. */
+  const split = async (token: TokenBalance) => {
+    const { burn, trees, treasury } = getSplit(token)
+    const steps: Step[] = hasPendingSplit(token)
+      ? pendingSplits[token.address]
+      : [
+          { kind: 'toBurnWallet' as const, amount: burn },
+          { kind: 'trees' as const, amount: trees },
+          { kind: 'toTreasury' as const, amount: treasury },
+        ].filter((step) => step.amount > 0n)
+    if (steps.length === 0) return
+    const keep = (remaining: Step[]) => setPendingSplits((prev) => ({ ...prev, [token.address]: remaining }))
+    keep(steps)
+    await sendSteps(token, steps, keep)
+  }
+
+  return {
+    busyToken,
+    hasPendingSplit,
+    split,
+    /** Swaps the token's balance for PLANT that comes back to the Development Fund. */
+    buy: (token: TokenBalance) => sendSteps(token, [{ kind: 'buyPlant', amount: token.balance }]),
+    /** Burns the token's balance, swapped for PLANT first when it is another token. */
+    burn: (token: TokenBalance) =>
+      sendSteps(token, [{ kind: isPlant(token) ? 'burn' : 'buyAndBurn', amount: token.balance }]),
+  }
 }
 
 export default useFundTransfers

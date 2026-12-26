@@ -25,7 +25,7 @@ import SortableHeader, { useSort } from '../components/SortableHeader'
 import { formatAmount, formatUsd, sameAddress } from './format'
 import { isPlant, usePlantQuotes, useUsdValues } from './routerQuotes'
 import { getSplit, isNative, SortKey, sortTokens } from './tokenRows'
-import useFundTransfers, { Step } from './useFundTransfers'
+import useFundTransfers from './useFundTransfers'
 import type { TokenBalance } from './useWalletTokenBalances'
 import { isInfoOnly, Mode } from './wallets'
 
@@ -125,7 +125,7 @@ const TokensHeldCard: React.FC<TokensHeldCardProps> = ({
 }) => {
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
-  const { sendSteps, pendingSteps, busyToken } = useFundTransfers(onRefresh)
+  const { split, buy, burn, hasPendingSplit, busyToken } = useFundTransfers(onRefresh)
   const { sort, onSort } = useSort<SortKey>({ key: 'token', direction: 'asc' }, (key) =>
     key === 'token' ? 'asc' : 'desc',
   )
@@ -134,34 +134,15 @@ const TokensHeldCard: React.FC<TokensHeldCardProps> = ({
   const { values: usdValues, loaded: pricesLoaded } = useUsdValues(balances)
   const plantQuotes = usePlantQuotes(balances, !readOnly)
 
+  /** The Development Fund's split of the token stopped half way: the other wallets have nothing to resume. */
+  const isResuming = (token: TokenBalance) => mode === Mode.DEVELOPMENT_FUND && hasPendingSplit(token)
+
   // Hide only once prices are in, and never a token whose split is half done.
   const visibleBalances =
     hideSmall && pricesLoaded
-      ? balances.filter(
-          (token) => (usdValues[token.address] ?? 0) >= MIN_VISIBLE_USD || pendingSteps[token.address]?.length,
-        )
+      ? balances.filter((token) => (usdValues[token.address] ?? 0) >= MIN_VISIBLE_USD || isResuming(token))
       : balances
   const hiddenCount = balances.length - visibleBalances.length
-
-  const handleSplit = (token: TokenBalance) => {
-    const pending = pendingSteps[token.address]
-    if (pending?.length) {
-      sendSteps(token, pending)
-      return
-    }
-    const { burn, trees, treasury } = getSplit(token)
-    const steps: Step[] = [
-      { kind: 'toBurnWallet' as const, amount: burn },
-      { kind: 'trees' as const, amount: trees },
-      { kind: 'toTreasury' as const, amount: treasury },
-    ].filter((step) => step.amount > 0n)
-    if (steps.length) sendSteps(token, steps)
-  }
-
-  const handleBuyPlant = (token: TokenBalance) => sendSteps(token, [{ kind: 'buyPlant', amount: token.balance }])
-
-  const handleBurn = (token: TokenBalance) =>
-    sendSteps(token, [{ kind: isPlant(token) ? 'burn' : 'buyAndBurn', amount: token.balance }])
 
   /** The PLANT a token's balance buys, or why it cannot. */
   const renderPlantQuote = (token: TokenBalance) => {
@@ -175,15 +156,15 @@ const TokensHeldCard: React.FC<TokensHeldCardProps> = ({
   const renderActions = (token: TokenBalance) => {
     if (!account || isNative(token)) return null
     const isBusy = busyToken === token.address
-    const isResuming = pendingSteps[token.address]?.length > 0
-    const disabled = !sameAddress(account, wallet) || busyToken !== null || (!isResuming && token.balance === 0n)
+    const resuming = isResuming(token)
+    const disabled = !sameAddress(account, wallet) || busyToken !== null || (!resuming && token.balance === 0n)
     const canBuy = Boolean(plantQuotes[token.address])
     if (mode === Mode.BURN) {
       const label = isPlant(token) ? t('Burn') : t('Buy PLANT & burn')
       return (
         <Button
           scale="sm"
-          onClick={() => handleBurn(token)}
+          onClick={() => burn(token)}
           disabled={disabled || !(isPlant(token) || canBuy)}
           isLoading={isBusy}
         >
@@ -193,14 +174,14 @@ const TokensHeldCard: React.FC<TokensHeldCardProps> = ({
     }
     // A token other than PLANT can be split as it is or swapped for PLANT first: the wallet owner chooses.
     // Buying is offered only while no split of the token is half done.
-    const label = isResuming ? t('Resume split') : t('Split')
+    const label = resuming ? t('Resume split') : t('Split')
     return (
       <Flex style={{ gap: '8px' }}>
-        <Button scale="sm" onClick={() => handleSplit(token)} disabled={disabled} isLoading={isBusy}>
+        <Button scale="sm" onClick={() => split(token)} disabled={disabled} isLoading={isBusy}>
           {isBusy ? t('Sending') : label}
         </Button>
-        {!isPlant(token) && !isResuming && (
-          <Button scale="sm" variant="secondary" onClick={() => handleBuyPlant(token)} disabled={disabled || !canBuy}>
+        {!isPlant(token) && !resuming && (
+          <Button scale="sm" variant="secondary" onClick={() => buy(token)} disabled={disabled || !canBuy}>
             {t('Buy PLANT')}
           </Button>
         )}

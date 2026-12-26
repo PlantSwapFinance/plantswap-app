@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { Link as RouterLink } from 'react-router-dom'
 import { Button, Flex, Heading, Link, Text } from '@plantswap/uikit'
+import TextLink from 'components/Links/TextLink'
 import LogoMark from 'components/Brand/LogoMark'
 import ConnectWalletButton from 'components/ConnectWalletButton'
 import donations from 'config/constants/donations'
@@ -113,9 +114,9 @@ const FieldSection: React.FC = () => {
               </li>
             ))}
           </Donations>
-          <Link className={JOURNEY_LINK_CLASS} as={RouterLink} to="/foundation">
+          <TextLink className={JOURNEY_LINK_CLASS} to="/foundation">
             {t('Help choose who comes next')}
-          </Link>
+          </TextLink>
         </Words>
       </Block>
       <Block>

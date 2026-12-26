@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
+import useLoadMore from 'hooks/useLoadMore'
 import { useBlocksPerYear } from 'state/block/hooks'
 import { useFarms, usePollFarmsData, usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
 import { getFarmsOfTab, getTabFromPath, hasStake, selectFarms } from './helpers'
 import { FarmSortOption } from './types'
-import useLoadMore from './useLoadMore'
 
 /** The state of the Farms and Gardens pages: the filters and sort chosen, and the farms they leave. */
 const useFarmList = (isTokenOnly: boolean) => {

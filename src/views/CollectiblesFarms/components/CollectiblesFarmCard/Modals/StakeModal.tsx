@@ -1,306 +1,235 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import styled from 'styled-components'
-// import BigNumber from 'bignumber.js'
-import { Modal, Text, Button, AutoRenewIcon, Link, Skeleton, ModalBody } from '@plantswap/uikit'
-import { useTranslation } from 'contexts/Localization'
+import { AutoRenewIcon, Button, Link, Modal, ModalBody, Skeleton, Text } from '@plantswap/uikit'
 import Nfts from 'config/constants/nfts'
+import { useTranslation } from 'contexts/Localization'
+import useWalletTransaction from 'components/PoolList/useWalletTransaction'
+import { usePlantswapGardeners } from 'hooks/useContract'
 import useTheme from 'hooks/useTheme'
 import useToast from 'hooks/useToast'
-import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
-import collectiblesFarmsBagsApi from 'utils/calls/collectiblesFarmsBags'
 import { useGetCollectibles } from 'state/hooks'
 import { CollectiblesFarm } from 'state/types'
-// import { fetchUserTokens } from 'state/collectiblesFarms/fetchCollectiblesFarmsUser'
-// import { getNftByTokenId } from 'utils/collectibles'
 import { getAddress } from 'utils/addressHelpers'
-import { usePlantswapGardeners } from 'hooks/useContract'
-import SelectionCard from './SelectionCard'
+import collectiblesFarmsBagsApi from 'utils/calls/collectiblesFarmsBags'
+import collectiblesFarmsLogsApi from 'utils/calls/collectiblesFarmsLogs'
+import useActiveWeb3React from '../../../../../hooks/useActiveWeb3React'
+import { StakedNft, acceptsVariant, getStakedNfts } from '../../../helpers'
 import useStakeCollectiblesFarm from '../../../hooks/useStakeCollectiblesFarm'
 import useUnstakeCollectiblesFarm from '../../../hooks/useUnstakeCollectiblesFarm'
-import useActiveWeb3React from '../../../../../hooks/useActiveWeb3React'
-
-interface StakeModalProps {
-  collectiblesFarm: CollectiblesFarm
-  stakingTokenPrice: number
-  isRemovingStake?: boolean
-  onDismiss?: () => void
-}
+import SelectionCard from './SelectionCard'
 
 const StyledLink = styled(Link)`
   width: 100%;
 `
 
-const NftWrapper = styled.div`
-  margin-bottom: 12px;
-  padding-left: 6px;
-`
-
-interface NftStaked {
-  tokenId: number
-  variationId: number
+interface NftListProps {
+  /** With the name each one is shown under. */
+  nfts: (StakedNft & { name: string; image: string })[]
+  isLoading: boolean
+  selected?: StakedNft
+  onSelect: (nft: StakedNft) => void
+  disabled: boolean
 }
 
-const StakeModal: React.FC<StakeModalProps> = ({ collectiblesFarm, isRemovingStake = false, onDismiss }) => {
-  const { cfId, variantIdStart, variantIdEnd, stakingRewardToken, collectiblesFarmingPoolContract } = collectiblesFarm
+const NftList: React.FC<NftListProps> = ({ nfts, isLoading, selected, onSelect, disabled }) => (
+  <div style={{ marginBottom: 12, paddingLeft: 6 }}>
+    {isLoading ? (
+      <Skeleton height="80px" mb="16px" />
+    ) : (
+      nfts.map(({ tokenId, variationId, name, image }) => (
+        <SelectionCard
+          key={tokenId}
+          name="collectiblesFarmStaking"
+          value={tokenId}
+          image={`/images/nfts/${image}`}
+          isChecked={tokenId === selected?.tokenId}
+          onChange={() => onSelect({ tokenId, variationId })}
+          disabled={disabled}
+        >
+          <Text bold>{name}</Text>
+        </SelectionCard>
+      ))
+    )}
+  </div>
+)
+
+interface ModalProps {
+  collectiblesFarm: CollectiblesFarm
+  onDismiss?: () => void
+}
+
+const StakeNft: React.FC<ModalProps> = ({ collectiblesFarm, onDismiss }) => {
+  const { cfId, collectiblesFarmingPoolContract } = collectiblesFarm
   const { t } = useTranslation()
-  const [isApproved, setIsApproved] = useState(false)
-  const [isApproving, setIsApproving] = useState(false)
-  const [selectedNftTokenId, setSelectedNftTokenId] = useState<number>()
-  const [variationId, setvariationId] = useState<number>()
-  const { isLoading, nftsInWallet, tokenIds } = useGetCollectibles()
-  const { theme } = useTheme()
   const { account } = useActiveWeb3React()
+  const { toastSuccess } = useToast()
+  const { isLoading, nftsInWallet, tokenIds } = useGetCollectibles()
   const { onStake } = useStakeCollectiblesFarm(cfId)
-  const { onUnstake } = useUnstakeCollectiblesFarm(cfId)
   const plantswapGardenersContract = usePlantswapGardeners()
-  const { toastSuccess, toastError } = useToast()
-  const [pendingTx, setPendingTx] = useState(false)
-  // eslint-disable-next-line
-  const [stakeAmount, setStakeAmount] = useState('')
-  const [stakedToken, setStakedToken] = useState<NftStaked[]>([])
-  const [stakedTokenLoaded, setStakedTokenLoaded] = useState(false)
-  const [stakedTokenCreated, setStakedTokenCreated] = useState(false)
+  const approval = useWalletTransaction()
+  const deposit = useWalletTransaction()
+  const [selected, setSelected] = useState<StakedNft>()
+  const [approvedTokenId, setApprovedTokenId] = useState<number>()
+  // An approval is for one token, so choosing another one asks for it again.
+  const isApproved = selected !== undefined && selected.tokenId === approvedTokenId
+  const isBusy = approval.isPending || deposit.isPending
+
+  // The site's own record of who stakes what. The contract does not depend on it.
+  const getRecord = () => ({
+    cfId: cfId.toString(),
+    address: account,
+    tokenId: selected.tokenId.toString(),
+    variationId: selected.variationId.toString(),
+    isApproving: true,
+    approveDate: new Date(),
+  })
 
   const handleApprove = async () => {
-    collectiblesFarmsBagsApi.createCollectiblesFarmsBags({
-      cfId: collectiblesFarm.cfId.toString(),
-      address: account,
-      tokenId: selectedNftTokenId.toString(),
-      variationId: variationId.toString(),
-      isApproving: true,
-      approveDate: new Date(),
+    const { tokenId } = selected
+    collectiblesFarmsBagsApi.createCollectiblesFarmsBags(getRecord()).catch(console.error)
+    collectiblesFarmsLogsApi
+      .readCollectiblesFarmsLogByAddress(account)
+      .then((logs) => logs.length === 0 && collectiblesFarmsLogsApi.createCollectiblesFarmsLogs(getRecord()))
+      .catch(console.error)
+
+    const isMined = await approval.send(async () => {
+      const tx = await plantswapGardenersContract.approve(getAddress(collectiblesFarmingPoolContract), tokenId)
+      await tx.wait()
     })
-    if (!stakedTokenCreated) {
-      collectiblesFarmsLogsApi.readCollectiblesFarmsLogByAddress(account).then((userFarmCollectibles) => {
-        if (userFarmCollectibles.length === 0) {
-          const newUserFarmCollectibles = {
-            cfId: collectiblesFarm.cfId.toString(),
-            address: account,
-            tokenId: selectedNftTokenId.toString(),
-            variationId: variationId.toString(),
-            isApproving: true,
-            approveDate: new Date(),
-          }
-          collectiblesFarmsLogsApi.createCollectiblesFarmsLogs(newUserFarmCollectibles)
-        }
+    if (isMined) setApprovedTokenId(tokenId)
+  }
+
+  const handleStake = async () => {
+    if (!(await deposit.send(() => onStake(selected.tokenId)))) return
+    toastSuccess(`${t('Staked')}!`, t('Your %symbol% have been staked in the collectibles farm!', { symbol: 'Nft' }))
+    collectiblesFarmsBagsApi.createCollectiblesFarmsBags(getRecord()).catch(console.error)
+    onDismiss()
+  }
+
+  return (
+    <>
+      <Text as="p" color="textSubtle">
+        {t('Choose collectibles (NFT) in your wallet, that is accepted in this collectibles farm.')}
+      </Text>
+      <NftList
+        nfts={nftsInWallet
+          .filter(({ variationId }) => acceptsVariant(collectiblesFarm, variationId))
+          .map(({ identifier, variationId, name, images }) => ({
+            tokenId: Number(tokenIds[identifier][0]),
+            variationId,
+            name,
+            image: images.md,
+          }))}
+        isLoading={isLoading}
+        selected={selected}
+        onSelect={setSelected}
+        disabled={isBusy}
+      />
+      <Text as="p" color="textSubtle" mb="16px">
+        {t(
+          "The collectible you've chosen will be locked in a smart contract while it will generate PLANT token for you. Don't worry - you'll be able to get it back at any time.",
+        )}
+      </Text>
+      <Button
+        isLoading={approval.isPending}
+        disabled={!selected || isApproved || isBusy}
+        onClick={handleApprove}
+        endIcon={approval.isPending ? <AutoRenewIcon spin color="currentColor" /> : undefined}
+        id="approveStarterCollectible"
+      >
+        {t('Enable')}
+      </Button>
+      <Button
+        isLoading={deposit.isPending}
+        endIcon={deposit.isPending ? <AutoRenewIcon spin color="currentColor" /> : null}
+        onClick={handleStake}
+        disabled={!isApproved || isBusy}
+        mt="24px"
+      >
+        {deposit.isPending ? t('Confirming') : t('Confirm')}
+      </Button>
+      <StyledLink external href="/collectibles">
+        <Button width="100%" mt="8px" variant="secondary">
+          {t('Get more collectibles')}
+        </Button>
+      </StyledLink>
+    </>
+  )
+}
+
+const UnstakeNft: React.FC<ModalProps> = ({ collectiblesFarm, onDismiss }) => {
+  const { cfId, stakingRewardToken } = collectiblesFarm
+  const { t } = useTranslation()
+  const { account } = useActiveWeb3React()
+  const { toastSuccess } = useToast()
+  const { onUnstake } = useUnstakeCollectiblesFarm(cfId)
+  const { send, isPending } = useWalletTransaction()
+  const [selected, setSelected] = useState<StakedNft>()
+  const [stakedNfts, setStakedNfts] = useState<StakedNft[]>()
+
+  useEffect(() => {
+    let isCurrent = true
+    collectiblesFarmsBagsApi
+      .readCollectiblesFarmsBagByAddress(account)
+      .then((records) => isCurrent && setStakedNfts(getStakedNfts(records, cfId)))
+      .catch((error) => {
+        console.error(error)
+        if (isCurrent) setStakedNfts([])
       })
-      setStakedTokenCreated(true)
+    return () => {
+      isCurrent = false
     }
+  }, [account, cfId])
 
-    const tx = await plantswapGardenersContract.approve(getAddress(collectiblesFarmingPoolContract), selectedNftTokenId)
-    setIsApproving(true)
-    const receipt = await tx.wait()
-    if (receipt.status) {
-      setIsApproving(false)
-      setIsApproved(true)
-    } else {
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-      setIsApproving(false)
-    }
+  const nfts = (stakedNfts ?? []).flatMap((staked) => {
+    const nft = Nfts.find(({ variationId }) => variationId === staked.variationId)
+    return nft ? [{ ...staked, name: `${nft.name} #${staked.tokenId}`, image: nft.images.md }] : []
+  })
+
+  const handleUnstake = async () => {
+    const { tokenId } = selected
+    if (!(await send(() => onUnstake(tokenId)))) return
+    toastSuccess(
+      `${t('Unstaked')}!`,
+      t('Your %symbol% earnings have also been harvested to your wallet!', { symbol: stakingRewardToken.symbol }),
+    )
+    collectiblesFarmsBagsApi
+      .readCollectiblesFarmsBagByTokenId(tokenId)
+      .then((bags) => bags.length > 0 && collectiblesFarmsBagsApi.deleteCollectiblesFarmsBags(bags[0].id))
+      .catch(console.error)
+    onDismiss()
   }
 
-  const handleConfirmClick = async () => {
-    setPendingTx(true)
+  return (
+    <>
+      <Text as="p" color="textSubtle">
+        {t('Choose collectibles (NFT) to unstake.')}
+      </Text>
+      <NftList nfts={nfts} isLoading={!stakedNfts} selected={selected} onSelect={setSelected} disabled={isPending} />
+      <Button
+        isLoading={isPending}
+        endIcon={isPending ? <AutoRenewIcon spin color="currentColor" /> : null}
+        onClick={handleUnstake}
+        disabled={!selected || isPending}
+        mt="24px"
+      >
+        {isPending ? t('Confirming') : t('Confirm')}
+      </Button>
+    </>
+  )
+}
 
-    if (isRemovingStake) {
-      // unstaking
-      try {
-        await onUnstake(selectedNftTokenId)
-
-        toastSuccess(
-          `${t('Unstaked')}!`,
-          t('Your %symbol% earnings have also been harvested to your wallet!', {
-            symbol: stakingRewardToken.symbol,
-          }),
-        )
-        setPendingTx(false)
-        onDismiss()
-
-        collectiblesFarmsBagsApi.readCollectiblesFarmsBagByTokenId(selectedNftTokenId).then((bags) => {
-          if (bags.length > 0) {
-            collectiblesFarmsBagsApi.deleteCollectiblesFarmsBags(bags[0].id)
-          }
-        })
-      } catch (e) {
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-        setPendingTx(false)
-      }
-    } else {
-      try {
-        // staking
-        await onStake(selectedNftTokenId)
-
-        toastSuccess(
-          `${t('Staked')}!`,
-          t('Your %symbol% have been staked in the collectibles farm!', {
-            symbol: 'Nft',
-          }),
-        )
-        setPendingTx(false)
-        onDismiss()
-
-        collectiblesFarmsBagsApi.createCollectiblesFarmsBags({
-          cfId: collectiblesFarm.cfId.toString(),
-          address: account,
-          tokenId: selectedNftTokenId.toString(),
-          variationId: variationId.toString(),
-          isApproving: true,
-          approveDate: new Date(),
-        })
-      } catch (e) {
-        toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
-        setPendingTx(false)
-      }
-    }
-  }
-
-  if (!stakedTokenLoaded) {
-    collectiblesFarmsBagsApi.readCollectiblesFarmsBagByAddress(account).then((userFarmCollectibles) => {
-      if (userFarmCollectibles.length > 0) {
-        const buildTokenStaked = []
-        userFarmCollectibles.map((userFarmCollectible) => {
-          if (parseInt(userFarmCollectible.data.cfId, 10) === collectiblesFarm.cfId) {
-            buildTokenStaked.push({
-              tokenId: parseInt(userFarmCollectible.data.tokenId, 10),
-              variationId: parseInt(userFarmCollectible.data.variationId, 10),
-            })
-          }
-          return null
-        })
-        setStakedToken(buildTokenStaked)
-      }
-    })
-    setStakedTokenLoaded(true)
-  }
+const StakeModal: React.FC<ModalProps & { isRemovingStake?: boolean }> = ({ isRemovingStake = false, ...props }) => {
+  const { t } = useTranslation()
+  const { theme } = useTheme()
 
   return (
     <Modal
       title={isRemovingStake ? t('Unstake your collectibles') : t('Stake Nft in Collectibles Farm')}
-      onDismiss={onDismiss}
+      onDismiss={props.onDismiss}
       headerBackground={theme.colors.gradients.newTrees}
     >
-      <ModalBody>
-        {!isRemovingStake ? (
-          <>
-            <Text as="p" color="textSubtle">
-              {t('Choose collectibles (NFT) in your wallet, that is accepted in this collectibles farm.')}
-            </Text>
-            <NftWrapper>
-              {isLoading ? (
-                <Skeleton height="80px" mb="16px" />
-              ) : (
-                nftsInWallet.map((walletNft) => {
-                  const [firstTokenId] = tokenIds[walletNft.identifier]
-
-                  if (
-                    !variantIdEnd ||
-                    variantIdEnd < 1 ||
-                    (walletNft.variationId >= variantIdStart && walletNft.variationId <= variantIdEnd)
-                  ) {
-                    return (
-                      <SelectionCard
-                        name="collectiblesFarmStaking"
-                        key={walletNft.identifier}
-                        value={firstTokenId}
-                        image={`/images/nfts/${walletNft.images.md}`}
-                        isChecked={firstTokenId === selectedNftTokenId}
-                        onChange={(value: string) => {
-                          setSelectedNftTokenId(parseInt(value, 10))
-                          setvariationId(walletNft.variationId)
-                        }}
-                      >
-                        <Text bold>{walletNft.name}</Text>
-                      </SelectionCard>
-                    )
-                  }
-                  return null
-                })
-              )}
-            </NftWrapper>
-            <Text as="p" color="textSubtle" mb="16px">
-              {t(
-                "The collectible you've chosen will be locked in a smart contract while it will generate PLANT token for you. Don't worry - you'll be able to get it back at any time.",
-              )}
-            </Text>
-            <Button
-              isLoading={isApproving}
-              disabled={isApproved || isApproving || selectedNftTokenId === null}
-              onClick={handleApprove}
-              endIcon={isApproving ? <AutoRenewIcon spin color="currentColor" /> : undefined}
-              id="approveStarterCollectible"
-            >
-              {t('Enable')}
-            </Button>
-
-            <Button
-              isLoading={pendingTx}
-              endIcon={pendingTx ? <AutoRenewIcon spin color="currentColor" /> : null}
-              onClick={handleConfirmClick}
-              disabled={!isApproved || isApproving || selectedNftTokenId === null}
-              mt="24px"
-            >
-              {pendingTx ? t('Confirming') : t('Confirm')}
-            </Button>
-            {!isRemovingStake && (
-              <StyledLink external href="/collectibles">
-                <Button width="100%" mt="8px" variant="secondary">
-                  {t('Get more collectibles')}
-                </Button>
-              </StyledLink>
-            )}
-          </>
-        ) : (
-          <>
-            <Text as="p" color="textSubtle">
-              {t('Choose collectibles (NFT) to unstake.')}
-            </Text>
-            <NftWrapper>
-              {Nfts.length > 0 && (
-                <>
-                  {/* Map and filter nft with stakedToken  */}
-                  {Nfts.map((nft) => {
-                    if (stakedToken.length > 0) {
-                      if (stakedToken.find((staked) => staked.variationId === nft.variationId)) {
-                        const { tokenId } = stakedToken.find((staked) => staked.variationId === nft.variationId)
-                        return (
-                          <SelectionCard
-                            name="collectiblesFarmStaking"
-                            key={nft.identifier}
-                            value={tokenId}
-                            image={`/images/nfts/${nft.images.md}`}
-                            isChecked={tokenId === selectedNftTokenId}
-                            onChange={(value: string) => setSelectedNftTokenId(parseInt(value, 10))}
-                          >
-                            <Text bold>{nft.name}</Text>
-                          </SelectionCard>
-                        )
-                      }
-                    }
-                    return null
-                  })}
-                </>
-              )}
-            </NftWrapper>
-
-            <Button
-              isLoading={pendingTx}
-              endIcon={pendingTx ? <AutoRenewIcon spin color="currentColor" /> : null}
-              onClick={handleConfirmClick}
-              disabled={selectedNftTokenId === 0}
-              mt="24px"
-            >
-              {pendingTx ? t('Confirming') : t('Confirm')}
-            </Button>
-            {!isRemovingStake && (
-              <StyledLink external href="/collectibles">
-                <Button width="100%" mt="8px" variant="secondary">
-                  {t('Get more collectibles')}
-                </Button>
-              </StyledLink>
-            )}
-          </>
-        )}
-      </ModalBody>
+      <ModalBody>{isRemovingStake ? <UnstakeNft {...props} /> : <StakeNft {...props} />}</ModalBody>
     </Modal>
   )
 }

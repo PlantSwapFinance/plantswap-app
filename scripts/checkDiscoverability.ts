@@ -5,7 +5,8 @@
  * Checked: every indexable route has a page with one H1, a unique title, a
  * description, a self canonical, index robots, valid JSON-LD and enough text;
  * images in the text exist and have alt text; internal links and anchors resolve; the sitemap, llms.txt and robots.txt agree
- * with the routes; and every app route answers 200 through public/_redirects.
+ * with the routes; and through public/_redirects every app route answers 200
+ * and an unknown URL answers 404.
  */
 
 import fs from 'fs'
@@ -150,6 +151,16 @@ new Set(appRoutes).forEach((route) => {
   const isPage = pages.has(sample) || pages.has(sample.toLowerCase())
   check(isPage || isReachable(sample), `public/_redirects has no rule for app route ${route}, so it answers 404`)
 })
+
+// A catch-all with status 200 would make every app route pass the check above
+// and turn unknown URLs back into soft 404s.
+const fallback = findRule('/unknown-url-for-discoverability-check')
+check(
+  fallback?.to === '/app.html' && fallback.status === '404',
+  `public/_redirects must send unknown URLs to /app.html with status 404, found "${
+    fallback ? `${fallback.from} ${fallback.to} ${fallback.status}` : 'no rule'
+  }"`,
+)
 
 if (errors.length > 0) {
   console.error(`[discoverability] ${errors.length} problem(s):\n${errors.map((error) => `  - ${error}`).join('\n')}`)

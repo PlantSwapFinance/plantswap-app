@@ -1495,10 +1495,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/kanit@npm:^5.2.8":
-  version: 5.3.1
-  resolution: "@fontsource/kanit@npm:5.3.1"
-  checksum: 10c0/b0a1bcec92eeb1c216e82334778808f787f9c5389fb0af377d314defe7a9d4a5e50426f539909a2019a00d0ffec0b1f10203b5cc563b159706c616b28b8989b5
+"@fontsource/kanit@npm:^6.0.0":
+  version: 6.0.0
+  resolution: "@fontsource/kanit@npm:6.0.0"
+  checksum: 10c0/a3ea8fd65bb62379adcf9ab7f6018442f49f8bd19ba6c1320bcfc0c2ea68018abdf6787bca925bd0c9a2eae2812931cb4075f67de5d78089d02a9de3410f5368
   languageName: node
   linkType: hard
 
@@ -15411,7 +15411,7 @@ __metadata:
     "@commitlint/config-conventional": "npm:^21.0.0"
     "@emailjs/browser": "npm:^5.0.0"
     "@ethersproject/experimental": "npm:^5.0.1"
-    "@fontsource/kanit": "npm:^5.2.8"
+    "@fontsource/kanit": "npm:^6.0.0"
     "@neondatabase/serverless": "npm:^1.0.2"
     "@pancakeswap/sdk": "npm:5.9.4"
     "@plantswap/eslint-config-local": "portal:./tools/eslint-config"

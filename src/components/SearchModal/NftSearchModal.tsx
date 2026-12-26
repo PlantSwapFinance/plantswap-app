@@ -16,7 +16,7 @@ import {
 import { useGetCollectibles } from 'state/hooks'
 import styled from 'styled-components'
 import { useTranslation } from 'contexts/Localization'
-import NftSelectionCard from './NftSelectionCard'
+import SelectionCard from '../SelectionCard'
 
 const Footer = styled.div`
   width: 100%;
@@ -59,7 +59,7 @@ export default function NftSearchModal({ onDismiss = () => null }: NftSearchModa
                 const [firstTokenId] = tokenIds[walletNft.identifier]
 
                 return (
-                  <NftSelectionCard
+                  <SelectionCard
                     name="profilePicture"
                     key={walletNft.identifier}
                     value={firstTokenId}
@@ -68,7 +68,7 @@ export default function NftSearchModal({ onDismiss = () => null }: NftSearchModa
                     onChange={(value) => setSelectedNft(parseInt(value, 10))}
                   >
                     <Text bold>{walletNft.name}</Text>
-                  </NftSelectionCard>
+                  </SelectionCard>
                 )
               })}
             </CardBody>

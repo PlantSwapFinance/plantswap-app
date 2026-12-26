@@ -21,7 +21,7 @@ import {
 import { useTranslation } from 'contexts/Localization'
 import contactApi, { ContactMessage } from 'utils/calls/contact'
 import { FunctionError } from 'utils/calls/netlifyFunctions'
-import Divider from './components/Divider'
+import Divider from 'components/Divider'
 
 const initialState: ContactMessage = {
   clientName: '',

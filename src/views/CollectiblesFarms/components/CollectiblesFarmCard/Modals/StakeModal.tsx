@@ -16,7 +16,7 @@ import useActiveWeb3React from '../../../../../hooks/useActiveWeb3React'
 import { StakedNft, acceptsVariant, getStakedNfts } from '../../../helpers'
 import useStakeCollectiblesFarm from '../../../hooks/useStakeCollectiblesFarm'
 import useUnstakeCollectiblesFarm from '../../../hooks/useUnstakeCollectiblesFarm'
-import SelectionCard from './SelectionCard'
+import SelectionCard from 'components/SelectionCard'
 
 const StyledLink = styled(Link)`
   width: 100%;
@@ -38,6 +38,7 @@ const NftList: React.FC<NftListProps> = ({ nfts, isLoading, selected, onSelect, 
     ) : (
       nfts.map(({ tokenId, variationId, name, image }) => (
         <SelectionCard
+          isCompact
           key={tokenId}
           name="collectiblesFarmStaking"
           value={tokenId}

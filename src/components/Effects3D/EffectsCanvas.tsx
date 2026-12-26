@@ -48,7 +48,7 @@ const PlayingEffect: React.FC<{ effect: Effect; onDone: (id: number) => void }> 
         </group>
       )
     default:
-      return <LeafRing start={start} onDone={finish} />
+      return <LeafRing start={start} scale={effect.request.scale} onDone={finish} />
   }
 }
 

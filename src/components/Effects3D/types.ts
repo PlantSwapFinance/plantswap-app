@@ -9,7 +9,8 @@ export interface EffectRequests {
   harvest: { origin: EffectOrigin; amount: number; token?: Token }
   celebration: { origin: EffectOrigin }
   burn: { origin: EffectOrigin; amount?: number }
-  bloom: { origin: EffectOrigin }
+  /** `scale` 1 suits a button. */
+  bloom: { origin: EffectOrigin; scale?: number }
 }
 
 export type EffectType = keyof EffectRequests

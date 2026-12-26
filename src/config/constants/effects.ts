@@ -21,6 +21,6 @@ export const EFFECTS_3D = {
   positions: true,
   /** The coin that burns away next to the burned PLANT numbers. */
   burn: true,
-  /** The ring of leaves around the wallet button after connecting. */
+  /** The ring of leaves after connecting: around the home page's plant, or the wallet button elsewhere. */
   bloom: true,
 }

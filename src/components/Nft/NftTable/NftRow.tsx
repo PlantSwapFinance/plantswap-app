@@ -21,6 +21,11 @@ const Cell = styled.td`
   }
 `
 
+const Image = styled.img`
+  width: 100px;
+  min-width: 100px;
+`
+
 const Stack = styled.div`
   display: grid;
   gap: 24px;
@@ -57,12 +62,12 @@ const NftRow: React.FC<NftItemProps> = (props) => {
   const { isXl, isXs } = useMatchBreakpoints()
   const canTrade = useCanTradeNft(variant)
 
-  const image = <img src={`/images/nfts/${nft.images.lg}`} alt={nft.name} width={100} loading="lazy" decoding="async" />
+  const image = <Image src={`/images/nfts/${nft.images.lg}`} alt={nft.name} loading="lazy" decoding="async" />
   const name = <Text bold>{nft.name}</Text>
   const description = (
     <div>
       <Label>{t('Description')}</Label>
-      {t(nft.description)}
+      <Text>{t(nft.description)}</Text>
     </div>
   )
   const tags = (

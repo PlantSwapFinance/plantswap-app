@@ -1,4 +1,4 @@
-import { ChainId, WETH9 } from '@pancakeswap/sdk'
+import { ChainId, WNATIVE } from '@pancakeswap/sdk'
 import { Interface } from 'ethers'
 import contracts from 'config/constants/contracts'
 import pools from 'config/constants/pools'
@@ -92,7 +92,7 @@ const registry = (chainId: number): ContractEntry[] => {
   add(pick(contracts.plantswapFixedPriceSale, chainId), 'fixed price sale', [fixedPriceSaleAbi])
   add(ROUTER_ADDRESS.toLowerCase(), 'router', [routerAbi])
 
-  const wbnb = WETH9[chainId as ChainId]?.address
+  const wbnb = WNATIVE[chainId as ChainId]?.address
   add(wbnb?.toLowerCase(), 'wbnb', [wethAbi])
 
   pools.forEach((pool) => {

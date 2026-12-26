@@ -28,12 +28,12 @@ export const recordPlantPrice = async (price: string): Promise<void> => {
   isRecorded = true
 
   const priceData = { dataType: DATA_TYPE, value: price, dateAdded: new Date(), dateUpdated: new Date() }
-  unchainedDatas.createUnchainedLogDatas({ ...priceData, dataId: nanoid(), userId: 'test' })
+  unchainedDatas.createUnchainedLogDatas({ ...priceData, dataId: nanoid(), userId: 'test' }).catch(console.error)
 
   const record = await readRecord().catch(() => null)
   if (record) {
-    unchainedDatas.updateUnchainedDatas(record.id, priceData)
+    await unchainedDatas.updateUnchainedDatas(record.id, priceData)
   } else {
-    unchainedDatas.createUnchainedDatas(priceData)
+    await unchainedDatas.createUnchainedDatas(priceData)
   }
 }

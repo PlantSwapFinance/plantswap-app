@@ -102,7 +102,7 @@ export const usePricePlantBusd = (): BigNumber => {
 
   useEffect(() => {
     if (price !== undefined) {
-      recordPlantPrice(price)
+      recordPlantPrice(price).catch(console.error)
       return undefined
     }
     let isCurrent = true

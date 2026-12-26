@@ -49,7 +49,7 @@ const UserDetail = () => {
 
   const getDesktopHeading = () => {
     if (profile) {
-      return <Heading scale="xl">{t('Hi, %userName%!', { userName: profile.username })}</Heading>
+      return <Heading scale="xl">{t('Hi, %userName%!', { userName: profile.username || truncatedAddress })}</Heading>
     }
     if (isLoading && !profile) {
       return <Skeleton width={200} height={40} my="4px" />
@@ -61,7 +61,7 @@ const UserDetail = () => {
     if (profile) {
       return (
         <Heading mb="18px" textAlign="center">
-          {t('Hi, %userName%!', { userName: profile.username })}
+          {t('Hi, %userName%!', { userName: profile.username || truncatedAddress })}
         </Heading>
       )
     }

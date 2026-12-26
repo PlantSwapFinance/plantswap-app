@@ -14,6 +14,7 @@ import {
   toLandScene,
   toSeedScene,
 } from './landModel'
+import { getProtocolGrowth } from './protocolGrowth'
 
 /**
  * - `demo`: no wallet, so the land is an example.
@@ -44,9 +45,10 @@ const readVerticalGardens = (account: string) =>
 /**
  * The connected wallet's stakes as a plot of land. It reads the same stores as
  * the Farms, Gardens and Vertical Gardens pages, so the amounts are theirs.
- * Without a wallet it fetches nothing.
+ * Without a wallet it fetches nothing, and the plant is the protocol's: it
+ * grows with `burned`, the PLANT burned so far.
  */
-const useLand = (): Land => {
+const useLand = (burned: number | undefined): Land => {
   const { account } = useActiveWeb3React()
   const { slowRefresh } = useRefresh()
   const cakePrice = usePriceCakeBusd()
@@ -108,10 +110,11 @@ const useLand = (): Land => {
     else status = positions.length > 0 ? 'ready' : 'failed'
   }
 
+  const demoGrowth = getProtocolGrowth(burned)
   const scene = useMemo(() => {
-    if (!account) return DEMO_SCENE
+    if (!account) return { ...DEMO_SCENE, growth: demoGrowth }
     return status === 'ready' ? toLandScene(account, positions) : toSeedScene(account)
-  }, [account, status, positions])
+  }, [account, status, positions, demoGrowth])
 
   return {
     status,

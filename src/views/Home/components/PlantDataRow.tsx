@@ -1,7 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
-import { useTotalSupply, useBurnedBalance, FetchStatus } from 'hooks/useTokenBalance'
-import { getPlantAddress } from 'utils/addressHelpers'
+import { useTotalSupply, FetchStatus } from 'hooks/useTokenBalance'
 import { getBalanceNumber, formatLocalisedCompactNumber } from 'utils/formatBalance'
 import { usePricePlantBusd } from 'state/farms/hooks'
 import { Flex, Text, Heading, Skeleton } from '@plantswap/uikit'
@@ -52,11 +51,15 @@ const Unavailable = () => (
   </Heading>
 )
 
-const PlantDataRow = () => {
+interface PlantDataRowProps {
+  /** In whole PLANT. Undefined while it is loading or failed. The hero uses it too, so the page reads it once. */
+  burnedBalance: number | undefined
+  burnedStatus: FetchStatus
+}
+
+const PlantDataRow: React.FC<PlantDataRowProps> = ({ burnedBalance, burnedStatus }) => {
   const { t } = useTranslation()
   const { totalSupply, fetchStatus: supplyStatus } = useTotalSupply()
-  const { balance: burned, fetchStatus: burnedStatus } = useBurnedBalance(getPlantAddress())
-  const burnedBalance = burned ? getBalanceNumber(burned) : undefined
   // Circulating supply needs both reads; undefined while either is still loading or failed
   const plantSupply =
     totalSupply && burnedBalance !== undefined ? getBalanceNumber(totalSupply) - burnedBalance : undefined

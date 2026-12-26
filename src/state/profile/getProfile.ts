@@ -15,6 +15,8 @@ export interface GetProfileResponse {
   profile?: Profile
 }
 
+const USERNAME_TIMEOUT = 3000
+
 /** The name the wallet chose, or an empty one. A wallet that is seen for the first time gets a record. */
 const getUsername = async (account: string): Promise<string> => {
   try {
@@ -46,7 +48,11 @@ const getProfile = async (address: string): Promise<GetProfileResponse> => {
     const profileResponse = await profileContract.getUserProfile(address)
     const { userId, points, teamId, tokenId, accountTypeId, nftAddress, isActive } =
       transformProfileResponse(profileResponse)
-    const [team, username] = await Promise.all([getTeam(teamId), getUsername(address)])
+    // The profile does not wait for a slow database: it then shows without the name.
+    const noUsername = new Promise<string>((resolve) => {
+      setTimeout(() => resolve(''), USERNAME_TIMEOUT)
+    })
+    const [team, username] = await Promise.all([getTeam(teamId), Promise.race([getUsername(address), noUsername])])
 
     // If the profile is not active the tokenId returns 0, which is still a valid token id
     // so only fetch the nft data if active

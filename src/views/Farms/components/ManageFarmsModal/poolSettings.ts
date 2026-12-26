@@ -14,6 +14,9 @@ export type PoolSettingsErrors = Partial<Record<'allocPoint' | 'depositFeeBP', s
 
 const MAX_FEE_BP = 10000
 
+// The contract takes integers: "1.5" or "1e3" only fail once the transaction is built.
+const isWholeNumber = (value: string) => /^\d+$/.test(value)
+
 export const getPoolSettingsErrors = (
   { allocPoint, depositFeeBP }: PoolSettings,
   t: ContextApi['t'],
@@ -24,12 +27,16 @@ export const getPoolSettingsErrors = (
     errors.allocPoint = t('%field% is required', { field: 'Allocation points' })
   } else if (!(Number(allocPoint) >= 0)) {
     errors.allocPoint = t('%field% must be >= 0', { field: 'Allocation points' })
+  } else if (!isWholeNumber(allocPoint)) {
+    errors.allocPoint = t('%field% must be a whole number', { field: 'Allocation points' })
   }
 
   if (depositFeeBP === '') {
     errors.depositFeeBP = t('%field% is required', { field: 'Deposit fee (BP)' })
   } else if (!(Number(depositFeeBP) >= 0 && Number(depositFeeBP) <= MAX_FEE_BP)) {
     errors.depositFeeBP = t('%field% must be between 0 and 10000', { field: 'Deposit fee (BP)' })
+  } else if (!isWholeNumber(depositFeeBP)) {
+    errors.depositFeeBP = t('%field% must be a whole number', { field: 'Deposit fee (BP)' })
   }
 
   return errors

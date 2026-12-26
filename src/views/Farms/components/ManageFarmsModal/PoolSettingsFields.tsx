@@ -1,6 +1,6 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Box, Flex, Input, Radio, Text } from '@plantswap/uikit'
+import { Box, Flex, Input, Text, Toggle } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { PoolSettings, PoolSettingsErrors } from './poolSettings'
 
@@ -67,11 +67,11 @@ const PoolSettingsFields: React.FC<PoolSettingsFieldsProps> = ({ idPrefix, setti
         <Label htmlFor={`${idPrefix}-withUpdate`} style={{ margin: '0 8px 0 0' }}>
           {t('With update')}
         </Label>
-        <Radio
+        <Toggle
           id={`${idPrefix}-withUpdate`}
+          scale="sm"
           checked={settings.withUpdate}
-          onChange={() => onChange({ withUpdate: true })}
-          style={{ flex: 'none' }}
+          onChange={() => onChange({ withUpdate: !settings.withUpdate })}
         />
       </Flex>
     </>

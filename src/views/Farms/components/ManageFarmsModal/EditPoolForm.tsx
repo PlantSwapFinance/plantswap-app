@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { AutoRenewIcon, Box, Button, Flex, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
+import { getTxErrorToast } from 'utils/txError'
 import { MasterGardenerPool } from '../../hooks/useFetchMasterGardenerPools'
 import type useUpdateFarm from '../../hooks/useUpdateFarm'
 import PoolSettingsFields from './PoolSettingsFields'
@@ -49,7 +50,8 @@ const EditPoolForm: React.FC<EditPoolFormProps> = ({
       onSaved()
     } catch (e) {
       console.error(e)
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+      const { title, description } = getTxErrorToast(e)
+      toastError(t(title), t(description))
     }
   }
 

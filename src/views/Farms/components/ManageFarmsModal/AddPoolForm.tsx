@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { AutoRenewIcon, Box, Button, Input } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
+import { getTxErrorToast } from 'utils/txError'
 import useAddFarm from '../../hooks/useAddFarm'
 import PoolSettingsFields, { FieldError, Label } from './PoolSettingsFields'
 import { getLpTokenError, getPoolSettingsErrors, PoolSettings } from './poolSettings'
@@ -32,7 +33,8 @@ const AddPoolForm: React.FC<{ onAdded: () => void }> = ({ onAdded }) => {
       onAdded()
     } catch (e) {
       console.error(e)
-      toastError(t('Error'), t('Please try again. Confirm the transaction and make sure you are paying enough gas!'))
+      const { title, description } = getTxErrorToast(e)
+      toastError(t(title), t(description))
     } finally {
       setIsPending(false)
     }
@@ -58,7 +60,7 @@ const AddPoolForm: React.FC<{ onAdded: () => void }> = ({ onAdded }) => {
         settings={settings}
         errors={settingsErrors}
         onChange={(change) => setSettings((current) => ({ ...current, ...change }))}
-        feeHint={t('(Leave blank for 0%, base 1000, 1% = 10)')}
+        feeHint={t('In basis points: 100 = 1%')}
       />
       <Button
         id="createByAdmin"

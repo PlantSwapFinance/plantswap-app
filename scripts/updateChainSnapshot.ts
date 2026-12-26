@@ -53,13 +53,20 @@ const readSale = async () => {
   const address = contracts.plantswapFixedPriceSale[56]
   const sale = new Contract(
     address,
-    ['function saleOpen() view returns (bool)', 'function price() view returns (uint256)'],
+    [
+      'function saleOpen() view returns (bool)',
+      'function price() view returns (uint256)',
+      'function payees() view returns (address[], uint16[])',
+    ],
     provider,
   )
+  const [accounts, shares] = await sale.payees()
+  const fundIndex = accounts.findIndex((account: string) => account === DEVELOPMENT_FUND_WALLET)
   return {
     open: await sale.saleOpen(),
     priceUsd: Number(formatEther(await sale.price())),
     stock: await readBalance(contracts.plant[56], address, 0),
+    fundShareBps: fundIndex < 0 ? 0 : Number(shares[fundIndex]),
   }
 }
 

@@ -532,6 +532,7 @@ export const INDEXABLE_ROUTES: IndexableRoute[] = [
       'src/views/DevelopmentFund',
       'src/config/constants/fundWallets.ts',
       'src/config/constants/donations.ts',
+      'src/config/content/fundFlow.ts',
       GUIDE_SOURCE,
     ],
   },

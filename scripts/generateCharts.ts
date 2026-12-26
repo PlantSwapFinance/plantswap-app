@@ -2,14 +2,16 @@
  * Draws the charts and the diagram used by the documentation pages into public/images/charts.
  *
  * The curves come from src/utils/calculators.ts, the code behind the calculators and the tables, so
- * the pictures cannot disagree with the text. Run `yarn content:charts` after changing either, and
- * commit the result.
+ * the pictures cannot disagree with the text. The Development Fund diagram comes from
+ * src/config/content/fundFlow.ts, which also feeds the text of /developmentfund. Run
+ * `yarn content:charts` after changing any of them, and commit the result. `yarn build` runs it with
+ * `--check`, which writes nothing and fails when a committed picture is out of date.
  */
 
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { DEVELOPMENT_FUND_SPLIT } from '../src/config/constants/fundWallets'
+import { FUND_SOURCES, FUND_USES } from '../src/config/content/fundFlow'
 import { getImpermanentLoss, getSwapOutcome } from '../src/utils/calculators'
 
 const OUTPUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'images', 'charts')
@@ -151,29 +153,37 @@ const arrow = (x1: number, y1: number, x2: number, y2: number) => {
   return `<path d="M${x1} ${y1}C${bend} ${y1} ${bend} ${y2} ${x2 - 8} ${y2}" fill="none" stroke="${INK_SOFT}" stroke-width="1.5"/><path d="M${x2 - 9} ${y2 - 5}L${x2} ${y2}L${x2 - 9} ${y2 + 5}Z" fill="${INK_SOFT}"/>`
 }
 
-const SOURCES = [
-  ['PLANT rewards', '10% extra, newly created'],
-  ['Garden deposit fees', '1% in some gardens'],
-  ['Vertical gardens', 'half of the reward cut'],
-  ['Fixed price sale', '45% of each payment'],
-  ['Donations', 'the full amount'],
-]
-const USES = [
-  [`${DEVELOPMENT_FUND_SPLIT.trees / 100}%`, 'Tree planting'],
-  [`${DEVELOPMENT_FUND_SPLIT.burn / 100}%`, 'PLANT burns'],
-  [`${DEVELOPMENT_FUND_SPLIT.treasury / 100}%`, 'Operating costs'],
-]
+const SOURCE = { x: 24, width: 232, height: 56 }
 const FUND = { x: 312, y: 200, width: 176, height: 72 }
+const USE = { x: 584, width: 192, height: 56 }
+const sourceTop = (index: number) => 66 + index * 72
+const useTop = (index: number) => 104 + index * 104
 const fundMiddle = FUND.y + FUND.height / 2
+const fundCenter = FUND.x + FUND.width / 2
+const sourceRight = SOURCE.x + SOURCE.width
+// The sale is the last source. PLANT also goes from the fund back to it, along the bottom of its box.
+const stockY = sourceTop(FUND_SOURCES.length - 1) + 46
 const fundFlow = svg('Where Development Fund money comes from and goes', [
-  ...SOURCES.flatMap((lines, index) => {
-    const y = 66 + index * 72
-    return [arrow(232, y + 28, FUND.x, fundMiddle), box(24, y, 208, 56, lines)]
+  ...FUND_SOURCES.flatMap(({ diagram }, index) => {
+    const y = sourceTop(index)
+    return [
+      arrow(sourceRight, y + SOURCE.height / 2, FUND.x, fundMiddle),
+      box(SOURCE.x, y, SOURCE.width, SOURCE.height, diagram),
+    ]
   }),
-  ...USES.flatMap((lines, index) => {
-    const y = 104 + index * 104
-    return [arrow(FUND.x + FUND.width, fundMiddle, 592, y + 28), box(592, y, 184, 56, lines)]
+  ...FUND_USES.flatMap(({ diagram }, index) => {
+    const y = useTop(index)
+    return [
+      arrow(FUND.x + FUND.width, fundMiddle, USE.x, y + USE.height / 2),
+      box(USE.x, y, USE.width, USE.height, diagram),
+    ]
   }),
+  `<path d="M${fundCenter} ${FUND.y + FUND.height}V${stockY - 12}Q${fundCenter} ${stockY} ${fundCenter - 12} ${stockY}H${
+    sourceRight + 8
+  }" fill="none" stroke="${INK_SOFT}" stroke-width="1.5" stroke-dasharray="5 4"/>`,
+  `<path d="M${sourceRight + 9} ${stockY - 5}L${sourceRight} ${stockY}L${sourceRight + 9} ${stockY + 5}Z" fill="${INK_SOFT}"/>`,
+  text(fundCenter + 12, stockY - 18, 'PLANT not split yet'),
+  text(fundCenter + 12, stockY, 'can supply the sale'),
   box(FUND.x, FUND.y, FUND.width, FUND.height, ['Development Fund'], true),
 ])
 
@@ -182,7 +192,21 @@ const files: Record<string, string> = {
   'price-impact-curve.svg': priceImpact,
   'development-fund-flow.svg': fundFlow,
 }
-fs.mkdirSync(OUTPUT, { recursive: true })
-Object.entries(files).forEach(([name, content]) => fs.writeFileSync(path.join(OUTPUT, name), content, 'utf8'))
-// eslint-disable-next-line no-console
-console.log(`[charts] wrote ${Object.keys(files).length} files to ${OUTPUT}`)
+
+if (process.argv.includes('--check')) {
+  const stale = Object.entries(files).filter(([name, content]) => {
+    const file = path.join(OUTPUT, name)
+    return !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== content
+  })
+  if (stale.length) {
+    console.error(`[charts] out of date: ${stale.map(([name]) => name).join(', ')}. Run \`yarn content:charts\`.`)
+    process.exit(1)
+  }
+  // eslint-disable-next-line no-console
+  console.log(`[charts] ${Object.keys(files).length} files are up to date`)
+} else {
+  fs.mkdirSync(OUTPUT, { recursive: true })
+  Object.entries(files).forEach(([name, content]) => fs.writeFileSync(path.join(OUTPUT, name), content, 'utf8'))
+  // eslint-disable-next-line no-console
+  console.log(`[charts] wrote ${Object.keys(files).length} files to ${OUTPUT}`)
+}

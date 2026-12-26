@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { ThreeElements, useFrame } from '@react-three/fiber'
 import { useScene3D } from 'components/Scene3D'
-import { PAINTED, STEM, createLeafParts, mergeParts, paint } from './geometry'
+import { OUTLINE, createBrandLeaf } from './geometry'
 import { ramp, smoothRamp } from './journeyMap'
 
 /** The curve of the stem in the PlantSwap logo, from the ground to the tip. */
@@ -15,7 +15,7 @@ const STEM_CURVE = new THREE.CatmullRomCurve3([
 /** The second leaf branches off here, as a share of the stem. */
 const BRANCH_AT = 0.46
 const STEM_SEGMENTS = 28
-const STEM_SIDES = 7
+const STEM_SIDES = 9
 const STEM_RADIUS = 0.036
 /** How much thicker the foot of the stem is once the plant is a tree. Its tip stays as it is. */
 const TRUNK = 1.7
@@ -24,30 +24,6 @@ const TREE_SCALE = 0.16
 /** The growth of a small tree, the last stage. */
 export const FULL_TREE = 4
 const INDICES_PER_SEGMENT = STEM_SIDES * 6
-
-/** A leaf with its veins, growing along +y from the origin. */
-const createDetailedLeaf = (length: number, width: number, stalk: number): THREE.BufferGeometry => {
-  const vein = (from: [number, number], to: [number, number], thickness: number) => {
-    const dx = to[0] - from[0]
-    const dy = to[1] - from[1]
-    const arch = (y: number) => -((y / length) ** 2 * length * 0.18) + 0.015
-    const middle = (from[1] + to[1]) / 2
-    return paint(new THREE.CylinderGeometry(thickness * 0.6, thickness, Math.hypot(dx, dy), 5), STEM, {
-      position: [(from[0] + to[0]) / 2, stalk + middle, arch(middle) + Math.abs(dx) * 0.22],
-      rotation: [-0.36 * (middle / length), 0, -Math.atan2(dx, dy)],
-    })
-  }
-  return mergeParts([
-    paint(new THREE.CylinderGeometry(0.03, 0.036, stalk + 0.04, 6), STEM, { position: [0, stalk / 2, 0] }),
-    ...createLeafParts(length, width, 10, { position: [0, stalk, 0] }),
-    vein([0, 0], [0, length * 0.45], 0.026),
-    vein([0, length * 0.45], [0, length * 0.82], 0.02),
-    vein([0, length * 0.3], [width * 0.27, length * 0.46], 0.015),
-    vein([0, length * 0.3], [-width * 0.27, length * 0.46], 0.015),
-    vein([0, length * 0.52], [width * 0.22, length * 0.66], 0.013),
-    vein([0, length * 0.52], [-width * 0.22, length * 0.66], 0.013),
-  ])
-}
 
 /** Returns a function that makes the foot of the stem thicker: 0 is the stem of the logo, 1 a trunk. */
 const createStemThickener = (stem: THREE.TubeGeometry) => {
@@ -116,6 +92,9 @@ export interface PlantPose {
 
 const REST: PlantPose = { lean: 0, bow: 0, scale: 1 }
 
+/** Waxy, so the light runs over the blades when the plant moves. */
+const LEAF_MATERIAL = { vertexColors: true, side: THREE.DoubleSide, roughness: 0.52 } as const
+
 const tip = new THREE.Vector3()
 const dummy = new THREE.Object3D()
 // Lean first, then turn around the stem.
@@ -142,7 +121,12 @@ const Sprout: React.FC<SproutProps & ThreeElements['group']> = ({ growth, pose, 
   const stem = useMemo(() => new THREE.TubeGeometry(STEM_CURVE, STEM_SEGMENTS, STEM_RADIUS, STEM_SIDES), [])
   const thickenStem = useMemo(() => createStemThickener(stem), [stem])
   const leaves = useMemo(
-    () => ({ top: createDetailedLeaf(0.92, 0.62, 0.02), side: createDetailedLeaf(0.84, 0.56, 0.3) }),
+    () => ({
+      top: createBrandLeaf(0.98, { mirror: true }),
+      side: createBrandLeaf(0.92, { stalk: 0.3 }),
+      // Without the outline, so the two leaves of the logo stay the ones that stand out.
+      extra: createBrandLeaf(0.84, { stalk: 0.3, outlined: false }),
+    }),
     [],
   )
   useEffect(
@@ -150,6 +134,7 @@ const Sprout: React.FC<SproutProps & ThreeElements['group']> = ({ growth, pose, 
       stem.dispose()
       leaves.top.dispose()
       leaves.side.dispose()
+      leaves.extra.dispose()
     },
     [stem, leaves],
   )
@@ -166,7 +151,8 @@ const Sprout: React.FC<SproutProps & ThreeElements['group']> = ({ growth, pose, 
 
     const segments = Math.max(1, Math.round(height * STEM_SEGMENTS))
     stem.setDrawRange(0, segments * INDICES_PER_SEGMENT)
-    STEM_CURVE.getPoint(segments / STEM_SEGMENTS, tip)
+    // By length, as the tube is cut.
+    STEM_CURVE.getPointAt(segments / STEM_SEGMENTS, tip)
     topLeaf.current.position.copy(tip)
     topLeaf.current.scale.setScalar(Math.max(smoothRamp(size, 0.12, 0.9), 0.001))
     topLeaf.current.rotation.set(-0.08, 0.32 + lean + Math.sin(time * 0.9) * 0.05, 0.62 + Math.sin(time * 1.3) * 0.035)
@@ -198,26 +184,28 @@ const Sprout: React.FC<SproutProps & ThreeElements['group']> = ({ growth, pose, 
   return (
     <group {...props}>
       <group ref={plant}>
-        <mesh geometry={stem}>
-          <meshLambertMaterial color={STEM} />
+        <mesh geometry={stem} castShadow>
+          <meshStandardMaterial color={OUTLINE} roughness={0.8} />
         </mesh>
         <group ref={topLeaf}>
-          <mesh geometry={leaves.top}>
-            <meshLambertMaterial {...PAINTED} flatShading={false} />
+          <mesh geometry={leaves.top} castShadow receiveShadow>
+            <meshStandardMaterial {...LEAF_MATERIAL} />
           </mesh>
         </group>
         <group ref={sideLeaf} position={branch}>
-          <mesh geometry={leaves.side}>
-            <meshLambertMaterial {...PAINTED} flatShading={false} />
+          <mesh geometry={leaves.side} castShadow receiveShadow>
+            <meshStandardMaterial {...LEAF_MATERIAL} />
           </mesh>
         </group>
         <instancedMesh
           ref={extraLeaves}
-          args={[leaves.side, undefined, EXTRA_LEAVES.length]}
+          args={[leaves.extra, undefined, EXTRA_LEAVES.length]}
           frustumCulled={false}
           visible={false}
+          castShadow
+          receiveShadow
         >
-          <meshLambertMaterial {...PAINTED} flatShading={false} />
+          <meshStandardMaterial {...LEAF_MATERIAL} />
         </instancedMesh>
       </group>
     </group>

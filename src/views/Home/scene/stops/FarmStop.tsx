@@ -62,7 +62,9 @@ const CoinPops: React.FC = () => {
     mesh.current.instanceMatrix.needsUpdate = true
   })
 
-  return <instancedMesh ref={mesh} args={[geometry, material, POP_COUNT]} frustumCulled={false} dispose={null} />
+  return (
+    <instancedMesh ref={mesh} args={[geometry, material, POP_COUNT]} frustumCulled={false} castShadow dispose={null} />
+  )
 }
 
 const createProps = (): THREE.BufferGeometry => {
@@ -161,13 +163,13 @@ const FarmStop: React.FC<{ palette: JourneyPalette }> = ({ palette }) => {
 
   return (
     <>
-      <mesh geometry={props}>
+      <mesh geometry={props} castShadow receiveShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
-      <mesh geometry={furrows}>
+      <mesh geometry={furrows} receiveShadow>
         <meshLambertMaterial color={palette.furrow} flatShading />
       </mesh>
-      <mesh geometry={rows}>
+      <mesh geometry={rows} castShadow receiveShadow>
         <meshLambertMaterial {...PAINTED} />
       </mesh>
       <BlobShadows blobs={BLOBS} />

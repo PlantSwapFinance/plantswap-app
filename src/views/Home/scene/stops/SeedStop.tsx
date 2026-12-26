@@ -140,10 +140,16 @@ const SeedStop: React.FC<SeedStopProps> = ({ palette, land, hotspots, hero }) =>
 
   return (
     <>
-      <mesh geometry={furrows}>
+      <mesh geometry={furrows} receiveShadow>
         <meshLambertMaterial color={palette.furrow} flatShading />
       </mesh>
-      <instancedMesh ref={field} args={[cropGeometry, undefined, crops.length]} frustumCulled={false}>
+      <instancedMesh
+        ref={field}
+        args={[cropGeometry, undefined, crops.length]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+      >
         <meshLambertMaterial {...PAINTED} />
       </instancedMesh>
       <BlobShadows blobs={SPROUT_BLOB} />

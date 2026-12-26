@@ -8,8 +8,14 @@ export const FARM_EDGE_X = 23.4
 /** The fork of the river, and where each lane ends. */
 export const FORK = { x: 34, z: -6.4 }
 export const TREES_LANE_END = { x: 31.3, z: 0.2 }
-export const FIRE_PIT = { x: 34, z: 0.9 }
+export const BURN_BASIN = { x: 34, z: 0.9 }
 export const CHEST = { x: 36.6, z: 0.7 }
+
+/** Where the coin of the story is swapped and planted: in front of the river, between the farm and the fork. */
+export const STORY = { x: 26, z: 5.6 }
+
+/** The field behind the forest that is planted as the logo. `size` is what the logo's own box would be. */
+export const LOGO_FIELD = { x: 34, z: -44, size: 19.5, stretch: 1.14 }
 
 export const RIVER_WIDTH = 2.6
 

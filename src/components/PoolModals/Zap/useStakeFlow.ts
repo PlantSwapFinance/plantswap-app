@@ -26,12 +26,15 @@ const useStakeFlow = <Step extends string>({
 }: Pick<StakePanelProps, 'lpSymbol' | 'onDismiss' | 'featureLabel'>) => {
   const { t } = useTranslation()
   const { toastSuccess, toastError } = useToast()
+  const [pending, setPending] = useState(false)
   const [activeStep, setActiveStep] = useState<Step | null>(null)
   const [doneSteps, setDoneSteps] = useState<Step[]>([])
   const [stopReason, setStopReason] = useState<string | null>(null)
 
   /** `send` reports each step as it starts, and returns the LP amount it staked. */
   const run = async (send: (onStepStart: (step: Step) => void) => Promise<string>) => {
+    // From the click on: the first step only starts once the wallet has answered.
+    setPending(true)
     setStopReason(null)
     setDoneSteps([])
     let current: Step | null = null
@@ -63,6 +66,7 @@ const useStakeFlow = <Step extends string>({
       }
     } finally {
       setActiveStep(null)
+      setPending(false)
     }
   }
 
@@ -74,7 +78,7 @@ const useStakeFlow = <Step extends string>({
   return {
     run,
     getStepState,
-    pending: activeStep !== null,
+    pending,
     /** Why the last run stopped, unless the user rejected it. */
     stopReason,
     clearStopReason: () => setStopReason(null),

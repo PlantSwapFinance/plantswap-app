@@ -83,7 +83,7 @@ export const ListingTags: React.FC<{ nft: Nft; variant: NftVariant }> = ({ nft, 
   return (
     <>
       <Tag outline variant="success" endIcon={<PlantRoundIcon width={18} />}>
-        {onAuction ? t('Best bid 5') : t('Buy for 4')}
+        {onAuction ? t('Best bid 5') : t('Buy for 4')}&nbsp;
       </Tag>
       {onAuction && (
         <Tag outline variant="warning" startIcon={<AuctionIcon width={18} />}>

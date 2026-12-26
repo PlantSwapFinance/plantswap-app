@@ -1,12 +1,12 @@
 import React from 'react'
 import styled from 'styled-components'
-import { Button, Flex, Heading, Skeleton, Text, useModal } from '@plantswap/uikit'
+import { Button, Flex, Heading, Skeleton, useModal } from '@plantswap/uikit'
 import BigNumber from 'bignumber.js'
 import { Token } from 'config/constants/types'
-import { getBalanceNumber, toSafeBigNumber } from 'utils/formatBalance'
+import { toSafeBigNumber } from 'utils/formatBalance'
 import { useTranslation } from 'contexts/Localization'
-import Balance from 'components/Balance'
-import useActiveWeb3React from '../../hooks/useActiveWeb3React'
+import EarningsAmount from 'components/HarvestActionsBase/EarningsAmount'
+import useActiveWeb3React from 'hooks/useActiveWeb3React'
 
 // NOTE: ActionContainer / ActionTitles / ActionContent are intentionally redefined here
 // (byte-identical to views/Pools/components/PoolsTable/ActionPanel/styles.ts) so this
@@ -75,62 +75,41 @@ const StakingHarvestActionPanel: React.FC<StakingHarvestActionPanelProps> = ({
   const { t } = useTranslation()
   const { account } = useActiveWeb3React()
 
-  const safeEarnings = toSafeBigNumber(earnings)
-  const safePrice = toSafeBigNumber(earningsTokenPrice)
-  const decimals = earningsToken?.decimals ?? 18
-  const earningsTokenBalance = getBalanceNumber(safeEarnings, decimals)
-  const earningsTokenDollarBalance = getBalanceNumber(safeEarnings.multipliedBy(safePrice), decimals)
-  const hasEarnings = safeEarnings.gt(0)
-  const showUsd = safePrice.gt(0)
+  const hasEarnings = toSafeBigNumber(earnings).gt(0)
+  const buttonLabel = isCompoundPool ? t('Collect') : t('Harvest')
 
   const [onPresentCollect] = useModal(collectModalNode ?? null)
+
+  const renderContent = () => {
+    if (!account && !hideButton) {
+      return (
+        <>
+          <Heading>0</Heading>
+          <Button disabled>{buttonLabel}</Button>
+        </>
+      )
+    }
+    if (!userDataLoaded) {
+      return <Skeleton width={180} height="32px" marginTop={14} />
+    }
+    return (
+      <>
+        <Flex flex="1" pt="16px" flexDirection="column" alignSelf="flex-start">
+          <EarningsAmount earnings={earnings} token={earningsToken} tokenPrice={earningsTokenPrice} />
+        </Flex>
+        {!hideButton && (
+          <Button disabled={!hasEarnings} onClick={onPresentCollect}>
+            {buttonLabel}
+          </Button>
+        )}
+      </>
+    )
+  }
 
   const body = (
     <>
       <ActionTitles>{title}</ActionTitles>
-      <ActionContent>
-        {!account && !hideButton ? (
-          <>
-            <Heading>0</Heading>
-            <Button disabled>{isCompoundPool ? t('Collect') : t('Harvest')}</Button>
-          </>
-        ) : !userDataLoaded ? (
-          <Skeleton width={180} height="32px" marginTop={14} />
-        ) : (
-          <>
-            <Flex flex="1" pt="16px" flexDirection="column" alignSelf="flex-start">
-              {hasEarnings ? (
-                <>
-                  <Balance lineHeight="1" bold fontSize="20px" decimals={5} value={earningsTokenBalance} />
-                  {showUsd && (
-                    <Balance
-                      display="inline"
-                      fontSize="12px"
-                      color="textSubtle"
-                      decimals={2}
-                      prefix="~"
-                      value={earningsTokenDollarBalance}
-                      unit=" USD"
-                    />
-                  )}
-                </>
-              ) : (
-                <>
-                  <Heading color="textDisabled">0</Heading>
-                  <Text fontSize="12px" color="textDisabled">
-                    0 USD
-                  </Text>
-                </>
-              )}
-            </Flex>
-            {!hideButton && (
-              <Button disabled={!hasEarnings} onClick={onPresentCollect}>
-                {isCompoundPool ? t('Collect') : t('Harvest')}
-              </Button>
-            )}
-          </>
-        )}
-      </ActionContent>
+      <ActionContent>{renderContent()}</ActionContent>
     </>
   )
 

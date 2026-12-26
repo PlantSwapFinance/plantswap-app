@@ -9,5 +9,5 @@ export const FUND_SPLIT = [
 ]
 export const FUND_SPLIT_ANSWER = `PlantSwap allocates ${FUND_SPLIT[0].share}% of the Development Fund to tree planting, ${FUND_SPLIT[1].share}% to PLANT burns, and ${FUND_SPLIT[2].share}% to treasury operating expenses.`
 export const FUND_SOURCE =
-  'The fund receives deposit fees from some pools and a share of PLANT from some Master Gardener transactions.'
+  'The fund receives new PLANT created with farming rewards, deposit fees from some gardens, part of the vertical garden rewards, a share of the fixed price sale, and donations.'
 export const FUND_EXPLORER_URL = `https://bscscan.com/address/${DEVELOPMENT_FUND_WALLET}`

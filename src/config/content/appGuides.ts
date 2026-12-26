@@ -14,6 +14,7 @@ import {
   snapshot,
   table,
 } from './facts'
+import { FUND_FLOW_ALT, FUND_SOURCES, FUND_USES } from './fundFlow'
 import contracts from '../constants/contracts'
 import { FUND_SPLIT_ANSWER } from '../constants/fundContent'
 import { DEVELOPMENT_FUND_WALLET, TREE_PLANTING_WALLET } from '../constants/fundWallets'
@@ -135,21 +136,30 @@ To be sure you have the right one, check that the address bar says **plantswap.f
         heading: 'How money moves through the fund',
         image: {
           src: '/images/charts/development-fund-flow.svg',
-          alt: 'Diagram of the Development Fund. PLANT rewards, garden deposit fees, vertical gardens, the fixed price sale and donations feed the fund. 45% goes to tree planting, 45% to burning PLANT and 10% to operating costs.',
+          alt: FUND_FLOW_ALT,
           caption: 'Where the Development Fund’s income comes from and how it is split',
           width: 800,
           height: 440,
         },
         body: table(
           ['Source', 'What the fund gets'],
-          [
-            ['PLANT rewards of farms and gardens', 'Extra PLANT worth 10% of the rewards, created on top of them'],
-            ['BUSD, USDC and CAKE gardens', '1% of each deposit'],
-            ['Vertical gardens', 'Half of the 15% cut of rewards. The other half buys and burns PLANT'],
-            ['[Fixed price sale](/foundation/buy)', '45% of each payment'],
-            ['[Donations](/foundation/donate)', 'The full amount'],
-          ],
+          FUND_SOURCES.map(({ row }) => row),
         ),
+      },
+      {
+        id: 'fund-uses',
+        heading: 'What happens after the split',
+        body: `${table(
+          ['Share', 'What happens to it'],
+          FUND_USES.map(({ row }) => row),
+        )}
+
+The team splits each token on its own, in three transfers sent from the fund’s wallet. Before a split, it can:
+
+- **Swap another token for PLANT** at the market price. The PLANT comes back to the fund to be split.
+- **Send PLANT to the [fixed price sale](/foundation/buy)**, which sells it for stablecoins.
+
+BNB is not split. It stays in the wallet to pay for gas.`,
       },
       {
         id: 'fund-balances',

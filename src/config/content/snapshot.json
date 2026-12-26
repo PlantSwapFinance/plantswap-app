@@ -92,7 +92,8 @@
   "sale": {
     "open": true,
     "priceUsd": 0.0084,
-    "stock": 15247
+    "stock": 15247,
+    "fundShareBps": 4500
   },
   "gas": {
     "gasPriceGwei": 0.05,

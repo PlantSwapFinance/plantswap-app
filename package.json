@@ -6,7 +6,7 @@
   "scripts": {
     "analyze": "source-map-explorer 'build/assets/*.js'",
     "start": "vite",
-    "build": "vite build && yarn sitemap:generate && yarn prerender && yarn discoverability:check",
+    "build": "yarn content:charts --check && vite build && yarn sitemap:generate && yarn prerender && yarn discoverability:check",
     "preview": "vite preview",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx}\"",

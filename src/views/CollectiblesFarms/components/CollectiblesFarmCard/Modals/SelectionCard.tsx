@@ -9,6 +9,7 @@ interface SelectionCardProps {
   onChange: (val: any) => void
   image: string
   disabled?: boolean
+  children: React.ReactNode
 }
 
 const StyledCard = styled(Card)`

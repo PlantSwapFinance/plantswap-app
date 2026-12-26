@@ -7,44 +7,28 @@ import { useTranslation } from 'contexts/Localization'
 interface PoolTabButtonsProps {
   /**
    * Base path that prefixes each tab route (e.g. `/farms`, `/gardens`).
-   * The component renders `<basePath>`, `<basePath>/history`, and `<basePath>/archived`.
+   * The component links to `<basePath>` and `<basePath>/history`.
    */
   basePath: string
   hasStakeInFinishedPools: boolean
 }
 
 const PoolTabButtons: React.FC<PoolTabButtonsProps> = ({ basePath, hasStakeInFinishedPools }) => {
-  const location = useLocation()
+  const { pathname } = useLocation()
   const { t } = useTranslation()
 
-  const livePath = basePath
   const historyPath = `${basePath}/history`
-  const archivedPath = `${basePath}/archived`
-
-  let activeIndex
-  switch (location.pathname) {
-    case livePath:
-      activeIndex = 0
-      break
-    case historyPath:
-      activeIndex = 1
-      break
-    case archivedPath:
-      activeIndex = 2
-      break
-    default:
-      activeIndex = 0
-      break
-  }
+  // The archived pools have no tab of their own, so none stands out on their page.
+  const activeIndex = Math.max([basePath, historyPath, `${basePath}/archived`].indexOf(pathname), 0)
 
   return (
     <Wrapper>
       <ButtonMenu activeIndex={activeIndex} scale="sm" variant="subtle">
-        <ButtonMenuItem as={Link} to={`${basePath}`}>
+        <ButtonMenuItem as={Link} to={basePath}>
           {t('Live')}
         </ButtonMenuItem>
         <NotificationDot show={hasStakeInFinishedPools}>
-          <ButtonMenuItem as={Link} to={`${basePath}/history`}>
+          <ButtonMenuItem as={Link} to={historyPath}>
             {t('Finished')}
           </ButtonMenuItem>
         </NotificationDot>

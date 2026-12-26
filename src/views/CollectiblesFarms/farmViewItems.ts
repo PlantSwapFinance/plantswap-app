@@ -1,10 +1,10 @@
 import BigNumber from 'bignumber.js'
 import { ContextApi } from 'contexts/Localization/types'
 import { CollectiblesFarm } from 'state/types'
-import { formatAmount, isPositive, toFarmToken } from 'components/FarmView/helpers'
+import { formatAmount, toFarmToken } from 'components/FarmView/helpers'
 import { getTowerSize } from 'components/FarmView/layout'
 import { FarmViewItem } from 'components/FarmView/types'
-import { getCollectiblesFarmApr } from './helpers'
+import { getCollectiblesFarmApr, getStakedCount } from './helpers'
 
 /**
  * Maps a collectibles farm, as the page already holds it, to its tower and
@@ -16,10 +16,10 @@ export const toFarmViewItem = (
   blocksPerYear: number,
   t: ContextApi['t'],
 ): FarmViewItem => {
-  const { cfId, label, stakingRewardToken, isFinished, lastNftStakedCount, userData } = collectiblesFarm
+  const { cfId, label, stakingRewardToken, isFinished, lastNftStakedCount } = collectiblesFarm
   const apr = getCollectiblesFarmApr(collectiblesFarm, blocksPerYear)
   const aprText = isFinished ? t('Finished') : `${t('APR')} ${formatAmount(apr)}%`
-  const stakedCount = userData?.collectiblesBalance ? new BigNumber(userData.collectiblesBalance).toNumber() : 0
+  const stakedCount = getStakedCount(collectiblesFarm)
 
   const details: FarmViewItem['details'] = []
   if (lastNftStakedCount) {
@@ -37,7 +37,7 @@ export const toFarmViewItem = (
       stakingTokens: [],
       rewardTokens: [toFarmToken(stakingRewardToken)],
       isFinished: Boolean(isFinished),
-      isStaked: isPositive(userData?.collectiblesBalance),
+      isStaked: stakedCount > 0,
       hasPendingReward: false,
       size: getTowerSize(0),
     },

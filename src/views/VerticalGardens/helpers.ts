@@ -1,6 +1,41 @@
 import BigNumber from 'bignumber.js'
+import { Token } from 'config/constants/types'
+import { ContextApi } from 'contexts/Localization/types'
 import { VerticalGarden } from 'state/types'
 import { SECONDS_PER_YEAR } from 'utils/blockTime'
+import { toSafeBigNumber } from 'utils/formatBalance'
+
+/** The garden pays PLANT on top of its reward token when it has an allocation in the MasterGardener. */
+export const earnsPlant = (verticalGarden: VerticalGarden): boolean =>
+  (verticalGarden.verticalGardenMasterGardenerAllocPt ?? 0) > 0
+
+export const isStaked = (verticalGarden: VerticalGarden): boolean =>
+  toSafeBigNumber(verticalGarden.userData?.stakedBalance).gt(0)
+
+/** What the garden pays, and what it takes. */
+export const getTitles = (verticalGarden: VerticalGarden, t: ContextApi['t']): { title: string; subtitle: string } => {
+  const { stakingToken, stakingRewardToken, verticalEarningToken } = verticalGarden
+  const earned = earnsPlant(verticalGarden)
+    ? `🌱${verticalEarningToken.symbol} + ${stakingRewardToken.symbol}`
+    : stakingRewardToken.symbol
+  return { title: `${t('Earn')} ${earned}`, subtitle: t('Stake %symbol%', { symbol: stakingToken.symbol }) }
+}
+
+/**
+ * Prices in USD, zero while unknown. CAKE has a live price; the other tokens
+ * only have the one the garden's configuration was written with, if any.
+ */
+export const getTokenPrices = (
+  { stakingToken, stakingTokenPrice, stakingRewardToken, stakingRewardTokenPrice }: VerticalGarden,
+  cakePrice: BigNumber,
+): { stakingTokenPrice: number; rewardTokenPrice: number } => {
+  const getPrice = (token: Token, configured: number | undefined) =>
+    token.symbol === 'CAKE' ? cakePrice.toNumber() : (configured ?? 0)
+  return {
+    stakingTokenPrice: getPrice(stakingToken, stakingTokenPrice),
+    rewardTokenPrice: getPrice(stakingRewardToken, stakingRewardTokenPrice),
+  }
+}
 
 export interface VerticalGardenAprs {
   /** APR paid in the staking reward token, in percent. */
@@ -27,7 +62,6 @@ export const getVerticalGardenAprs = (
   blocksPerYear: number,
 ): VerticalGardenAprs => {
   const {
-    stakingToken,
     stakingRewardToken,
     lastRewardUpdateBlock,
     lastRewardUpdateBlockPrevious,
@@ -36,7 +70,6 @@ export const getVerticalGardenAprs = (
     lastRewardUpdateSeconds,
     plantPerBlock,
     totalStaked,
-    stakingTokenPrice,
   } = verticalGarden
 
   const blockCount = new BigNumber(lastRewardUpdateBlock ?? 0).minus(lastRewardUpdateBlockPrevious ?? 0)
@@ -62,7 +95,7 @@ export const getVerticalGardenAprs = (
   }
 
   const stakedValue = new BigNumber(totalStaked ?? 0).multipliedBy(
-    stakingToken.symbol === 'CAKE' ? cakePrice : new BigNumber(stakingTokenPrice ?? 0),
+    getTokenPrices(verticalGarden, cakePrice).stakingTokenPrice,
   )
   if (stakedValue.gt(0)) {
     plantTokenApr = new BigNumber(plantPerBlock ?? 0)

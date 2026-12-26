@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Currency } from '@pancakeswap/sdk'
 import { Token } from '@pancakeswap/sdk'
 import {
@@ -62,7 +62,7 @@ export default function CurrencySearchModal({
   )
 
   // for token import view
-  const prevView = usePrevious(modalView)
+  const prevView = usePrevious(modalView) as CurrencyModalView | undefined
 
   // used for import token flow
   const [importToken, setImportToken] = useState<Token | undefined>()

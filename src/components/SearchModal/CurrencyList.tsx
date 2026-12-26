@@ -1,8 +1,8 @@
-import React, { CSSProperties, MutableRefObject, useMemo } from 'react'
-import type { Currency } from '@pancakeswap/sdk'
+import { CSSProperties, RefObject, useMemo } from 'react'
+import type { Currency, CurrencyAmount } from '@pancakeswap/sdk'
+import { Token } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
-import { CurrencyAmount, Token } from '@pancakeswap/sdk'
-import currencyEquals from './../../utils/currencyEquals'
+import currencyEquals from 'utils/currencyEquals'
 import { Text } from '@plantswap/uikit'
 import styled from 'styled-components'
 import { List, type ListImperativeAPI, type RowComponentProps } from 'react-window'
@@ -20,6 +20,7 @@ import { CurrencyLogo } from '../Logo'
 import CircleLoader from '../Loader/CircleLoader'
 import { isTokenOnList } from '../../utils'
 import ImportRow from './ImportRow'
+import { getCurrencyRows } from './currencyRows'
 
 function currencyKey(currency: Currency | undefined): string {
   return currency instanceof Token ? currency.address : currency === Ether ? 'Ether' : ''
@@ -40,7 +41,7 @@ const FixedContentRow = styled.div`
   align-items: center;
 `
 
-function Balance({ balance }: { balance: CurrencyAmount }) {
+function Balance({ balance }: { balance: CurrencyAmount<Currency> }) {
   return <StyledBalanceText title={balance.toExact()}>{balance.toSignificant(4)}</StyledBalanceText>
 }
 
@@ -102,11 +103,10 @@ function CurrencyRow({
 }
 
 type RowProps = {
-  itemData: (Currency | undefined)[]
+  rows: (Currency | undefined)[]
   selectedCurrency?: Currency | null
   otherCurrency?: Currency | null
   onCurrencySelect: (currency: Currency) => void
-  breakIndex: number | undefined
   showImportView: () => void
   setImportToken: (token: Token) => void
   chainId: number
@@ -114,13 +114,25 @@ type RowProps = {
   t: (key: string, options?: Record<string, unknown>) => string
 }
 
-function CurrencyListRow({ index, style, ...rowProps }: RowComponentProps<RowProps>) {
-  const { itemData, selectedCurrency, otherCurrency, onCurrencySelect, breakIndex, showImportView, setImportToken, chainId, inactiveTokens, t } =
-    rowProps
-  const currency = itemData?.[index]
+const rowKey = (index: number, { rows }: RowProps) => currencyKey(rows[index])
 
-  // The row at breakIndex is an undefined placeholder for the inactive-lists divider
-  if (index === breakIndex || !currency) {
+function CurrencyListRow({
+  index,
+  style,
+  rows,
+  selectedCurrency,
+  otherCurrency,
+  onCurrencySelect,
+  showImportView,
+  setImportToken,
+  chainId,
+  inactiveTokens,
+  t,
+}: RowComponentProps<RowProps>) {
+  const currency = rows[index]
+
+  // The row without a currency is the divider over the inactive lists
+  if (!currency) {
     return (
       <FixedContentRow style={style}>
         <LightGreyCard padding="8px 12px" borderRadius="8px">
@@ -144,9 +156,7 @@ function CurrencyListRow({ index, style, ...rowProps }: RowComponentProps<RowPro
 
   const token = wrappedCurrency(currency, chainId)
 
-  const showImport = inactiveTokens && token && Object.keys(inactiveTokens).includes(token.address)
-
-  if (showImport && token) {
+  if (token && token.address in inactiveTokens) {
     return <ImportRow style={style} token={token} showImportView={showImportView} setImportToken={setImportToken} dim />
   }
   return (
@@ -163,58 +173,48 @@ function CurrencyListRow({ index, style, ...rowProps }: RowComponentProps<RowPro
 export default function CurrencyList({
   height,
   currencies,
+  inactiveMatches,
   selectedCurrency,
   onCurrencySelect,
   otherCurrency,
-  fixedListRef,
+  listRef,
   showETH,
   showImportView,
   setImportToken,
-  breakIndex,
 }: {
   height: number
   currencies: Currency[]
+  /** Tokens from inactive lists that match the search. */
+  inactiveMatches: Token[]
   selectedCurrency?: Currency | null
   onCurrencySelect: (currency: Currency) => void
   otherCurrency?: Currency | null
-  fixedListRef?: MutableRefObject<ListImperativeAPI | undefined>
+  listRef?: RefObject<ListImperativeAPI | null>
   showETH: boolean
   showImportView: () => void
   setImportToken: (token: Token) => void
-  breakIndex: number | undefined
 }) {
-  const itemData: (Currency | undefined)[] = useMemo(() => {
-    let formatted: (Currency | undefined)[] = showETH ? [Ether, ...currencies] : currencies
-    if (breakIndex !== undefined) {
-      formatted = [...formatted.slice(0, breakIndex), undefined, ...formatted.slice(breakIndex, formatted.length)]
-    }
-    return formatted
-  }, [breakIndex, currencies, showETH])
-
   const { chainId } = useActiveWeb3React()
-
   const { t } = useTranslation()
-
-  const inactiveTokens: {
-    [address: string]: Token
-  } = useAllInactiveTokens()
-
-  const rowKey = useMemo(() => (index: number, data: RowProps) => currencyKey(data.itemData[index]), [])
+  const inactiveTokens = useAllInactiveTokens()
+  const rows = useMemo(
+    () => getCurrencyRows({ currencies, inactiveTokens: inactiveMatches, showETH }),
+    [currencies, inactiveMatches, showETH],
+  )
 
   return (
     <List
-      listRef={fixedListRef}
+      listRef={listRef}
       style={{ height, width: '100%' }}
       rowComponent={CurrencyListRow}
-      rowCount={itemData.length}
+      rowCount={rows.length}
       rowHeight={56}
       rowKey={rowKey}
       rowProps={{
-        itemData,
+        rows,
         selectedCurrency,
         otherCurrency,
         onCurrencySelect,
-        breakIndex,
         showImportView,
         setImportToken,
         chainId,

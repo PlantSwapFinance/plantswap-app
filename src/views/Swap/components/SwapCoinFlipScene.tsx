@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { COIN_GOLD, EffectLights } from 'components/Effects3D/stage'
+import { EffectLights } from 'components/Effects3D/stage'
 import useEffectClock from 'components/Effects3D/useEffectClock'
+import CoinMaterials from 'components/Scene3D/CoinMaterials'
 import createCoinGeometry from 'components/Scene3D/createCoinGeometry'
 import Scene3D from 'components/Scene3D/Scene3D'
 import { Face, createFace, loadLogo } from 'components/Scene3D/coinFace'
@@ -45,9 +46,7 @@ const FlippingCoin: React.FC<{ front: Face; back: Face; onDone: () => void }> = 
 
   return (
     <mesh ref={coin} geometry={geometry}>
-      <meshStandardMaterial attach="material-0" color={COIN_GOLD} roughness={0.5} toneMapped={false} />
-      <meshStandardMaterial attach="material-1" map={front.texture} roughness={0.5} toneMapped={false} />
-      <meshStandardMaterial attach="material-2" map={back.texture} roughness={0.5} toneMapped={false} />
+      <CoinMaterials front={front.texture} back={back.texture} />
     </mesh>
   )
 }

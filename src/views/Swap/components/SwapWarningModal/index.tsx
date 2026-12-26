@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react'
 import styled from 'styled-components'
+import type { Token } from '@pancakeswap/sdk'
 import { ModalBody, ModalContainer, Message, ModalHeader, Box, Heading } from '@plantswap/uikit'
 import useTheme from 'hooks/useTheme'
 import { getAddress } from 'utils/addressHelpers'
 import { useTranslation } from 'contexts/Localization'
-import { WrappedTokenInfo } from 'state/lists/hooks'
 import SwapWarningTokensConfig from 'config/constants/swapWarningTokens'
 import SafemoonWarning from './SafemoonWarning'
 import BondlyWarning from './BondlyWarning'
@@ -20,7 +20,7 @@ const MessageContainer = styled(Message)`
 `
 
 interface SwapWarningModalProps {
-  swapCurrency: WrappedTokenInfo
+  swapCurrency: Token
   onDismiss?: () => void
 }
 

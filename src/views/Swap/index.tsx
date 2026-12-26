@@ -1,33 +1,24 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import styled from 'styled-components'
-import { CurrencyAmount, Token } from '@pancakeswap/sdk'
-import { Button, Text, ArrowDownIcon, Box, useModal } from '@plantswap/uikit'
+import type { Currency } from '@pancakeswap/sdk'
+import { Button, Text, ArrowDownIcon, useModal } from '@plantswap/uikit'
 import { useIsTransactionUnsupported } from 'hooks/Trades'
 import UnsupportedCurrencyFooter from 'components/UnsupportedCurrencyFooter'
-import ProgressSteps from 'components/ProgressSteps'
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
-import SwapWarningTokens from 'config/constants/swapWarningTokens'
-import { getAddress } from 'utils/addressHelpers'
 import useConfirmPriceImpactWithoutFee from 'hooks/useConfirmPriceImpactWithoutFee'
 import { SwapExecutionState, useExecuteSwap } from 'hooks/useExecuteSwap'
 import AddressInputPanel from './components/AddressInputPanel'
-import { GreyCard } from '../../components/Card'
-import Column, { AutoColumn } from '../../components/Layout/Column'
+import { AutoColumn } from '../../components/Layout/Column'
 import ConfirmSwapModal from './components/ConfirmSwapModal'
 import CurrencyInputPanel from '../../components/CurrencyInputPanel'
 import { AutoRow, RowBetween } from '../../components/Layout/Row'
 import AdvancedSwapDetailsDropdown from './components/AdvancedSwapDetailsDropdown'
-import { ArrowWrapper, SwapCallbackError, Wrapper } from './components/styleds'
+import { ArrowWrapper, Wrapper } from './components/styleds'
 import TradePrice from './components/TradePrice'
-import ImportTokenWarningModal from './components/ImportTokenWarningModal'
+import SwapActions from './components/SwapActions'
 import { AppHeader, AppBody } from '../../components/App'
-import ConnectWalletButton from '../../components/ConnectWalletButton'
-import LowBnbBalanceNotice from '../../components/LowBnbBalanceNotice'
 
 import { INITIAL_ALLOWED_SLIPPAGE } from '../../config/constants'
-import useActiveWeb3React from '../../hooks/useActiveWeb3React'
-import { useCurrency, useAllTokens } from '../../hooks/Tokens'
 import { ApprovalState, useApproveCallbackFromTrade } from '../../hooks/useApproveCallback'
 import { useSwapCallback } from '../../hooks/useSwapCallback'
 import useWrapCallback, { WrapType } from '../../hooks/useWrapCallback'
@@ -38,13 +29,12 @@ import {
   useSwapActionHandlers,
   useSwapState,
 } from '../../state/swap/hooks'
-import { useExpertModeManager, useUserSlippageTolerance, useUserSingleHopOnly } from '../../state/user/hooks'
+import { useExpertModeManager, useUserSlippageTolerance } from '../../state/user/hooks'
 import { maxAmountSpend } from '../../utils/maxAmountSpend'
 import { computeTradePriceBreakdown, warningSeverity } from '../../utils/prices'
-import CircleLoader from '../../components/Loader/CircleLoader'
 import Page from '../Page'
-import SwapWarningModal from './components/SwapWarningModal'
 import FormWithPond from './pond/FormWithPond'
+import { useImportTokenWarning, useSwapWarning } from './useTokenWarnings'
 
 const Label = styled(Text)`
   font-size: 12px;
@@ -53,30 +43,10 @@ const Label = styled(Text)`
 `
 
 export default function Swap() {
-  const navigate = useNavigate()
-  const loadedUrlParams = useDefaultsFromURLSearch()
-
   const { t } = useTranslation()
 
-  // token warning stuff
-  const [loadedInputCurrency, loadedOutputCurrency] = [
-    useCurrency(loadedUrlParams?.inputCurrencyId),
-    useCurrency(loadedUrlParams?.outputCurrencyId),
-  ]
-  const urlLoadedTokens: Token[] = useMemo(
-    () => [loadedInputCurrency, loadedOutputCurrency]?.filter((c): c is Token => c instanceof Token) ?? [],
-    [loadedInputCurrency, loadedOutputCurrency],
-  )
-
-  // dismiss warning if all imported tokens are in active lists
-  const defaultTokens = useAllTokens()
-  const importTokensNotInDefault =
-    urlLoadedTokens &&
-    urlLoadedTokens.filter((token: Token) => {
-      return !(token.address in defaultTokens)
-    })
-
-  const { account } = useActiveWeb3React()
+  useImportTokenWarning(useDefaultsFromURLSearch())
+  const warnAboutToken = useSwapWarning()
 
   // for expert mode
   const [isExpertMode] = useExpertModeManager()
@@ -88,12 +58,8 @@ export default function Swap() {
   const { independentField, typedValue, recipient } = useSwapState()
   const { v2Trade, currencyBalances, parsedAmount, currencies, inputError: swapInputError } = useDerivedSwapInfo()
 
-  const {
-    wrapType,
-    execute: onWrap,
-    inputError: wrapInputError,
-  } = useWrapCallback(currencies[Field.INPUT], currencies[Field.OUTPUT], typedValue)
-  const showWrap: boolean = wrapType !== WrapType.NOT_APPLICABLE
+  const wrap = useWrapCallback(currencies[Field.INPUT], currencies[Field.OUTPUT], typedValue)
+  const showWrap = wrap.wrapType !== WrapType.NOT_APPLICABLE
   const trade = showWrap ? undefined : v2Trade
 
   const parsedAmounts = showWrap
@@ -107,7 +73,6 @@ export default function Swap() {
       }
 
   const { onSwitchTokens, onCurrencySelection, onUserInput, onChangeRecipient } = useSwapActionHandlers()
-  const isValid = !swapInputError
   const dependentField: Field = independentField === Field.INPUT ? Field.OUTPUT : Field.INPUT
 
   const handleTypeInput = useCallback(
@@ -138,11 +103,9 @@ export default function Swap() {
       : (parsedAmounts[dependentField]?.toSignificant(6) ?? ''),
   }
 
-  const route = trade?.route
   const userHasSpecifiedInputOutput = Boolean(
     currencies[Field.INPUT] && currencies[Field.OUTPUT] && parsedAmounts[independentField]?.greaterThan(0n),
   )
-  const noRoute = !route
 
   // check whether the user has approved the router on the input token
   const [approval, approveCallback] = useApproveCallbackFromTrade(trade, allowedSlippage)
@@ -157,7 +120,7 @@ export default function Swap() {
     }
   }, [approval, approvalSubmitted])
 
-  const maxAmountInput: CurrencyAmount | undefined = maxAmountSpend(currencyBalances[Field.INPUT])
+  const maxAmountInput = maxAmountSpend(currencyBalances[Field.INPUT])
   const atMaxAmountInput = Boolean(maxAmountInput && parsedAmounts[Field.INPUT]?.equalTo(maxAmountInput))
 
   // the callback to execute the swap
@@ -165,7 +128,6 @@ export default function Swap() {
 
   const { priceImpactWithoutFee } = computeTradePriceBreakdown(trade)
 
-  const [singleHopOnly] = useUserSingleHopOnly()
   const [priceImpactModal, confirmPriceImpactWithoutFee] = useConfirmPriceImpactWithoutFee()
 
   const handleSwap = useExecuteSwap({
@@ -182,15 +144,6 @@ export default function Swap() {
   // warnings on slippage
   const priceImpactSeverity = warningSeverity(priceImpactWithoutFee)
 
-  // show approve flow when: no error on inputs, not approved or pending, or approved in current session
-  // never show if price impact is above threshold in non expert mode
-  const showApproveFlow =
-    !swapInputError &&
-    (approval === ApprovalState.NOT_APPROVED ||
-      approval === ApprovalState.PENDING ||
-      (approvalSubmitted && approval === ApprovalState.APPROVED)) &&
-    !(priceImpactSeverity > 3 && !isExpertMode)
-
   const handleConfirmDismiss = useCallback(() => {
     setSwapState({ tradeToConfirm, attemptingTxn, swapErrorMessage, txHash })
     // if there was a tx hash, we want to clear the input
@@ -203,38 +156,13 @@ export default function Swap() {
     setSwapState({ tradeToConfirm: trade, swapErrorMessage, txHash, attemptingTxn })
   }, [attemptingTxn, swapErrorMessage, trade, txHash])
 
-  // swap warning state
-  const [swapWarningCurrency, setSwapWarningCurrency] = useState(null)
-  const [onPresentSwapWarningModal] = useModal(<SwapWarningModal swapCurrency={swapWarningCurrency} />)
-
-  const shouldShowSwapWarning = (swapCurrency) => {
-    const isWarningToken = Object.entries(SwapWarningTokens).find((warningTokenConfig) => {
-      const warningTokenData = warningTokenConfig[1]
-      const warningTokenAddress = getAddress(warningTokenData.address)
-      return swapCurrency.address === warningTokenAddress
-    })
-    return Boolean(isWarningToken)
-  }
-
-  useEffect(() => {
-    if (swapWarningCurrency) {
-      onPresentSwapWarningModal()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [swapWarningCurrency])
-
   const handleInputSelect = useCallback(
-    (inputCurrency) => {
+    (inputCurrency: Currency) => {
       setApprovalSubmitted(false) // reset 2 step UI for approvals
       onCurrencySelection(Field.INPUT, inputCurrency)
-      const showSwapWarning = shouldShowSwapWarning(inputCurrency)
-      if (showSwapWarning) {
-        setSwapWarningCurrency(inputCurrency)
-      } else {
-        setSwapWarningCurrency(null)
-      }
+      warnAboutToken(inputCurrency)
     },
-    [onCurrencySelection],
+    [onCurrencySelection, warnAboutToken],
   )
 
   const handleMaxInput = useCallback(() => {
@@ -244,31 +172,14 @@ export default function Swap() {
   }, [maxAmountInput, onUserInput])
 
   const handleOutputSelect = useCallback(
-    (outputCurrency) => {
+    (outputCurrency: Currency) => {
       onCurrencySelection(Field.OUTPUT, outputCurrency)
-      const showSwapWarning = shouldShowSwapWarning(outputCurrency)
-      if (showSwapWarning) {
-        setSwapWarningCurrency(outputCurrency)
-      } else {
-        setSwapWarningCurrency(null)
-      }
+      warnAboutToken(outputCurrency)
     },
-
-    [onCurrencySelection],
+    [onCurrencySelection, warnAboutToken],
   )
 
   const swapIsUnsupported = useIsTransactionUnsupported(currencies?.INPUT, currencies?.OUTPUT)
-
-  const [onPresentImportTokenWarningModal] = useModal(
-    <ImportTokenWarningModal tokens={importTokensNotInDefault} onCancel={() => navigate('/swap/')} />,
-  )
-
-  useEffect(() => {
-    if (importTokensNotInDefault.length > 0) {
-      onPresentImportTokenWarningModal()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [importTokensNotInDefault.length])
 
   const [onPresentConfirmModal] = useModal(
     <ConfirmSwapModal
@@ -287,6 +198,20 @@ export default function Swap() {
     true,
     'confirmSwapModal',
   )
+
+  const handleSwapClick = () => {
+    if (isExpertMode) {
+      handleSwap()
+      return
+    }
+    setSwapState({
+      tradeToConfirm: trade,
+      attemptingTxn: false,
+      swapErrorMessage: undefined,
+      txHash: undefined,
+    })
+    onPresentConfirmModal()
+  }
 
   return (
     <Page>
@@ -387,111 +312,20 @@ export default function Swap() {
                 </AutoColumn>
               )}
             </AutoColumn>
-            <Box mt="1rem">
-              {!swapIsUnsupported && <LowBnbBalanceNotice mb="12px" />}
-              {swapIsUnsupported ? (
-                <Button width="100%" disabled mb="4px">
-                  {t('Unsupported Asset')}
-                </Button>
-              ) : !account ? (
-                <ConnectWalletButton width="100%" />
-              ) : showWrap ? (
-                <Button width="100%" disabled={Boolean(wrapInputError)} onClick={onWrap}>
-                  {wrapInputError ??
-                    (wrapType === WrapType.WRAP ? 'Wrap' : wrapType === WrapType.UNWRAP ? 'Unwrap' : null)}
-                </Button>
-              ) : noRoute && userHasSpecifiedInputOutput ? (
-                <GreyCard style={{ textAlign: 'center' }}>
-                  <Text color="textSubtle" mb="4px">
-                    {t('Insufficient liquidity for this trade.')}
-                  </Text>
-                  {singleHopOnly && (
-                    <Text color="textSubtle" mb="4px">
-                      {t('Try enabling multi-hop trades.')}
-                    </Text>
-                  )}
-                </GreyCard>
-              ) : showApproveFlow ? (
-                <RowBetween>
-                  <Button
-                    variant={approval === ApprovalState.APPROVED ? 'success' : 'primary'}
-                    onClick={approveCallback}
-                    disabled={approval !== ApprovalState.NOT_APPROVED || approvalSubmitted}
-                    width="48%"
-                  >
-                    {approval === ApprovalState.PENDING ? (
-                      <AutoRow gap="6px" justify="center">
-                        {t('Enabling')} <CircleLoader stroke="white" />
-                      </AutoRow>
-                    ) : approvalSubmitted && approval === ApprovalState.APPROVED ? (
-                      t('Enabled')
-                    ) : (
-                      t('Enable %asset%', { asset: currencies[Field.INPUT]?.symbol ?? '' })
-                    )}
-                  </Button>
-                  <Button
-                    variant={isValid && priceImpactSeverity > 2 ? 'danger' : 'primary'}
-                    onClick={() => {
-                      if (isExpertMode) {
-                        handleSwap()
-                      } else {
-                        setSwapState({
-                          tradeToConfirm: trade,
-                          attemptingTxn: false,
-                          swapErrorMessage: undefined,
-                          txHash: undefined,
-                        })
-                        onPresentConfirmModal()
-                      }
-                    }}
-                    width="48%"
-                    id="swap-button"
-                    disabled={
-                      !isValid || approval !== ApprovalState.APPROVED || (priceImpactSeverity > 3 && !isExpertMode)
-                    }
-                  >
-                    {priceImpactSeverity > 3 && !isExpertMode
-                      ? t('Price Impact High')
-                      : priceImpactSeverity > 2
-                        ? t('Swap Anyway')
-                        : t('Swap')}
-                  </Button>
-                </RowBetween>
-              ) : (
-                <Button
-                  variant={isValid && priceImpactSeverity > 2 && !swapCallbackError ? 'danger' : 'primary'}
-                  onClick={() => {
-                    if (isExpertMode) {
-                      handleSwap()
-                    } else {
-                      setSwapState({
-                        tradeToConfirm: trade,
-                        attemptingTxn: false,
-                        swapErrorMessage: undefined,
-                        txHash: undefined,
-                      })
-                      onPresentConfirmModal()
-                    }
-                  }}
-                  id="swap-button"
-                  width="100%"
-                  disabled={!isValid || (priceImpactSeverity > 3 && !isExpertMode) || !!swapCallbackError}
-                >
-                  {swapInputError ||
-                    (priceImpactSeverity > 3 && !isExpertMode
-                      ? `Price Impact Too High`
-                      : priceImpactSeverity > 2
-                        ? t('Swap Anyway')
-                        : t('Swap'))}
-                </Button>
-              )}
-              {showApproveFlow && (
-                <Column style={{ marginTop: '1rem' }}>
-                  <ProgressSteps steps={[approval === ApprovalState.APPROVED]} />
-                </Column>
-              )}
-              {isExpertMode && swapErrorMessage ? <SwapCallbackError error={swapErrorMessage} /> : null}
-            </Box>
+            <SwapActions
+              isUnsupported={swapIsUnsupported}
+              wrap={wrap}
+              isRouteMissing={!trade?.route && userHasSpecifiedInputOutput}
+              inputCurrency={currencies[Field.INPUT]}
+              inputError={swapInputError}
+              approval={approval}
+              approvalSubmitted={approvalSubmitted}
+              onApprove={approveCallback}
+              priceImpactSeverity={priceImpactSeverity}
+              swapCallbackError={swapCallbackError}
+              onSwap={handleSwapClick}
+              swapErrorMessage={swapErrorMessage}
+            />
           </Wrapper>
         </AppBody>
       </FormWithPond>

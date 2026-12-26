@@ -1,4 +1,4 @@
-import React, { useRef, RefObject, useCallback, useState, useMemo } from 'react'
+import { ChangeEvent, useCallback, useMemo, useState } from 'react'
 import { Token } from '@pancakeswap/sdk'
 import { Text, Button, CloseIcon, IconButton, LinkExternal, Input, Link } from '@plantswap/uikit'
 import styled from 'styled-components'
@@ -43,9 +43,7 @@ export default function ManageTokens({
 
   const [searchQuery, setSearchQuery] = useState<string>('')
 
-  // manage focus on modal show
-  const inputRef = useRef<HTMLInputElement>()
-  const handleInput = useCallback((event) => {
+  const handleInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target.value
     const checksummedInput = isAddress(input)
     setSearchQuery(checksummedInput || input)
@@ -54,15 +52,13 @@ export default function ManageTokens({
   // if they input an address, use it
   const searchToken = useToken(searchQuery)
 
-  // all tokens for local lisr
+  // tokens the user imported
   const userAddedTokens: Token[] = useUserAddedTokens()
   const removeToken = useRemoveUserAddedToken()
 
   const handleRemoveAll = useCallback(() => {
     if (chainId && userAddedTokens) {
-      userAddedTokens.map((token) => {
-        return removeToken(chainId, token.address)
-      })
+      userAddedTokens.forEach((token) => removeToken(chainId, token.address))
     }
   }, [removeToken, userAddedTokens, chainId])
 
@@ -78,15 +74,15 @@ export default function ManageTokens({
             </Link>
           </RowFixed>
           <RowFixed>
-            <IconButton variant="text" onClick={() => removeToken(chainId, token.address)}>
+            <IconButton variant="text" aria-label={t('Remove')} onClick={() => removeToken(chainId, token.address)}>
               <CloseIcon />
             </IconButton>
-            <LinkExternal href={getBscScanLink(token.address, 'address', chainId)} />
+            <LinkExternal aria-label={t('View on BscScan')} href={getBscScanLink(token.address, 'address', chainId)} />
           </RowFixed>
         </RowBetween>
       ))
     )
-  }, [userAddedTokens, chainId, removeToken])
+  }, [userAddedTokens, chainId, removeToken, t])
 
   const isAddressValid = searchQuery === '' || isAddress(searchQuery)
 
@@ -101,7 +97,6 @@ export default function ManageTokens({
               placeholder="0x0000"
               value={searchQuery}
               autoComplete="off"
-              ref={inputRef as RefObject<HTMLInputElement>}
               onChange={handleInput}
               isWarning={!isAddressValid}
             />

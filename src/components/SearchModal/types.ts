@@ -4,10 +4,3 @@ export enum CurrencyModalView {
   importToken,
   importList,
 }
-
-export enum NftModalView {
-  search,
-  manage,
-  importNft,
-  importNftList,
-}

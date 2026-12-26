@@ -12,121 +12,34 @@ import {
 } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 
-const CoreTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="secondary" outline startIcon={<VerifiedIcon width="18px" color="secondary" mr="4px" />} {...props}>
-      {t('Core')}
-    </Tag>
-  )
+type TagIcon = typeof VerifiedIcon
+
+/** A tag with a fixed label, look and icon. The label is the English text, which is also its translation key. */
+const createTag = (label: string, look: TagProps, Icon?: TagIcon, iconColor: string = look.variant) => {
+  const FixedTag: React.FC<TagProps> = (props) => {
+    const { t } = useTranslation()
+    return (
+      <Tag {...look} startIcon={Icon && <Icon width="18px" color={iconColor} mr="4px" />} {...props}>
+        {t(label)}
+      </Tag>
+    )
+  }
+  FixedTag.displayName = `${label}Tag`
+  return FixedTag
 }
 
-const CommunityTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('Community')}
-    </Tag>
-  )
-}
+const COMMUNITY: TagProps = { variant: 'failure', outline: true }
 
-const BinanceTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('Binance')}
-    </Tag>
-  )
-}
-
-const PancakeswapTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('PancakeSwap')}
-    </Tag>
-  )
-}
-
-const ApeswapTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('ApeSwap')}
-    </Tag>
-  )
-}
-
-const GoosefinanceTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('GooseFinance')}
-    </Tag>
-  )
-}
-
-const CafeswapTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="failure" outline startIcon={<CommunityIcon width="18px" color="failure" mr="4px" />} {...props}>
-      {t('CafeSwap')}
-    </Tag>
-  )
-}
-
-const DualTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="textSubtle" outline {...props}>
-      {t('Dual')}
-    </Tag>
-  )
-}
-
-const ManualPoolTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="secondary" outline startIcon={<RefreshIcon width="18px" color="secondary" mr="4px" />} {...props}>
-      {t('Manual')}
-    </Tag>
-  )
-}
-
-const CompoundingPoolTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="success" outline startIcon={<AutoRenewIcon width="18px" color="success" mr="4px" />} {...props}>
-      {t('Auto')}
-    </Tag>
-  )
-}
-
-const VoteNowTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="success" startIcon={<VoteIcon width="18px" color="success" mr="4px" />} {...props}>
-      {t('Vote Now')}
-    </Tag>
-  )
-}
-
-const SoonTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="binance" startIcon={<TimerIcon width="18px" color="success" mr="4px" />} {...props}>
-      {t('Soon')}
-    </Tag>
-  )
-}
-
-const ClosedTag: React.FC<TagProps> = (props) => {
-  const { t } = useTranslation()
-  return (
-    <Tag variant="textDisabled" startIcon={<BlockIcon width="18px" color="textDisabled" mr="4px" />} {...props}>
-      {t('Closed')}
-    </Tag>
-  )
-}
-
-export { CoreTag, CommunityTag, BinanceTag, PancakeswapTag, ApeswapTag, GoosefinanceTag, CafeswapTag, DualTag, ManualPoolTag, CompoundingPoolTag, VoteNowTag, SoonTag, ClosedTag }
+export const CoreTag = createTag('Core', { variant: 'secondary', outline: true }, VerifiedIcon)
+export const CommunityTag = createTag('Community', COMMUNITY, CommunityIcon)
+export const BinanceTag = createTag('Binance', COMMUNITY, CommunityIcon)
+export const PancakeswapTag = createTag('PancakeSwap', COMMUNITY, CommunityIcon)
+export const ApeswapTag = createTag('ApeSwap', COMMUNITY, CommunityIcon)
+export const GoosefinanceTag = createTag('GooseFinance', COMMUNITY, CommunityIcon)
+export const CafeswapTag = createTag('CafeSwap', COMMUNITY, CommunityIcon)
+export const DualTag = createTag('Dual', { variant: 'textSubtle', outline: true })
+export const ManualPoolTag = createTag('Manual', { variant: 'secondary', outline: true }, RefreshIcon)
+export const CompoundingPoolTag = createTag('Auto', { variant: 'success', outline: true }, AutoRenewIcon)
+export const VoteNowTag = createTag('Vote Now', { variant: 'success' }, VoteIcon)
+export const SoonTag = createTag('Soon', { variant: 'binance' }, TimerIcon, 'success')
+export const ClosedTag = createTag('Closed', { variant: 'textDisabled' }, BlockIcon)

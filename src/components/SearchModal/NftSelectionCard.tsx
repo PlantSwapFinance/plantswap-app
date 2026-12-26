@@ -1,4 +1,4 @@
-import React from 'react'
+import type { ReactNode } from 'react'
 import styled from 'styled-components'
 import { Card, Radio } from '@plantswap/uikit'
 
@@ -6,9 +6,10 @@ interface SelectionCardProps {
   name: string
   value: string | number
   isChecked?: boolean
-  onChange: (val: any) => void
+  onChange: (val: string) => void
   image: string
   disabled?: boolean
+  children: ReactNode
 }
 
 const StyledCard = styled(Card)`
@@ -49,7 +50,7 @@ const StyledBackgroundImage = styled.div<{ src: string }>`
   width: 80px;
 `
 
-const NftSelectionCard: React.FC<SelectionCardProps> = ({
+const NftSelectionCard = ({
   name,
   value,
   isChecked = false,
@@ -57,10 +58,9 @@ const NftSelectionCard: React.FC<SelectionCardProps> = ({
   onChange,
   disabled,
   children,
-  ...props
-}) => {
+}: SelectionCardProps) => {
   return (
-    <StyledCard isSuccess={isChecked} isDisabled={disabled} mb="16px" {...props}>
+    <StyledCard isSuccess={isChecked} isDisabled={disabled} mb="16px">
       <Label isDisabled={disabled}>
         <Body>
           <Radio

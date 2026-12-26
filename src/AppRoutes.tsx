@@ -72,7 +72,7 @@ const AppRoutes: React.FC<AppRoutesProps> = ({ userId }) => {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/farms/*" element={<Farms />} />
-      <Route path="/gardens/*" element={<Gardens tokenMode />} />
+      <Route path="/gardens/*" element={<Gardens />} />
       <Route path="/verticalGardens/*" element={<VerticalGardens />} />
       <Route path="/collectiblesFarms/*" element={<CollectiblesFarms />} />
       <Route path="/foundation" element={<Foundation />} />

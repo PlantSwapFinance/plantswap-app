@@ -6,13 +6,8 @@ import PageHeader from 'components/PageHeader'
 import { useTranslation } from 'contexts/Localization'
 import ManageFarmsModal from '../Farms/components/ManageFarmsModal'
 
-export interface GardensProps {
-  /** Lists the pools that stake a single token, which is what a garden is. */
-  tokenMode?: boolean
-}
-
 /** The pools that stake a single token. They are in the same contract as the farms. */
-const Gardens: React.FC<GardensProps> = ({ tokenMode = true }) => {
+const Gardens: React.FC = () => {
   const { t } = useTranslation()
   const [onManageGardens] = useModal(<ManageFarmsModal tokenMode />)
 
@@ -45,7 +40,7 @@ const Gardens: React.FC<GardensProps> = ({ tokenMode = true }) => {
           </Flex>
         </Flex>
       </PageHeader>
-      <FarmList isTokenOnly={tokenMode} onManage={onManageGardens} />
+      <FarmList isTokenOnly onManage={onManageGardens} />
     </>
   )
 }

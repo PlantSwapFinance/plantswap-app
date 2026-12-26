@@ -78,7 +78,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
                 {t('Claim this NFT')}
               </Button>
             </PaddedButton>
-          ) : tokenIds[nft.identifier] ? (
+          ) : tokenIds.length > 0 ? (
             <>
               {/* Still in development:1 */}
               {account === MASTERGARDENERDEVADDRESS && (
@@ -148,7 +148,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
                 </PaddedButton>
               )}
               {/* End of 3rd dev filter */}
-              {tokenIds[nft.identifier] && (
+              {tokenIds.length > 0 && (
                 <PaddedButton>
                   {/* variant="secondary" */}
                   <Button
@@ -197,7 +197,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
                 </>
               )}
               {/* End of 4th dev filter */}
-              {tokenIds[nft.identifier] && (
+              {tokenIds.length > 0 && (
                 <PaddedButton>
                   <Button
                     width="100%"

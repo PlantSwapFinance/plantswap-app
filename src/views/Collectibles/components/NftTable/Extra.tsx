@@ -93,7 +93,7 @@ const Extra: React.FunctionComponent<ExtraProps> = (props) => {
         <tr>
           <ActionCell>
             {account ? (
-              <ActionBox nft={nft} tokenIds={tokenIds} refresh={handleRefresh} />
+              <ActionBox nft={nft} tokenIds={tokenIds[nft.identifier]} refresh={handleRefresh} />
             ) : (
               <ConnectWalletButton width="100%" />
             )}

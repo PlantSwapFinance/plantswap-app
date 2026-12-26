@@ -62,7 +62,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
    <DisplayAction>
       <ButtonTable>
         <ButtonRow>
-          {tokenIds[nft.identifier] && (
+          {tokenIds.length > 0 && (
             <>
               {/* Place for sell */}
               <PaddedButton>
@@ -116,7 +116,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
                   </a>
                 </PaddedButton>
               </>
-              {tokenIds[nft.identifier] && (
+              {tokenIds.length > 0 && (
                 <PaddedButton>
                 {/* variant="secondary" */}
                   <Button width="100%" variant="secondary" mt="24px" onClick={onPresentTransferModal} startIcon={<SyncAltIcon />}>
@@ -155,7 +155,7 @@ const Action: React.FunctionComponent<ActionProps> = ({ nft, canClaim = false, t
                   </a>
                 </PaddedButton>
               </>
-              {tokenIds[nft.identifier] && (
+              {tokenIds.length > 0 && (
                 <PaddedButton>
                   <Button width="100%" variant="secondary" mt="24px" onClick={onPresentTransferModal} startIcon={<SyncAltIcon />}>
                     {t('Transfer')}

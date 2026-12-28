@@ -47,6 +47,9 @@ const depositFee = (pid: number) => {
 
 export const PLANT_PER_DAY = Math.round((snapshot.plantPerBlock * 86400) / snapshot.blockTimeSeconds)
 
+/** PLANT the MasterGardener mints to the Development Fund on top of the rewards: `plantReward.div(10)` in its source. */
+export const FUND_MINT_RATE = 0.1
+
 export const PID = { plantGarden: 0, plantBnbFarm: 4, cakeVerticalGarden: 18, burnPool: 27, collectiblesFarm: 31 }
 
 const earns = (pid: number) => allocation(pid).allocPoint > 0

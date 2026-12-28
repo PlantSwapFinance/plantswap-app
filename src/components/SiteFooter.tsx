@@ -148,7 +148,7 @@ const SiteFooter: React.FC = () => {
     {
       title: t('Security'),
       links: [
-        { label: t('Risks and safety'), href: '/documentation/defi-risks' },
+        { label: t('Risks and safety'), href: 'https://docs.plantswap.finance/guides/defi-risks', external: true },
         {
           label: t('Verified contract source'),
           href: `${getBscScanLink(PLANT_ADDRESS, 'address')}#code`,

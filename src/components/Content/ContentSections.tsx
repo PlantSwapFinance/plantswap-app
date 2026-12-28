@@ -4,6 +4,7 @@ import styled from 'styled-components'
 import { Heading } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { getCanonicalUrl, getIndexableRoute } from 'config/constants/meta'
+import { getDocsGuide } from 'config/content/registry'
 import { getContentSchemas } from 'config/content/schema'
 import type { ContentRoute, PageContent } from 'config/content/types'
 import ContentMarkdown from './ContentMarkdown'
@@ -53,7 +54,7 @@ const Steps = styled.ol`
 const ContentSections: React.FC<{ content: PageContent; route?: ContentRoute }> = ({ content, route }) => {
   const { t } = useTranslation()
   const { path, steps, sections, terms, faq, related } = content
-  const relatedRoutes = related.map(getIndexableRoute).filter(Boolean)
+  const relatedRoutes = related.map((page) => getDocsGuide(page) ?? getIndexableRoute(page)).filter(Boolean)
 
   return (
     <>

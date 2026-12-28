@@ -13,7 +13,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { INDEXABLE_ROUTES, SITE_URL, getCanonicalUrl } from '../src/config/constants/meta'
-import { CONTENT_ROUTES } from '../src/config/content/registry'
+import { CONTENT_ROUTES, DOCS_GUIDES } from '../src/config/content/registry'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUILD = path.join(ROOT, 'build')
@@ -144,6 +144,16 @@ CONTENT_ROUTES.forEach((route) => {
   read(`${route.path.slice(1)}.md`)
 })
 read('llms-full.txt')
+
+// The guides moved to the docs site: their old addresses must keep leading there.
+DOCS_GUIDES.forEach((guide) => {
+  const oldPath = `/documentation/${guide.path.split('/').pop()}`
+  ;[oldPath, `${oldPath}.md`].forEach((from) => {
+    const rule = findRule(from)
+    check(rule?.to === guide.path && rule.status === '301', `public/_redirects must send ${from} to ${guide.path}`)
+  })
+  check(llms.includes(`(${guide.path})`), `llms.txt misses ${guide.path}`)
+})
 
 const appRoutes = matches(fs.readFileSync(path.join(ROOT, 'src/AppRoutes.tsx'), 'utf8'), /<Route path="(\/[^"]*)"/g)
 new Set(appRoutes).forEach((route) => {

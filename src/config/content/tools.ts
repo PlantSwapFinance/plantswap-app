@@ -71,7 +71,11 @@ A rise and the matching fall give the same loss: a price that doubles and a pric
           'No. It needs a two-token position. In a [garden](/gardens) you stake one token, so the risk is its price.',
       },
     ],
-    related: ['/documentation/how-to-add-liquidity', '/tools/yield-farming-calculator', '/tools/apr-to-apy-calculator'],
+    related: [
+      'https://docs.plantswap.finance/guides/how-to-add-liquidity',
+      '/tools/yield-farming-calculator',
+      '/tools/apr-to-apy-calculator',
+    ],
   },
   {
     path: '/tools/apr-to-apy-calculator',
@@ -110,9 +114,9 @@ A rise and the matching fall give the same loss: a price that doubles and a pric
       },
     ],
     related: [
-      '/documentation/how-to-stake-plant',
+      'https://docs.plantswap.finance/guides/how-to-stake-plant',
       '/tools/yield-farming-calculator',
-      '/documentation/gardens-vs-farms',
+      'https://docs.plantswap.finance/guides/gardens-vs-farms',
     ],
   },
   {
@@ -182,12 +186,12 @@ On [PlantSwap Swap](/swap), a price impact of 10% asks for an extra confirmation
       {
         question: 'Where do I find the liquidity of a pool?',
         answer:
-          'Open the pair on BscScan and read its token balances, or look it up on a market data site. For PLANT, see [how to buy PLANT](/documentation/how-to-buy-plant#price-impact).',
+          'Open the pair on BscScan and read its token balances, or look it up on a market data site. For PLANT, see [how to buy PLANT](https://docs.plantswap.finance/guides/how-to-buy-plant#price-impact).',
       },
     ],
     related: [
-      '/documentation/how-to-swap-tokens',
-      '/documentation/how-to-buy-plant',
+      'https://docs.plantswap.finance/guides/how-to-swap-tokens',
+      'https://docs.plantswap.finance/guides/how-to-buy-plant',
       '/tools/impermanent-loss-calculator',
     ],
   },
@@ -240,6 +244,10 @@ The other token does not move in these examples. The size of the deposit makes n
           'Yes. If both tokens fall, the position falls with them, whatever the APR. A high APR is often paid in a token whose supply is growing, which pushes its price down.',
       },
     ],
-    related: ['/documentation/how-to-farm-plant', '/tools/impermanent-loss-calculator', '/documentation/defi-risks'],
+    related: [
+      'https://docs.plantswap.finance/guides/how-to-farm-plant',
+      '/tools/impermanent-loss-calculator',
+      'https://docs.plantswap.finance/guides/defi-risks',
+    ],
   },
 ]

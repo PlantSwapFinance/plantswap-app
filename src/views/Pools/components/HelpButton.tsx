@@ -26,7 +26,7 @@ const StyledLink = styled(Link)`
 const HelpButton = () => {
   const { t } = useTranslation()
   return (
-    <StyledLink href="/documentation/how-to-stake-plant#old-pools">
+    <StyledLink href="https://docs.plantswap.finance/guides/how-to-stake-plant#old-pools">
       <Button px={['14px', null, null, null, '20px']} variant="subtle">
         <ButtonText color="backgroundAlt" bold fontSize="16px">
           {t('Help')}

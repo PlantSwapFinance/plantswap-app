@@ -18,7 +18,7 @@ export const DOCUMENTATION_SECTIONS = [
     answer:
       'PlantSwap runs on BNB Smart Chain (BSC). Use a BSC-compatible wallet such as MetaMask and keep BNB in the wallet to pay network fees.',
     links: [
-      { label: 'Wallet setup guide', href: '/documentation/add-bnb-smart-chain-to-metamask' },
+      { label: 'Wallet setup guide', href: 'https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask' },
       { label: 'Download MetaMask', href: 'https://metamask.io/download/' },
     ],
   },
@@ -28,9 +28,9 @@ export const DOCUMENTATION_SECTIONS = [
     answer:
       'On PlantSwap Swap, choose the token to spend and the token to receive. Enter an amount, review the quote and fees, then confirm the swap in your wallet.',
     links: [
-      { label: 'Swap guide', href: '/documentation/how-to-swap-tokens' },
-      { label: 'Buy PLANT', href: '/documentation/how-to-buy-plant' },
-      { label: 'Fix a failed swap', href: '/documentation/swap-failed' },
+      { label: 'Swap guide', href: 'https://docs.plantswap.finance/guides/how-to-swap-tokens' },
+      { label: 'Buy PLANT', href: 'https://docs.plantswap.finance/guides/how-to-buy-plant' },
+      { label: 'Fix a failed swap', href: 'https://docs.plantswap.finance/guides/swap-failed' },
       { label: 'Go to Swap', href: '/swap' },
     ],
   },
@@ -40,8 +40,8 @@ export const DOCUMENTATION_SECTIONS = [
     answer:
       'In PlantSwap Gardens you stake PLANT directly. In PlantSwap Farms you stake liquidity provider (LP) tokens after adding liquidity. Check each garden or farm for accepted tokens, APR, and any deposit fee.',
     links: [
-      { label: 'Staking guide', href: '/documentation/how-to-stake-plant' },
-      { label: 'Farming guide', href: '/documentation/how-to-farm-plant' },
+      { label: 'Staking guide', href: 'https://docs.plantswap.finance/guides/how-to-stake-plant' },
+      { label: 'Farming guide', href: 'https://docs.plantswap.finance/guides/how-to-farm-plant' },
       { label: 'Go to Gardens', href: '/gardens' },
       { label: 'Go to Farms', href: '/farms' },
     ],
@@ -73,7 +73,7 @@ export const DOCUMENTATION_SECTIONS = [
     answer: 'Contact PlantSwap for help with wallet setup or with a step in these guides.',
     links: [
       { label: 'Contact us', href: '/contact-us' },
-      { label: 'Withdraw old deposits', href: '/documentation/withdraw-old-deposits' },
+      { label: 'Withdraw old deposits', href: 'https://docs.plantswap.finance/guides/withdraw-old-deposits' },
     ],
   },
 ]

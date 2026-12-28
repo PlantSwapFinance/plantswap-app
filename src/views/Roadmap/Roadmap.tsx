@@ -58,7 +58,7 @@ const RoadmapTree = () => {
 }
 
 const RoadmapLists = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
 
   return (
     <>
@@ -69,7 +69,7 @@ const RoadmapLists = () => {
         {ROADMAP_SHIPPED.map(({ date, text }) => (
           <li key={text}>
             <Text>
-              {t(text)} ({formatPartialDate(date)})
+              {t(text)} ({formatPartialDate(date, currentLanguage.locale)})
             </Text>
           </li>
         ))}
@@ -110,7 +110,7 @@ const Roadmap = () => {
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
             <img
               src="/images/roadmap.svg"
-              alt="PlantSwap roadmap: past milestones and what is next for $PLANT"
+              alt={t('PlantSwap roadmap: past milestones and what is next for $PLANT')}
               width={600}
               height={315}
               loading="lazy"

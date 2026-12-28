@@ -4,6 +4,10 @@ import { Percent } from '@pancakeswap/sdk'
 import { Button, Input, Message, Modal, ModalBody, Text, InjectedModalProps } from '@plantswap/uikit'
 
 import { ALLOWED_PRICE_IMPACT_HIGH, PRICE_IMPACT_WITHOUT_FEE_CONFIRM_MIN } from 'config/constants'
+import { useTranslation } from 'contexts/Localization'
+
+/** Typed as it is in every language, so the text can name it. */
+const CONFIRM_WORD = 'confirm'
 
 /**
  * z-index above the theme's `zIndices.modal` (100) so this modal stacks on top of
@@ -37,17 +41,20 @@ const ConfirmPriceImpactModal: React.FC<ConfirmPriceImpactModalProps> = ({
   onConfirm,
   onDismiss,
 }) => {
+  const { t } = useTranslation()
   const requiresTypedConfirm = !priceImpactWithoutFee.lessThan(PRICE_IMPACT_WITHOUT_FEE_CONFIRM_MIN)
   const [confirmText, setConfirmText] = useState('')
 
-  const title = requiresTypedConfirm ? 'Confirm High Price Impact' : 'High Price Impact'
+  const title = requiresTypedConfirm ? t('Confirm High Price Impact') : t('High Price Impact')
   const message = requiresTypedConfirm
-    ? `This swap has a price impact of at least ${PRICE_IMPACT_WITHOUT_FEE_CONFIRM_MIN.toFixed(
-        0,
-      )}%. Please type the word "confirm" to continue with this swap.`
-    : `This swap has a price impact of at least ${ALLOWED_PRICE_IMPACT_HIGH.toFixed(
-        0,
-      )}%. Please confirm that you would like to continue with this swap.`
+    ? t(
+        'This swap has a price impact of at least %percent%%. Please type the word "%word%" to continue with this swap.',
+        { percent: PRICE_IMPACT_WITHOUT_FEE_CONFIRM_MIN.toFixed(0), word: CONFIRM_WORD },
+      )
+    : t(
+        'This swap has a price impact of at least %percent%%. Please confirm that you would like to continue with this swap.',
+        { percent: ALLOWED_PRICE_IMPACT_HIGH.toFixed(0) },
+      )
 
   return (
     <>
@@ -61,7 +68,7 @@ const ConfirmPriceImpactModal: React.FC<ConfirmPriceImpactModalProps> = ({
             {requiresTypedConfirm && (
               <Input
                 scale="lg"
-                placeholder="confirm"
+                placeholder={CONFIRM_WORD}
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 mb="24px"
@@ -70,13 +77,13 @@ const ConfirmPriceImpactModal: React.FC<ConfirmPriceImpactModalProps> = ({
             <Button
               width="100%"
               variant="danger"
-              disabled={requiresTypedConfirm && confirmText !== 'confirm'}
+              disabled={requiresTypedConfirm && confirmText !== CONFIRM_WORD}
               onClick={onConfirm}
             >
-              Confirm
+              {t('Confirm')}
             </Button>
             <Button mt="8px" width="100%" variant="tertiary" onClick={onDismiss}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </ModalBody>
         </Modal>

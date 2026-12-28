@@ -5,14 +5,7 @@ You can start by reading our [Contribution guidelines](https://docs.plantswap.fi
 
 ## Setup
 
-Create a `.env.development.local` file at the root of the project. Add the following lines inside :
-
-```
-REACT_APP_CROWDIN_APIKEY = ""
-REACT_APP_CROWDIN_PROJECTID = ""
-```
-
-You'll need this in order to get the i18n system to work. Contact a dev if you need these values.
+Create a `.env.development.local` file at the root of the project. The variables it can hold are listed in `.env.example`.
 
 Install the dependencies
 
@@ -82,33 +75,36 @@ Models are `.glb` files in `public/`. Compress them before committing (`npx @glt
 
 ## Localisation
 
-_In order for the Crowdin API queries to work - you will need `REACT_APP_CROWDIN_APIKEY` & `REACT_APP_CROWDIN_PROJECTID` env variables set in your root `.env.development.local` file_
+The app is complete in English, French (`fr-FR`), Spanish (`es-ES`) and Mandarin (`zh-CN`, Simplified Chinese). `yarn test` fails when one of them misses a text. The other languages of the menu come from Crowdin and show English for what they miss.
 
-### Adding translations
+### Texts of the interface
 
-A hook expose the function you need to translate content.
+The English text is the key:
 
+```tsx
+import { useTranslation } from 'contexts/Localization'
+
+const { t } = useTranslation()
+
+t('Stake')
+t('You have %num% left in your wallet', { num: plantBalance })
 ```
-import useI18n from 'hooks/useI18n'
 
-...
-const TranslateString = useI18n()
-...
+When you add or change a text:
 
-TranslateString(id, 'fallback', data)
-```
+1. Add it to `src/config/localization/translations.json`, with the value equal to the key.
+2. Add its translation to `public/locales/fr-FR.json`, `es-ES.json` and `zh-CN.json`. Keep every `%placeholder%`.
+3. If the text is in a constant and reaches `t` through a variable, the test cannot find it in the source. Add the constant to `src/__tests__/helpers/translatedTexts.ts`.
 
-- **id** is the crowdin id of the string you want to translate.
-- **fallback** is a string fallback used if the id cannot be found.
-- **data** dynamic variables
+Write whole sentences. Do not join translated pieces: the word order changes from one language to the next.
 
-#### Dynamic variables Example
+### Messages built outside of React
 
-If a Crowdin translation like this `You have %num% left in your wallet` - would look something like:
+Transaction summaries and errors are built, stored and logged in English. `translateMessage(t, message)` translates them when they are shown. Add a new one to `src/config/localization/messages.ts`, with a placeholder for each part that changes.
 
-```
-TranslateString(675, `You have ${plantBalance} left in your wallet`, { num: plantBalance })
-```
+### Long-form content
+
+The pages in `src/config/content` are written in English. Their translations are in `public/locales/content/<locale>.json`, one entry for each paragraph, list item and table cell. Figures, dates and addresses are replaced by `{0}`, `{1}`…, so a refresh of the on-chain snapshot does not touch the translations. A sentence without a translation is shown in English.
 
 ## Issue reports
 

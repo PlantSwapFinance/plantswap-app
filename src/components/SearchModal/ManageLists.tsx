@@ -266,7 +266,7 @@ function ManageLists({
   useEffect(() => {
     // The list on the card must be the one at this url: "Import" imports the url.
     setTempList(undefined)
-    setAddError(validUrl || listUrlInput === '' ? undefined : 'Enter valid list location')
+    setAddError(validUrl || listUrlInput === '' ? undefined : t('Enter valid list location'))
     if (!validUrl) return undefined
 
     // fetch details for card, unless the url changes before they arrive
@@ -276,12 +276,12 @@ function ManageLists({
         if (isCurrent) setTempList(list)
       })
       .catch(() => {
-        if (isCurrent) setAddError('Error importing list')
+        if (isCurrent) setAddError(t('Error importing list'))
       })
     return () => {
       isCurrent = false
     }
-  }, [fetchList, listUrlInput, validUrl])
+  }, [fetchList, listUrlInput, t, validUrl])
 
   // check if list is already imported
   const isImported = Object.keys(lists).includes(listUrlInput)

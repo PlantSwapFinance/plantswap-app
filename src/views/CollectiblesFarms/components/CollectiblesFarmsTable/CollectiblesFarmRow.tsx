@@ -72,7 +72,7 @@ const CollectiblesFarmRow: React.FC<CollectiblesFarmRowProps> = ({ collectiblesF
       <NameCell
         image={<CollectiblesFarmImage collectiblesFarm={collectiblesFarm} />}
         {...getTitles(collectiblesFarm, t)}
-        description={description}
+        description={t(description)}
         isStaked={getStakedCount(collectiblesFarm) > 0}
         isFinished={isFinished}
       />

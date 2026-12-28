@@ -13,7 +13,7 @@ const AchievementTitle: React.FC<AchievementTitleProps> = ({ title, ...props }) 
   if (typeof title === 'string') {
     return (
       <Text bold {...props}>
-        {title}
+        {t(title)}
       </Text>
     )
   }

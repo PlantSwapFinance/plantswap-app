@@ -5,6 +5,7 @@ import { useTranslation } from 'contexts/Localization'
 import Dots from 'components/Loader/Dots'
 import type { StepState } from './useStakeFlow'
 import { ZapRouteState } from './useZapRouteState'
+import translateMessage from 'utils/translateMessage'
 
 const StepRow = styled(Flex)<{ state: StepState }>`
   align-items: center;
@@ -64,7 +65,7 @@ const StakeFlowFooter = ({
               <StepIndex>{index + 1}</StepIndex>
             )}
             <Text fontSize="14px" bold={state === 'active'}>
-              {state === 'active' ? <Dots>{label}</Dots> : label}
+              {state === 'active' ? <Dots>{translateMessage(t, label)}</Dots> : translateMessage(t, label)}
             </Text>
           </StepRow>
         ))}

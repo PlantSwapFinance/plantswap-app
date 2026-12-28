@@ -26,6 +26,7 @@ import { formatAmount } from './format'
 import { isPlant, quotePlant } from './routerQuotes'
 import { getSplit } from './tokenRows'
 import type { TokenBalance } from './useWalletTokenBalances'
+import translateMessage from 'utils/translateMessage'
 
 // 'toBurnWallet': the split's burn share, sent to the burn wallet, which burns it from there.
 // 'burn': PLANT sent straight to the dead address, from the burn wallet.
@@ -100,7 +101,7 @@ const useFundTransfers = (onSettled: () => void) => {
       (tx) => addTransaction(tx, { summary }),
     )
     if (burns) await recordBurn(hash)
-    toastSuccess(burns ? t('PLANT burned') : t('PLANT bought'), summary)
+    toastSuccess(burns ? t('PLANT burned') : t('PLANT bought'), translateMessage(t, summary))
   }
 
   const sendStep = async (token: TokenBalance, { kind, amount }: Step, signer: JsonRpcSigner, contract: Contract) => {
@@ -112,7 +113,7 @@ const useFundTransfers = (onSettled: () => void) => {
       (tx) => addTransaction(tx, { summary }),
     )
     if (kind === 'burn') await recordBurn(hash)
-    return toastSuccess(t('Transfer confirmed'), summary)
+    return toastSuccess(t('Transfer confirmed'), translateMessage(t, summary))
   }
 
   /** Sends the steps in order and stops at the first that fails. `onRemaining` gets the ones left after each. */

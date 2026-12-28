@@ -45,6 +45,7 @@ import { TODAY } from './priceChange'
 import { formatPoolShare, getPoolShare } from './poolShare'
 import FormWithSprings from './springs/FormWithSprings'
 import Page from '../Page'
+import translateMessage from 'utils/translateMessage'
 
 export default function AddLiquidity() {
   const { currencyIdA, currencyIdB } = useParams<{ currencyIdA?: string; currencyIdB?: string }>()
@@ -228,7 +229,9 @@ export default function AddLiquidity() {
         </Flex>
         <Row>
           <Text fontSize="24px">
-            {`${currencies[Field.CURRENCY_A]?.symbol}/${currencies[Field.CURRENCY_B]?.symbol} Pool Tokens`}
+            {t('%pair% Pool Tokens', {
+              pair: `${currencies[Field.CURRENCY_A]?.symbol}/${currencies[Field.CURRENCY_B]?.symbol}`,
+            })}
           </Text>
         </Row>
         <Text small textAlign="left" my="24px">
@@ -470,7 +473,7 @@ export default function AddLiquidity() {
                     }}
                     disabled={!isValid || approvalA !== ApprovalState.APPROVED || approvalB !== ApprovalState.APPROVED}
                   >
-                    {error ?? t('Supply')}
+                    {error ? translateMessage(t, error) : t('Supply')}
                   </Button>
                 </AutoColumn>
               )}

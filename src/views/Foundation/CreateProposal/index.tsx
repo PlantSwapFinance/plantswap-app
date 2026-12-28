@@ -101,10 +101,11 @@ const CreateProposal = () => {
               </Flex>
               <Flex flex="1" width={['100%', null, 'auto']}>
                 <Text>
-                  This section is in progress, the smart contract and user interface are finished, we now need to finish
-                  the connection in-between the website and the contract.
+                  {t(
+                    'This section is in progress, the smart contract and user interface are finished, we now need to finish the connection in-between the website and the contract.',
+                  )}
                   <br />
-                  Follow us on social medial to stay updated!
+                  {t('Follow us on social media to stay updated!')}
                 </Text>
               </Flex>
             </Flex>

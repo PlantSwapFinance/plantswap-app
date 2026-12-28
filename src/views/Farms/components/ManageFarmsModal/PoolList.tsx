@@ -139,7 +139,7 @@ const PoolList: React.FC<PoolListProps> = ({ pools, totalAllocPoint, isLoading, 
           <HeaderText>PID</HeaderText>
         </CellPid>
         <CellLp>
-          <HeaderText>LP Token</HeaderText>
+          <HeaderText>{t('LP Token')}</HeaderText>
         </CellLp>
         <CellNumber>
           <HeaderText>{t('Alloc points')}</HeaderText>

@@ -10,8 +10,10 @@ import SwapRoute from 'components/SwapRoute'
 import type { AnyTrade } from '../pond/pondModel'
 import FormattedPriceImpact from './FormattedPriceImpact'
 import LiquidityProviderFeeHelp from './LiquidityProviderFeeHelp'
+import { useTranslation } from 'contexts/Localization'
 
 function TradeSummary({ trade, allowedSlippage }: { trade: AnyTrade; allowedSlippage: number }) {
+  const { t } = useTranslation()
   const { priceImpactWithoutFee, realizedLPFee } = computeTradePriceBreakdown(trade)
   const isExactIn = trade.tradeType === TradeType.EXACT_INPUT
   const slippageAdjustedAmounts = computeSlippageAdjustedAmounts(trade, allowedSlippage)
@@ -21,10 +23,12 @@ function TradeSummary({ trade, allowedSlippage }: { trade: AnyTrade; allowedSlip
       <RowBetween>
         <RowFixed>
           <Text fontSize="14px" color="textSubtle">
-            {isExactIn ? 'Minimum received' : 'Maximum sold'}
+            {isExactIn ? t('Minimum received') : t('Maximum sold')}
           </Text>
           <QuestionHelper
-            text="Your transaction will revert if there is a large, unfavorable price movement before it is confirmed."
+            text={t(
+              'Your transaction will revert if there is a large, unfavorable price movement before it is confirmed.',
+            )}
             ml="4px"
           />
         </RowFixed>
@@ -39,10 +43,10 @@ function TradeSummary({ trade, allowedSlippage }: { trade: AnyTrade; allowedSlip
       <RowBetween>
         <RowFixed>
           <Text fontSize="14px" color="textSubtle">
-            Price Impact
+            {t('Price Impact')}
           </Text>
           <QuestionHelper
-            text="The difference between the market price and estimated price due to trade size."
+            text={t('The difference between the market price and estimated price due to trade size.')}
             ml="4px"
           />
         </RowFixed>
@@ -52,7 +56,7 @@ function TradeSummary({ trade, allowedSlippage }: { trade: AnyTrade; allowedSlip
       <RowBetween>
         <RowFixed>
           <Text fontSize="14px" color="textSubtle">
-            Liquidity Provider Fee
+            {t('Liquidity Provider Fee')}
           </Text>
           <QuestionHelper text={<LiquidityProviderFeeHelp />} ml="4px" />
         </RowFixed>
@@ -70,6 +74,7 @@ export interface AdvancedSwapDetailsProps {
 
 export function AdvancedSwapDetails({ trade }: AdvancedSwapDetailsProps) {
   const [allowedSlippage] = useUserSlippageTolerance()
+  const { t } = useTranslation()
 
   const showRoute = Boolean(trade && trade.route.path.length > 2)
 
@@ -83,10 +88,10 @@ export function AdvancedSwapDetails({ trade }: AdvancedSwapDetailsProps) {
               <RowBetween style={{ padding: '0 16px' }}>
                 <span style={{ display: 'flex', alignItems: 'center' }}>
                   <Text fontSize="14px" color="textSubtle">
-                    Route
+                    {t('Route')}
                   </Text>
                   <QuestionHelper
-                    text="Routing through these tokens resulted in the best price for your trade."
+                    text={t('Routing through these tokens resulted in the best price for your trade.')}
                     ml="4px"
                   />
                 </span>

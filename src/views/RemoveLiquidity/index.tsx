@@ -41,6 +41,7 @@ import { useUserSlippageTolerance } from '../../state/user/hooks'
 import Page from '../Page'
 import { getReceiveLink } from './receiveLink'
 import FormWithSluice from './sluice/FormWithSluice'
+import translateMessage from 'utils/translateMessage'
 
 const BorderCard = styled.div`
   border: solid 1px ${({ theme }) => theme.colors.cardBorder};
@@ -469,7 +470,10 @@ export default function RemoveLiquidity() {
               assetA: currencyA?.symbol ?? '',
               assetB: currencyB?.symbol ?? '',
             })}
-            subtitle={`To receive ${currencyA?.symbol} and ${currencyB?.symbol}`}
+            subtitle={t('To receive %assetA% and %assetB%', {
+              assetA: currencyA?.symbol ?? '',
+              assetB: currencyB?.symbol ?? '',
+            })}
             noConfig
           />
 
@@ -651,7 +655,7 @@ export default function RemoveLiquidity() {
                     width="100%"
                     disabled={!isValid || (signatureData === null && approval !== ApprovalState.APPROVED)}
                   >
-                    {error || t('Remove')}
+                    {error ? translateMessage(t, error) : t('Remove')}
                   </Button>
                 </RowBetween>
               )}

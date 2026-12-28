@@ -267,7 +267,7 @@ export interface TreeRingsProps {
  * elsewhere a plain list says the same in less room.
  */
 const TreeRings: React.FC<TreeRingsProps> = ({ records, plans, currentYear, missingNote }) => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { isDark } = useTheme()
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -422,7 +422,7 @@ const TreeRings: React.FC<TreeRingsProps> = ({ records, plans, currentYear, miss
                     <Stop as="li" key={id} tabIndex={-1} {...stopProps(id)}>
                       <Text color="textSubtle" small mb="4px">
                         <Kind $kind={kind}>{kindLabels[kind]}</Kind> ·{' '}
-                        <time dateTime={date}>{formatPartialDate(date)}</time>
+                        <time dateTime={date}>{formatPartialDate(date, currentLanguage.locale)}</time>
                       </Text>
                       <Text>{text}</Text>
                       {link && <RecordLink href={link.href}>{link.label}</RecordLink>}

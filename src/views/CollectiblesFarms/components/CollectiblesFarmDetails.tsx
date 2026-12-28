@@ -70,7 +70,7 @@ const CollectiblesFarmDetails: React.FC<CollectiblesFarmDetailsProps> = ({ colle
     <>
       {description && (
         <Text fontSize="10px" color="textSubtle" mb="2px">
-          {description}
+          {t(description)}
         </Text>
       )}
       <CollectiblesTotalStaked collectiblesFarm={collectiblesFarm} small />

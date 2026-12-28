@@ -1,11 +1,9 @@
 import React from 'react'
 import { Box, Button, Card, CardBody, Flex, Heading, Progress, Tag, TagVariant, Text } from '@plantswap/uikit'
-import { format, toDate } from 'date-fns'
 import { useTranslation } from 'contexts/Localization'
 import { ProposalState } from 'state/types'
 import { getSnapshotProposalUrl, SnapshotProposal } from '../snapshot'
-
-const formatDate = (timestamp: number) => format(toDate(timestamp * 1000), 'MMM do, yyyy HH:mm')
+import formatDateTime from 'utils/formatDateTime'
 
 const formatScore = (score: number) => score.toLocaleString(undefined, { maximumFractionDigits: 2 })
 
@@ -27,7 +25,7 @@ const STATE_VARIANT: Record<ProposalState, TagVariant> = {
 }
 
 const ProposalCard: React.FC<{ proposal: SnapshotProposal }> = ({ proposal }) => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { id, title, body, state, start, end, choices, scores, scores_total: total, votes } = proposal
   const isActive = state === ProposalState.ACTIVE
   const excerpt = getExcerpt(body)
@@ -36,9 +34,11 @@ const ProposalCard: React.FC<{ proposal: SnapshotProposal }> = ({ proposal }) =>
   if (state === ProposalState.CLOSED) stateLabel = t('Closed')
   if (state === ProposalState.PENDING) stateLabel = t('Soon')
 
-  let timeframe = t('Ends %date%', { date: formatDate(end) })
-  if (state === ProposalState.CLOSED) timeframe = t('Ended %date%', { date: formatDate(end) })
-  if (state === ProposalState.PENDING) timeframe = t('Starts %date%', { date: formatDate(start) })
+  let timeframe = t('Ends %date%', { date: formatDateTime(end, currentLanguage.locale) })
+  if (state === ProposalState.CLOSED)
+    timeframe = t('Ended %date%', { date: formatDateTime(end, currentLanguage.locale) })
+  if (state === ProposalState.PENDING)
+    timeframe = t('Starts %date%', { date: formatDateTime(start, currentLanguage.locale) })
 
   return (
     <Card mb="24px">

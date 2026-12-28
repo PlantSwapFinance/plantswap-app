@@ -12,18 +12,19 @@ import {
 } from 'config/constants/meta'
 
 const PageMeta = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { pathname } = useLocation()
 
   const route = getIndexableRoute(pathname)
   const pageMeta = getCustomMeta(route?.path ?? pathname, t)
-  const meta = { ...DEFAULT_META, ...pageMeta }
+  const meta = { ...DEFAULT_META, description: t(DEFAULT_META.description), ...pageMeta }
   const { title, description, image } = meta
   const canonical = route ? getCanonicalUrl(route.path) : undefined
   const schemas = route ? getPageSchemas(route.path, meta) : []
 
   return (
     <Helmet>
+      <html lang={currentLanguage.locale} />
       <title>{title}</title>
       {description && <meta name="description" content={description} />}
       <meta name="robots" content={route ? INDEX_ROBOTS : NOINDEX_ROBOTS} />

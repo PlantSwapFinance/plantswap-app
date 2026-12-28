@@ -6,6 +6,7 @@ import useToast from 'hooks/useToast'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { submitAndWait } from 'utils/calls/farms'
 import { getSigner } from 'utils'
+import translateMessage from 'utils/translateMessage'
 
 /** The most useful message in a failed call: the contract's custom error name when ethers decoded one. */
 export const getErrorMessage = (error: any): string => {
@@ -31,7 +32,7 @@ const useSendTx = () => {
       try {
         const signer = await getSigner(library, account)
         await submitAndWait(build(signer), (tx) => addTransaction(tx, { summary }))
-        toastSuccess(t('Transaction confirmed'), summary)
+        toastSuccess(t('Transaction confirmed'), translateMessage(t, summary))
         return true
       } catch (error) {
         console.error(error)

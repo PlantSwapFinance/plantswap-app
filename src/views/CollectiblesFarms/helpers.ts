@@ -30,7 +30,7 @@ export const getTitles = (
   t: ContextApi['t'],
 ): { title: string; subtitle: string } => ({
   title: `${t('Earn')} ${collectiblesFarmMasterGardenerAllocPt > 0 ? '🌱' : ''}${stakingRewardToken.symbol}`,
-  subtitle: t('Stake %symbol% collectibles', { symbol: label }),
+  subtitle: t('Stake %symbol% collectibles', { symbol: t(label) }),
 })
 
 /** A farm without a range of variants takes them all. */

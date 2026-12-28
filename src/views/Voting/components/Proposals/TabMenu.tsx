@@ -59,7 +59,7 @@ const TabMenu: React.FC<TabMenuProps> = ({ proposalType, onTypeChange }) => {
             {t('Community')}
           </Flex>
         </Tab>
-        <Tab>All</Tab>
+        <Tab>{t('All')}</Tab>
       </UIKitTabMenu>
     </StyledTabMenu>
   )

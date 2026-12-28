@@ -16,8 +16,8 @@ export const DONATED_USD = donations.reduce((sum, { amountUsd }) => sum + amount
 
 const formatUsd = (value: number): string => `$${value.toLocaleString()}`
 
-const formatMonth = (date: string): string =>
-  new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const formatMonth = (date: string, locale: string): string =>
+  new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 const Block = styled.div`
   margin-bottom: 48px;
@@ -79,7 +79,7 @@ const Actions = styled(Flex)`
 
 /** What the fund has done, then the visitor's turn. With the journey on, a field grows into the logo beside it. */
 const FieldSection: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { account } = useActiveWeb3React()
 
   return (
@@ -102,7 +102,7 @@ const FieldSection: React.FC = () => {
             {donations.map(({ amountUsd, date, txUrl }) => (
               <li key={txUrl}>
                 <Text bold>{formatUsd(amountUsd)}</Text>
-                <Text color="textSubtle">{formatMonth(date)}</Text>
+                <Text color="textSubtle">{formatMonth(date, currentLanguage.locale)}</Text>
                 <Link
                   className={JOURNEY_LINK_CLASS}
                   external

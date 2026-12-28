@@ -84,7 +84,7 @@ function ImportList({ listURL, list, onImport }: ImportProps) {
                     </Text>
                     <TextDot />
                     <Text small color="textSubtle" ml="6px">
-                      {list.tokens.length} tokens
+                      {t('%count% tokens', { count: list.tokens.length })}
                     </Text>
                   </RowFixed>
                   <Link

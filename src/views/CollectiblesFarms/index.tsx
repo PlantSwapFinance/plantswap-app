@@ -53,7 +53,14 @@ const CollectiblesFarms: React.FC = () => {
             t('and the remaining go toward the PlantSwap Development Fund'),
           ]}
         >
-          <img src="/images/collectibles.svg" alt="Gardens" width={600} height={315} loading="lazy" decoding="async" />
+          <img
+            src="/images/collectibles.svg"
+            alt={t('Gardens')}
+            width={600}
+            height={315}
+            loading="lazy"
+            decoding="async"
+          />
         </PoolListHeader>
       }
       list={list}

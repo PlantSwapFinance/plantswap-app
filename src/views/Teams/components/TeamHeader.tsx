@@ -15,7 +15,14 @@ const TeamHeader = () => {
         <Text bold>{t('Have a look at the different Gardeners Teams')}</Text>
         <Text bold>{t('Each team stands for an environmental cause.')}</Text>
       </div>
-      <img src="/images/teams.svg" alt="Plantswap Teams" width={400} height={210} loading="lazy" decoding="async" />
+      <img
+        src="/images/teams.svg"
+        alt={t('Plantswap Teams')}
+        width={400}
+        height={210}
+        loading="lazy"
+        decoding="async"
+      />
     </Hero>
   )
 }

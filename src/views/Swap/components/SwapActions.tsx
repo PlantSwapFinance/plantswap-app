@@ -13,6 +13,7 @@ import { ApprovalState } from 'hooks/useApproveCallback'
 import useWrapCallback, { WrapType } from 'hooks/useWrapCallback'
 import { useExpertModeManager, useUserSingleHopOnly } from 'state/user/hooks'
 import { SwapCallbackError } from './styleds'
+import translateMessage from 'utils/translateMessage'
 
 interface SwapActionsProps {
   isUnsupported: boolean
@@ -96,7 +97,11 @@ const NextStep = ({
   if (wrap.wrapType !== WrapType.NOT_APPLICABLE) {
     return (
       <Button width="100%" disabled={Boolean(wrap.inputError)} onClick={wrap.execute}>
-        {wrap.inputError ?? (wrap.wrapType === WrapType.WRAP ? 'Wrap' : 'Unwrap')}
+        {wrap.inputError
+          ? translateMessage(t, wrap.inputError)
+          : wrap.wrapType === WrapType.WRAP
+            ? t('Wrap')
+            : t('Unwrap')}
       </Button>
     )
   }
@@ -159,7 +164,7 @@ const NextStep = ({
       width="100%"
       disabled={Boolean(inputError) || isImpactBlocked || Boolean(swapCallbackError)}
     >
-      {inputError || (isImpactBlocked ? 'Price Impact Too High' : swapLabel)}
+      {inputError || (isImpactBlocked ? t('Price Impact Too High') : swapLabel)}
     </Button>
   )
 }

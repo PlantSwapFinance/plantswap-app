@@ -41,9 +41,9 @@ export const toFarmViewItem = (
       hasPendingReward: false,
       size: getTowerSize(0),
     },
-    title: label,
+    title: t(label),
     subtitle: `${t('Earn')} ${stakingRewardToken.symbol} · ${aprText}`,
-    compactText: isFinished ? `${label} · ${t('Finished')}` : `${label} · ${formatAmount(apr, 1)}%`,
+    compactText: isFinished ? `${t(label)} · ${t('Finished')}` : `${t(label)} · ${formatAmount(apr, 1)}%`,
     stakeText: stakedCount > 0 ? `${t('Your stake')}: ${formatAmount(stakedCount, 0)} NFT` : undefined,
     details,
   }

@@ -2,6 +2,8 @@ import React from 'react'
 import { Text, ErrorIcon } from '@plantswap/uikit'
 import styled, { css } from 'styled-components'
 import { AutoColumn } from 'components/Layout/Column'
+import { useTranslation } from 'contexts/Localization'
+import translateMessage from 'utils/translateMessage'
 
 export const Wrapper = styled.div`
   position: relative;
@@ -27,10 +29,10 @@ export const ErrorText = styled(Text)<{ severity?: 0 | 1 | 2 | 3 | 4 }>`
     severity === 3 || severity === 4
       ? theme.colors.failure
       : severity === 2
-      ? theme.colors.warning
-      : severity === 1
-      ? theme.colors.text
-      : theme.colors.success};
+        ? theme.colors.warning
+        : severity === 1
+          ? theme.colors.text
+          : theme.colors.success};
 `
 
 export const StyledBalanceMaxMini = styled.button`
@@ -93,12 +95,14 @@ const SwapCallbackErrorInnerAlertTriangle = styled.div`
 `
 
 export function SwapCallbackError({ error }: { error: string }) {
+  const { t } = useTranslation()
+
   return (
     <SwapCallbackErrorInner>
       <SwapCallbackErrorInnerAlertTriangle>
         <ErrorIcon width="24px" />
       </SwapCallbackErrorInnerAlertTriangle>
-      <p>{error}</p>
+      <p>{translateMessage(t, error)}</p>
     </SwapCallbackErrorInner>
   )
 }

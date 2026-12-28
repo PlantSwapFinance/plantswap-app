@@ -16,6 +16,7 @@ import {
   NETWORK_SETTINGS,
   NETWORK_SETUP,
 } from 'config/constants/documentation'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const Section = styled.section`
   margin-bottom: 48px;
@@ -65,7 +66,7 @@ const ButtonRow = styled(Flex)`
 `
 
 const Documentation = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   useScrollToHash()
 
   return (
@@ -130,7 +131,7 @@ const Documentation = () => {
                   <Button
                     key={href}
                     as="a"
-                    href={href}
+                    href={localizeDocsUrl(href, currentLanguage.locale)}
                     target="_blank"
                     rel="noreferrer noopener"
                     variant={index === 0 ? 'primary' : 'secondary'}
@@ -158,11 +159,11 @@ const Documentation = () => {
           <GuideList>
             {DOCS_GUIDES.map(({ path, name, description }) => (
               <li key={path}>
-                <a href={path} target="_blank" rel="noreferrer noopener">
-                  {name}
+                <a href={localizeDocsUrl(path, currentLanguage.locale)} target="_blank" rel="noreferrer noopener">
+                  {t(name)}
                 </a>
                 <Text fontSize="14px" color="textSubtle">
-                  {description}
+                  {t(description)}
                 </Text>
               </li>
             ))}
@@ -176,9 +177,9 @@ const Documentation = () => {
             <GuideList>
               {CONTENT_ROUTES.filter((route) => route.group === group).map(({ path, name, description }) => (
                 <li key={path}>
-                  <RouterLink to={path}>{name}</RouterLink>
+                  <RouterLink to={path}>{t(name)}</RouterLink>
                   <Text fontSize="14px" color="textSubtle">
-                    {description}
+                    {t(description)}
                   </Text>
                 </li>
               ))}

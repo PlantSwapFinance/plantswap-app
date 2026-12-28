@@ -9,6 +9,7 @@ import { checkedTransaction, finalizeTransaction, useTransactionsStore } from '.
 import { useAllTransactions } from './hooks'
 import { logFinalizedTransaction } from './logTransaction'
 import shouldCheck from './shouldCheck'
+import translateMessage from 'utils/translateMessage'
 
 export default function Updater(): null {
   const { library, chainId } = useActiveWeb3React()
@@ -61,7 +62,11 @@ export default function Updater(): null {
       toast(
         title,
         <Flex flexDirection="column">
-          <Text>{transaction.summary ?? `Hash: ${hash.slice(0, 8)}...${hash.slice(58, 65)}`}</Text>
+          <Text>
+            {transaction.summary
+              ? translateMessage(t, transaction.summary)
+              : t('Hash: %hash%', { hash: `${hash.slice(0, 8)}...${hash.slice(58, 65)}` })}
+          </Text>
           <Link external href={getBscScanLink(hash, 'transaction', chainId)}>
             {t('View on BscScan')}
           </Link>

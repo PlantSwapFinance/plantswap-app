@@ -69,7 +69,7 @@ const VerticalGardens: React.FC = () => {
         >
           <img
             src="/images/verticalGardens.svg"
-            alt="Gardens"
+            alt={t('Gardens')}
             width={600}
             height={315}
             loading="lazy"

@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { ButtonMenu, ButtonMenuItem, LinkExternal, Flex, Svg, Image, Button } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const Wrapper = styled.div`
   width: 100%;
@@ -37,14 +38,14 @@ const BubbleWrapper = styled(Flex)`
 `
 
 const Footer = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   return (
     <Wrapper>
       <Flex flexDirection={['column', 'column', 'row']} alignItems="center">
         <ButtonMenu variant="subtle" scale="sm" activeIndex={0}>
           <ButtonMenuItem>V2</ButtonMenuItem>
           <ButtonMenuItem as="a" href="https://v1exchange.plantswap.finance/#/">
-            V1 (old)
+            {t('V1 (old)')}
           </ButtonMenuItem>
         </ButtonMenu>
         <LinkExternal
@@ -66,7 +67,7 @@ const Footer = () => {
           <Button
             id="clickExchangeHelp"
             as="a"
-            href="https://docs.plantswap.finance/guides/how-to-swap-tokens"
+            href={localizeDocsUrl('https://docs.plantswap.finance/guides/how-to-swap-tokens', currentLanguage.locale)}
             variant="subtle"
           >
             {t('Need help ?')}
@@ -75,7 +76,7 @@ const Footer = () => {
             <path d="M0 16V0C0 0 3 1 6 1C9 1 16 -2 16 3.5C16 10.5 7.5 16 0 16Z" />
           </Svg>
         </BubbleWrapper>
-        <Image src="/images/help.svg" alt="Get some help" width={160} height={108} />
+        <Image src="/images/help.svg" alt={t('Get some help')} width={160} height={108} />
       </Flex>
     </Wrapper>
   )

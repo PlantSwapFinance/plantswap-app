@@ -21,8 +21,8 @@ const formatUsd = (amount: number) =>
     maximumFractionDigits: 2,
   })
 
-const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const formatDate = (date: string, locale: string) =>
+  new Date(date).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 const Wrapper = styled.div`
   width: 100%;
@@ -169,7 +169,7 @@ export interface FoundationPlanetProps {
  * the text, the labels and the selection, and no three.js.
  */
 const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavailable }) => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { theme } = useTheme()
   const [selected, setSelected] = useState<number | null>(null)
   const labels = useRef(new Map<number, HTMLElement>())
@@ -220,7 +220,7 @@ const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavail
               aria-label={t('%amount% to %recipient%, %date%', {
                 amount: formatUsd(amountUsd),
                 recipient,
-                date: formatDate(date),
+                date: formatDate(date, currentLanguage.locale),
               })}
               aria-pressed={selected === index}
               // A click made with Enter or Space has no click count.
@@ -260,7 +260,7 @@ const FoundationPlanet: React.FC<FoundationPlanetProps> = ({ fallback, onUnavail
                   {t('Date')}
                 </Text>
                 <Text as="dd" fontSize="14px">
-                  <time dateTime={donation.date}>{formatDate(donation.date)}</time>
+                  <time dateTime={donation.date}>{formatDate(donation.date, currentLanguage.locale)}</time>
                 </Text>
                 <Text as="dt" fontSize="14px" color="textSubtle">
                   {t('Recipient')}

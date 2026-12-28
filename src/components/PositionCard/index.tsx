@@ -202,7 +202,7 @@ export default function FullPositionCard({ pair, isOpen, onToggle, ...props }: F
                 startIcon={<AddIcon color="primary" />}
                 width="100%"
               >
-                Add liquidity instead
+                {t('Add liquidity instead')}
               </Button>
             </Flex>
           )}

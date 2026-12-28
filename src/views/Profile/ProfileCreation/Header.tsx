@@ -27,7 +27,14 @@ const Header: React.FC = () => {
           <Text bold>{t('This gardeners profile will give you access to special things...')}</Text>
           <Text color="secondary">{t('Total cost: 2 PLANT')}</Text>
         </div>
-        <img src="/images/teams.svg" alt="Plantswap Teams" width={400} height={210} loading="lazy" decoding="async" />
+        <img
+          src="/images/teams.svg"
+          alt={t('Plantswap Teams')}
+          width={400}
+          height={210}
+          loading="lazy"
+          decoding="async"
+        />
       </Hero>
       <Breadcrumbs>
         {steps.map((translationKey, index) => {

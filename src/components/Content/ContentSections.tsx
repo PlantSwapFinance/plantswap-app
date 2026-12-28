@@ -8,6 +8,7 @@ import { getDocsGuide } from 'config/content/registry'
 import { getContentSchemas } from 'config/content/schema'
 import type { ContentRoute, PageContent } from 'config/content/types'
 import ContentMarkdown from './ContentMarkdown'
+import useLocalizedContent from 'hooks/useLocalizedContent'
 
 const Section = styled.section`
   margin-bottom: 40px;
@@ -53,11 +54,12 @@ const Steps = styled.ol`
 /** The body shared by the documentation pages and the guides under app pages. scripts/prerender.ts mirrors it. */
 const ContentSections: React.FC<{ content: PageContent; route?: ContentRoute }> = ({ content, route }) => {
   const { t } = useTranslation()
-  const { path, steps, sections, terms, faq, related } = content
+  const { path, steps, sections, terms, faq, related } = useLocalizedContent(content)
   const relatedRoutes = related.map((page) => getDocsGuide(page) ?? getIndexableRoute(page)).filter(Boolean)
 
   return (
     <>
+      {/* The canonical page is the English one, so its structured data is too. */}
       <Helmet>
         {getContentSchemas(content, getCanonicalUrl(path), route).map((schema) => (
           <script key={String(schema['@id'])} type="application/ld+json">
@@ -132,7 +134,7 @@ const ContentSections: React.FC<{ content: PageContent; route?: ContentRoute }> 
             {t('Related pages')}
           </Heading>
           <ContentMarkdown>
-            {relatedRoutes.map((related) => `- [${related.name}](${related.path})`).join('\n')}
+            {relatedRoutes.map((related) => `- [${t(related.name)}](${related.path})`).join('\n')}
           </ContentMarkdown>
         </Section>
       )}

@@ -2,6 +2,7 @@ import React, { lazy, useEffect, useMemo, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { CloseIcon, IconButton, Text } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import useTheme from 'hooks/useTheme'
 import { Scene3DBoundary } from 'components/Scene3D'
 import Loading from 'components/Loading'
 import TowerLabel from './TowerLabel'
@@ -17,16 +18,17 @@ const PANEL_WIDTH = 400
 
 const Stage = styled.div`
   position: relative;
-  height: 70vh;
-  min-height: 480px;
-  max-height: 780px;
+  height: 66vh;
+  min-height: 460px;
+  max-height: 720px;
   margin-bottom: 32px;
   overflow: hidden;
   border-radius: ${({ theme }) => theme.radii.card};
+  /* The sky and the meadow of the scene, for while it loads. */
   background: ${({ theme }) =>
     theme.isDark
-      ? 'linear-gradient(180deg, #152a3d 0%, #1c3a2c 100%)'
-      : 'linear-gradient(180deg, #cdeeff 0%, #eefbe6 100%)'};
+      ? 'linear-gradient(180deg, #10231f 0%, #24503c 45%, #4b7a58 100%)'
+      : 'linear-gradient(180deg, #8fd3ea 0%, #cdeec2 45%, #7fcb6a 100%)'};
 `
 
 const sceneBoxStyle: React.CSSProperties = { position: 'absolute', inset: 0 }
@@ -48,8 +50,12 @@ const LabelLayer = styled.div`
 
 const Hint = styled(Text)`
   position: absolute;
-  left: 16px;
+  left: 12px;
   bottom: 12px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.card.background}d9;
   pointer-events: none;
 `
 
@@ -102,12 +108,13 @@ export interface FarmViewProps {
 
 /**
  * The "Farm" view of an earn page: every farm, garden or vertical garden is
- * a tower on a small 3D farm. This file holds everything that is not three.js
+ * a plot on a small 3D farm, in the valley of the page's header. This file holds everything that is not three.js
  * (labels, selection, the stake panel), so a page can import it without
  * pulling three.js into its chunk.
  */
 const FarmView: React.FC<FarmViewProps> = ({ items, stats: givenStats, renderPanel, onUnavailable }) => {
   const { t } = useTranslation()
+  const { isDark } = useTheme()
   const [hoveredId, setHoveredId] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const labelElements = useRef(new Map<number, HTMLElement>())
@@ -155,6 +162,7 @@ const FarmView: React.FC<FarmViewProps> = ({ items, stats: givenStats, renderPan
         <FarmScene
           towers={towers}
           stats={stats}
+          isDark={isDark}
           hoveredId={hoveredId}
           selectedId={selectedId}
           onHover={setHoveredId}

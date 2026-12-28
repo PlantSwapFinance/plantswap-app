@@ -2,8 +2,23 @@ import { parse } from 'qs'
 import { Field } from 'state/swap/actions'
 import { queryParametersToSwapState } from 'state/swap/hooks'
 
+const PLANT = '0x58BA5Bd8872ec18BD360a9592149daed2fC57c69'
+const BUSD = '0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56'
+
 describe('hooks', () => {
   describe('#queryParametersToSwapState', () => {
+    test.each([
+      ['no currency', '', 'BNB', PLANT],
+      ['BNB as input', '?inputCurrency=BNB', 'BNB', PLANT],
+      ['another token as input', `?inputCurrency=${BUSD}`, BUSD, PLANT],
+      ['PLANT as input', `?inputCurrency=${PLANT.toLowerCase()}`, PLANT, 'BNB'],
+      ['a chosen output', `?outputCurrency=${BUSD}`, 'BNB', BUSD],
+    ])('output defaults to PLANT unless it is sold or another is chosen: %s', (_, search, input, output) => {
+      const state = queryParametersToSwapState(parse(search, { parseArrays: false, ignoreQueryPrefix: true }))
+      expect(state[Field.INPUT].currencyId).toBe(input)
+      expect(state[Field.OUTPUT].currencyId).toBe(output)
+    })
+
     test('BNB to DAI', () => {
       expect(
         queryParametersToSwapState(

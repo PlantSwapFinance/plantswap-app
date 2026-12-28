@@ -23,6 +23,7 @@ import {
   post,
   roundTree,
 } from './shapes'
+import { greenhouseFrame, greenhousePanes } from './greenhouse'
 import { LOOP } from './motion'
 
 /**
@@ -92,57 +93,16 @@ export const GREENHOUSES = [
   { x: 3.4, z: -3.6, yaw: 0.12 },
   { x: 8.6, z: -4.4, yaw: -0.06 },
 ]
-const HOUSE = { width: 4, wall: 2.2, roof: 1.4, depth: 4.6 }
 
-export const createGreenhouseFrame = () => {
-  const { width, wall, roof, depth } = HOUSE
-  const slope = Math.atan2(roof, width / 2)
-  const length = Math.hypot(roof, width / 2)
-  const frame = (): Parts => {
-    const parts: Parts = [
-      box([width + 0.2, 0.3, depth + 0.2], [0, 0.15, 0], STONE),
-      box([0.12, 0.12, depth], [0, wall + roof, 0], CREAM),
-    ]
-    ;[-depth / 2, -depth / 6, depth / 6, depth / 2].forEach((z) => {
-      ;[-1, 1].forEach((side) => {
-        parts.push(box([0.1, wall, 0.1], [(side * width) / 2, wall / 2, z], CREAM))
-        parts.push(box([length, 0.1, 0.1], [(side * width) / 4, wall + roof / 2, z], CREAM, [0, 0, -side * slope]))
-      })
-    })
-    ;[-1, 1].forEach((side) => parts.push(box([0.1, 0.1, depth], [(side * width) / 2, wall, 0], CREAM)))
-    ;[-depth / 2, depth / 2].forEach((z) => parts.push(box([width, 0.1, 0.1], [0, wall, z], CREAM)))
-    // The door stands open.
-    parts.push(
-      box([0.1, wall, 0.1], [-0.6, wall / 2, depth / 2], CREAM),
-      box([0.1, wall, 0.1], [0.6, wall / 2, depth / 2], CREAM),
-    )
-    ;[-1.2, 0, 1.2].forEach((x) =>
-      [-1.3, 0.4].forEach((z) =>
-        parts.push(...at([createTowerGeometry()], x, z, 0, 1.55).map((part) => part.translate(0, 0.3, 0))),
-      ),
-    )
-    return parts
-  }
-  return mergeParts([
-    ...GREENHOUSES.flatMap(({ x, z, yaw }) => at(frame(), x, z, yaw)),
+export const createGreenhouseFrame = () =>
+  mergeParts([
+    ...GREENHOUSES.flatMap(({ x, z, yaw }) => at(greenhouseFrame(), x, z, yaw)),
     ...rows(createTowerGeometry, { from: -17, to: 0, step: 1.75, zs: [1.8, -0.6, -3, -5.4], size: 1.05 }),
     ...rows(createTowerGeometry, { from: 2.4, to: 10, step: 1.9, zs: [1.6], size: 1.2 }),
   ])
-}
 
-export const createGreenhouseGlass = () => {
-  const { width, wall, roof, depth } = HOUSE
-  const slope = Math.atan2(roof, width / 2)
-  const length = Math.hypot(roof, width / 2)
-  const panes = (): Parts => [
-    ...[-1, 1].flatMap((side) => [
-      box([0.02, wall, depth], [(side * width) / 2, wall / 2, 0], '#ffffff'),
-      box([length, 0.02, depth], [(side * width) / 4, wall + roof / 2, 0], '#ffffff', [0, 0, -side * slope]),
-    ]),
-    box([width, wall, 0.02], [0, wall / 2, -depth / 2], '#ffffff'),
-  ]
-  return mergeParts(GREENHOUSES.flatMap(({ x, z, yaw }) => at(panes(), x, z, yaw)))
-}
+export const createGreenhouseGlass = () =>
+  mergeParts(GREENHOUSES.flatMap(({ x, z, yaw }) => at(greenhousePanes(), x, z, yaw)))
 
 export const POND = { x: 6, z: -1.6, width: 6.4, depth: 3.6 }
 

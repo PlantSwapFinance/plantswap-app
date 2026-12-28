@@ -34,7 +34,7 @@ export const nftSources: NftSource = {
 const Nfts: Nft[] = [
   {
     name: 'Casual farmer',
-    description: 'Just walk-in, this is a other beatiful day for farming!',
+    description: 'Just walk in, this is another beautiful day for farming!',
     images: {
       lg: 'casual-farmer-lg.png',
       md: 'casual-farmer-md.png',
@@ -49,7 +49,7 @@ const Nfts: Nft[] = [
   },
   {
     name: 'Casual gardener',
-    description: "Just walk-in, this is a other beatiful day for gardening!",
+    description: "Just walk in, this is another beautiful day for gardening!",
     images: {
       lg: 'casual-gardener-lg.png',
       md: 'casual-gardener-md.png',
@@ -283,7 +283,7 @@ const Nfts: Nft[] = [
   },
   {
     name: 'Active Poppy',
-    description: "Plants are your friends, Active Poppy thanks your for this.",
+    description: "Plants are your friends, Active Poppy thanks you for this.",
     requirement: "To claim this collectible you need an active Plantswap Profile and a minimum of 150 points.",
     images: {
       lg: 'active-poppy.png',

@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useEffect, useState } from 'react'
 import { Language } from '@plantswap/uikit'
 import { EN, languages } from 'config/localization/languages'
-import translations from 'config/localization/translations.json'
 import { ContextApi, ContextData, ProviderState } from './types'
 import { LS_KEY, fetchLocale, getLanguageCodeFromLS } from './helpers'
 
@@ -10,9 +9,9 @@ const initialState: ProviderState = {
   currentLanguage: EN,
 }
 
-// Export the translations directly
+// A text without a translation is shown in English, which is its key. So English needs no texts here.
 export const languageMap = new Map<Language['locale'], Record<string, string>>()
-languageMap.set(EN.locale, translations)
+languageMap.set(EN.locale, {})
 
 export const LanguageContext = createContext<ContextApi>(undefined)
 
@@ -22,7 +21,7 @@ export const LanguageProvider: React.FC<{ children?: React.ReactNode }> = ({ chi
 
     return {
       ...initialState,
-      currentLanguage: languages[codeFromStorage],
+      currentLanguage: languages[codeFromStorage] ?? EN,
     }
   })
   const { currentLanguage } = state
@@ -32,9 +31,12 @@ export const LanguageProvider: React.FC<{ children?: React.ReactNode }> = ({ chi
       const codeFromStorage = getLanguageCodeFromLS()
 
       if (codeFromStorage !== EN.locale) {
-        const enLocale = languageMap.get(EN.locale)
-        const currentLocale = await fetchLocale(codeFromStorage)
-        languageMap.set(codeFromStorage, { ...enLocale, ...currentLocale })
+        try {
+          languageMap.set(codeFromStorage, await fetchLocale(codeFromStorage))
+        } catch (error) {
+          // The app works in English until the next visit
+          console.error(error)
+        }
       }
 
       setState((prevState) => ({
@@ -53,26 +55,24 @@ export const LanguageProvider: React.FC<{ children?: React.ReactNode }> = ({ chi
         isFetching: true,
       }))
 
-      const locale = await fetchLocale(language.locale)
-      const enLocale = languageMap.get(EN.locale)
-
-      // Merge the EN locale to ensure that any locale fetched has all the keys
-      languageMap.set(language.locale, { ...enLocale, ...locale })
-      localStorage.setItem(LS_KEY, language.locale)
-
-      setState((prevState) => ({
-        ...prevState,
-        isFetching: false,
-        currentLanguage: language,
-      }))
-    } else {
-      localStorage.setItem(LS_KEY, language.locale)
-      setState((prevState) => ({
-        ...prevState,
-        isFetching: false,
-        currentLanguage: language,
-      }))
+      try {
+        languageMap.set(language.locale, await fetchLocale(language.locale))
+      } catch (error) {
+        console.error(error)
+        setState((prevState) => ({
+          ...prevState,
+          isFetching: false,
+        }))
+        return
+      }
     }
+
+    localStorage.setItem(LS_KEY, language.locale)
+    setState((prevState) => ({
+      ...prevState,
+      isFetching: false,
+      currentLanguage: language,
+    }))
   }
 
   const translate = useCallback(

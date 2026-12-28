@@ -3,8 +3,7 @@ import styled from 'styled-components'
 import { Contract, Signature, TransactionResponse } from 'ethers'
 import type { Currency } from '@pancakeswap/sdk'
 import { Ether } from 'constants/ether'
-import { Percent, WETH9 } from '@pancakeswap/sdk'
-import currencyEquals from './../../utils/currencyEquals'
+import { Percent } from '@pancakeswap/sdk'
 import { Button, Text, AddIcon, ArrowDownIcon, CardBody, Box, Flex, useModal } from '@plantswap/uikit'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'contexts/Localization'
@@ -28,6 +27,7 @@ import { useTransactionAdder } from '../../state/transactions/hooks'
 import StyledInternalLink from '../../components/Links'
 import { calculateGasMargin, calculateSlippageAmount, getRouterContract } from '../../utils'
 import { currencyId } from '../../utils/currencyId'
+import isWrappedNative from '../../utils/isWrappedNative'
 import { isUserRejected } from '../../utils/txError'
 import useDebouncedChangeHandler from '../../hooks/useDebouncedChangeHandler'
 import { wrappedCurrency } from '../../utils/wrappedCurrency'
@@ -39,6 +39,7 @@ import { useBurnActionHandlers, useDerivedBurnInfo, useBurnState } from '../../s
 import { Field } from '../../state/burn/actions'
 import { useUserSlippageTolerance } from '../../state/user/hooks'
 import Page from '../Page'
+import { getReceiveLink } from './receiveLink'
 import FormWithSluice from './sluice/FormWithSluice'
 
 const BorderCard = styled.div`
@@ -398,12 +399,8 @@ export default function RemoveLiquidity() {
     [onUserInput],
   )
 
-  const oneCurrencyIsETH = currencyA === Ether || currencyB === Ether
-  const oneCurrencyIsWETH = Boolean(
-    chainId &&
-    ((currencyA && currencyEquals(WETH9[chainId], currencyA)) ||
-      (currencyB && currencyEquals(WETH9[chainId], currencyB))),
-  )
+  const oneCurrencyIsWBNB = isWrappedNative(currencyA, chainId) || isWrappedNative(currencyB, chainId)
+  const receiveLink = getReceiveLink(currencyA, currencyB, chainId)
 
   const handleSelectCurrencyA = useCallback(
     (currency: Currency) => {
@@ -540,25 +537,11 @@ export default function RemoveLiquidity() {
                       </Flex>
                       <Text small>{formattedAmounts[Field.CURRENCY_B] || '-'}</Text>
                     </Flex>
-                    {chainId && (oneCurrencyIsWETH || oneCurrencyIsETH) ? (
+                    {receiveLink ? (
                       <RowBetween style={{ justifyContent: 'flex-end', fontSize: '14px' }}>
-                        {oneCurrencyIsETH ? (
-                          <StyledInternalLink
-                            to={`/remove/${currencyA === Ether ? WETH9[chainId].address : currencyIdA}/${
-                              currencyB === Ether ? WETH9[chainId].address : currencyIdB
-                            }`}
-                          >
-                            {t('Receive WBNB')}
-                          </StyledInternalLink>
-                        ) : oneCurrencyIsWETH ? (
-                          <StyledInternalLink
-                            to={`/remove/${currencyA && currencyEquals(currencyA, WETH9[chainId]) ? 'BNB' : currencyIdA}/${
-                              currencyB && currencyEquals(currencyB, WETH9[chainId]) ? 'BNB' : currencyIdB
-                            }`}
-                          >
-                            {t('Receive BNB')}
-                          </StyledInternalLink>
-                        ) : null}
+                        <StyledInternalLink to={receiveLink.to}>
+                          {receiveLink.receives === 'WBNB' ? t('Receive WBNB') : t('Receive BNB')}
+                        </StyledInternalLink>
                       </RowBetween>
                     ) : null}
                   </LightGreyCard>
@@ -679,7 +662,7 @@ export default function RemoveLiquidity() {
 
       {pair ? (
         <AutoColumn style={{ minWidth: '20rem', width: '100%', maxWidth: '400px', marginTop: '1rem' }}>
-          <MinimalPositionCard showUnwrapped={oneCurrencyIsWETH} pair={pair} />
+          <MinimalPositionCard showUnwrapped={oneCurrencyIsWBNB} pair={pair} />
         </AutoColumn>
       ) : null}
     </Page>

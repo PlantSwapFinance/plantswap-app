@@ -12,6 +12,7 @@ import { useTradeExactIn, useTradeExactOut } from 'hooks/Trades'
 import useParsedQueryString from 'hooks/useParsedQueryString'
 import { useTranslation } from 'contexts/Localization'
 import { isAddress } from 'utils'
+import { getPlantAddress } from 'utils/addressHelpers'
 import { computeSlippageAdjustedAmounts } from 'utils/prices'
 import { useCurrencyBalances } from '../wallet/hooks'
 import {
@@ -222,15 +223,20 @@ function validatedRecipient(recipient: any): string | null {
   return null
 }
 
+// PLANT is the default token to buy, unless it is the one being sold
+function getDefaultOutputCurrency(inputCurrency: string): string {
+  const plantAddress = getPlantAddress()
+  return inputCurrency === plantAddress ? 'BNB' : plantAddress
+}
+
 export function queryParametersToSwapState(parsedQs: ParsedQs): SwapState {
   let inputCurrency = parseCurrencyFromURLParameter(parsedQs.inputCurrency)
-  let outputCurrency = parseCurrencyFromURLParameter(parsedQs.outputCurrency)
+  const outputCurrency =
+    typeof parsedQs.outputCurrency === 'string'
+      ? parseCurrencyFromURLParameter(parsedQs.outputCurrency)
+      : getDefaultOutputCurrency(inputCurrency)
   if (inputCurrency === outputCurrency) {
-    if (typeof parsedQs.outputCurrency === 'string') {
-      inputCurrency = ''
-    } else {
-      outputCurrency = ''
-    }
+    inputCurrency = ''
   }
 
   const recipient = validatedRecipient(parsedQs.recipient)

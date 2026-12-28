@@ -82,7 +82,7 @@ ${table(
   ['Parameter', 'Value', 'Example'],
   [
     ['`inputCurrency`', 'Token to sell: a BEP-20 address, or `BNB`', '`BNB`'],
-    ['`outputCurrency`', 'Token to buy: a BEP-20 address, or `BNB`', `\`${PLANT_ADDRESS}\``],
+    ['`outputCurrency`', 'Token to buy: a BEP-20 address, or `BNB`. Default: PLANT', `\`${PLANT_ADDRESS}\``],
     ['`exactAmount`', 'Amount, as a decimal number', '`0.05`'],
     ['`exactField`', '`input` (default) or `output`: which side the amount is for', '`input`'],
   ],

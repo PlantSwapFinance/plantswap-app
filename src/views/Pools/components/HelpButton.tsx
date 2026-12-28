@@ -2,6 +2,7 @@ import React from 'react'
 import styled from 'styled-components'
 import { Text, Button, HelpIcon, Link } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const ButtonText = styled(Text)`
   display: none;
@@ -24,9 +25,14 @@ const StyledLink = styled(Link)`
 `
 
 const HelpButton = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   return (
-    <StyledLink href="https://docs.plantswap.finance/guides/how-to-stake-plant#old-pools">
+    <StyledLink
+      href={localizeDocsUrl(
+        'https://docs.plantswap.finance/guides/how-to-stake-plant#old-pools',
+        currentLanguage.locale,
+      )}
+    >
       <Button px={['14px', null, null, null, '20px']} variant="subtle">
         <ButtonText color="backgroundAlt" bold fontSize="16px">
           {t('Help')}

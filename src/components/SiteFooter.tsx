@@ -8,6 +8,7 @@ import Container from 'components/Layout/Container'
 import useCopyToClipboard from 'hooks/useCopyToClipboard'
 import tokens from 'config/constants/tokens'
 import { getBscScanLink } from 'utils'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const PLANT_ADDRESS = tokens.plant.address[ChainId.BSC]
 
@@ -85,7 +86,7 @@ const FooterLinkItem: React.FC<FooterLink> = ({ label, href, external }) =>
   )
 
 const CopyPlantAddress: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { copied, copy } = useCopyToClipboard(PLANT_ADDRESS)
 
   return (
@@ -107,7 +108,7 @@ const CopyPlantAddress: React.FC = () => {
 }
 
 const SiteFooter: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
 
   const columns: FooterColumn[] = [
     {
@@ -148,7 +149,11 @@ const SiteFooter: React.FC = () => {
     {
       title: t('Security'),
       links: [
-        { label: t('Risks and safety'), href: 'https://docs.plantswap.finance/guides/defi-risks', external: true },
+        {
+          label: t('Risks and safety'),
+          href: localizeDocsUrl('https://docs.plantswap.finance/guides/defi-risks', currentLanguage.locale),
+          external: true,
+        },
         {
           label: t('Verified contract source'),
           href: `${getBscScanLink(PLANT_ADDRESS, 'address')}#code`,

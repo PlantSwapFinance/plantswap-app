@@ -8,7 +8,6 @@ import ContentMarkdown from 'components/Content/ContentMarkdown'
 import ContentSections from 'components/Content/ContentSections'
 import { getIndexableRoute } from 'config/constants/meta'
 import { getPageContent } from 'config/content'
-import { formatDate } from 'config/content/facts'
 import { getContentRoute } from 'config/content/registry'
 import type { ContentTool } from 'config/content/types'
 import { useTranslation } from 'contexts/Localization'
@@ -18,6 +17,8 @@ import AprToApyCalculator from './components/AprToApyCalculator'
 import ImpermanentLossCalculator from './components/ImpermanentLossCalculator'
 import PriceImpactCalculator from './components/PriceImpactCalculator'
 import YieldFarmingCalculator from './components/YieldFarmingCalculator'
+import useLocalizedContent from 'hooks/useLocalizedContent'
+import formatPartialDate from 'utils/formatPartialDate'
 
 const TOOLS: Record<ContentTool, React.FC> = {
   'impermanent-loss': ImpermanentLossCalculator,
@@ -43,11 +44,12 @@ const Intro = styled.div`
 `
 
 const ContentPage: React.FC = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { pathname } = useLocation()
   const path = getIndexableRoute(pathname)?.path
   const route = getContentRoute(path)
-  const content = getPageContent(path)
+  const source = getPageContent(path)
+  const content = useLocalizedContent(source)
   useScrollToHash(true)
 
   if (!route || !content) return <NotFound />
@@ -64,13 +66,14 @@ const ContentPage: React.FC = () => {
           <RouterLink to="/documentation">{t('Documentation')}</RouterLink>
         </Trail>
         <Heading as="h1" scale="xxl" color="secondary" mb="16px">
-          {route.heading}
+          {t(route.heading)}
         </Heading>
         <Intro>
           <ContentMarkdown>{intro}</ContentMarkdown>
         </Intro>
         <Text color="textSubtle" fontSize="14px" mb="16px">
-          {t('Updated')} <time dateTime={route.updated}>{formatDate(route.updated)}</time>
+          {t('Updated')}{' '}
+          <time dateTime={route.updated}>{formatPartialDate(route.updated, currentLanguage.locale)}</time>
         </Text>
         {sections.length > 2 && (
           <Flex as="nav" flexWrap="wrap" style={{ gap: '8px' }} aria-label={t('On this page')}>
@@ -84,7 +87,7 @@ const ContentPage: React.FC = () => {
       </PageHeader>
       <Page>
         {Tool && <Tool />}
-        <ContentSections content={content} route={route} />
+        <ContentSections content={source} route={route} />
         <EndPage />
       </Page>
     </>

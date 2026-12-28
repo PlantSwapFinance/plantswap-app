@@ -4,9 +4,10 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Text, Flex, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { PROJECT_FAQ } from 'config/constants/faq'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const Project = () => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
 
   return (
     <>
@@ -17,7 +18,7 @@ const Project = () => {
               {t('About PlantSwap')}
             </Heading>
             <Heading scale="lg" color="text">
-              {PROJECT_FAQ[0].answer}
+              {t(PROJECT_FAQ[0].answer)}
             </Heading>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
@@ -32,11 +33,11 @@ const Project = () => {
         {PROJECT_FAQ.map(({ id, question, answer, link }) => (
           <section id={id} key={id}>
             <Heading as="h3" size="lg" mb="8px">
-              {question}
+              {t(question)}
             </Heading>
-            <Text mb="8px">{answer}</Text>
+            <Text mb="8px">{t(answer)}</Text>
             <Text mb="24px">
-              <a href={link.href}>{link.label}</a>
+              <a href={localizeDocsUrl(link.href, currentLanguage.locale)}>{t(link.label)}</a>
             </Text>
           </section>
         ))}

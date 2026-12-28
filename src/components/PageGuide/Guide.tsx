@@ -6,6 +6,7 @@ import ContentMarkdown from 'components/Content/ContentMarkdown'
 import ContentSections from 'components/Content/ContentSections'
 import { getAppGuide } from 'config/content/appGuides'
 import useScrollToHash from 'hooks/useScrollToHash'
+import useLocalizedContent from 'hooks/useLocalizedContent'
 
 const Aside = styled.section`
   width: 100%;
@@ -14,7 +15,8 @@ const Aside = styled.section`
 `
 
 const Guide: React.FC<{ path: string }> = ({ path }) => {
-  const guide = getAppGuide(path)
+  const source = getAppGuide(path)
+  const guide = useLocalizedContent(source)
   useScrollToHash()
 
   if (!guide) return null
@@ -26,7 +28,7 @@ const Guide: React.FC<{ path: string }> = ({ path }) => {
           {guide.heading}
         </Heading>
         <ContentMarkdown>{guide.intro}</ContentMarkdown>
-        <ContentSections content={guide} />
+        <ContentSections content={source} />
       </Container>
     </Aside>
   )

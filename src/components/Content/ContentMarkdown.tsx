@@ -3,6 +3,8 @@ import ReactMarkdown, { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Link as RouterLink } from 'react-router-dom'
 import styled from 'styled-components'
+import { useTranslation } from 'contexts/Localization'
+import localizeDocsUrl from 'utils/localizeDocsUrl'
 
 const Wrapper = styled.div`
   color: ${({ theme }) => theme.colors.text};
@@ -89,15 +91,20 @@ const TableScroll = styled.div`
   }
 `
 
+const MarkdownLink: Components['a'] = ({ href = '', children }) => {
+  const { currentLanguage } = useTranslation()
+
+  return href.startsWith('/') ? (
+    <RouterLink to={href}>{children}</RouterLink>
+  ) : (
+    <a href={localizeDocsUrl(href, currentLanguage.locale)} target="_blank" rel="noreferrer noopener">
+      {children}
+    </a>
+  )
+}
+
 const components: Components = {
-  a: ({ href = '', children }) =>
-    href.startsWith('/') ? (
-      <RouterLink to={href}>{children}</RouterLink>
-    ) : (
-      <a href={href} target="_blank" rel="noreferrer noopener">
-        {children}
-      </a>
-    ),
+  a: MarkdownLink,
   pre: ({ children }) => <pre tabIndex={0}>{children}</pre>,
   table: ({ children }) => (
     <TableScroll tabIndex={0}>

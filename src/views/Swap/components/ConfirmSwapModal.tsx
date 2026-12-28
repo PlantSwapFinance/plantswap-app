@@ -10,6 +10,7 @@ import type { AnyTrade } from '../pond/pondModel'
 import SwapCoinFlip from './SwapCoinFlip'
 import SwapModalFooter from './SwapModalFooter'
 import SwapModalHeader from './SwapModalHeader'
+import translateMessage from 'utils/translateMessage'
 
 /**
  * Returns true if the trade requires a confirmation of details before we can submit it
@@ -93,7 +94,7 @@ const ConfirmSwapModal: React.FC<InjectedModalProps & ConfirmSwapModalProps> = (
   const confirmationContent = useCallback(
     () =>
       swapErrorMessage ? (
-        <TransactionErrorContent onDismiss={onDismiss} message={swapErrorMessage} />
+        <TransactionErrorContent onDismiss={onDismiss} message={translateMessage(t, swapErrorMessage)} />
       ) : (
         <ConfirmationModalContent topContent={modalHeader} bottomContent={modalBottom} />
       ),

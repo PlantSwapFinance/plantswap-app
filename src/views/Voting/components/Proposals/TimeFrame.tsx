@@ -1,8 +1,8 @@
 import React from 'react'
 import { Text } from '@plantswap/uikit'
-import { toDate, format } from 'date-fns'
 import { useTranslation } from 'contexts/Localization'
 import { ProposalState } from 'state/types'
+import formatDateTime from 'utils/formatDateTime'
 
 interface TimeFrameProps {
   startDate: number
@@ -10,13 +10,8 @@ interface TimeFrameProps {
   proposalState: ProposalState
 }
 
-const getFormattedDate = (timestamp: number) => {
-  const date = toDate(timestamp * 1000)
-  return format(date, 'MMM do, yyyy HH:mm')
-}
-
 const TimeFrame: React.FC<TimeFrameProps> = ({ startDate, endDate, proposalState }) => {
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const textProps = {
     fontSize: '16px',
     color: 'textSubtle',
@@ -24,14 +19,14 @@ const TimeFrame: React.FC<TimeFrameProps> = ({ startDate, endDate, proposalState
   }
 
   if (proposalState === ProposalState.CLOSED) {
-    return <Text {...textProps}>{t('Ended %date%', { date: getFormattedDate(endDate) })}</Text>
+    return <Text {...textProps}>{t('Ended %date%', { date: formatDateTime(endDate, currentLanguage.locale) })}</Text>
   }
 
   if (proposalState === ProposalState.PENDING) {
-    return <Text {...textProps}>{t('Starts %date%', { date: getFormattedDate(startDate) })}</Text>
+    return <Text {...textProps}>{t('Starts %date%', { date: formatDateTime(startDate, currentLanguage.locale) })}</Text>
   }
 
-  return <Text {...textProps}>{t('Ends %date%', { date: getFormattedDate(endDate) })}</Text>
+  return <Text {...textProps}>{t('Ends %date%', { date: formatDateTime(endDate, currentLanguage.locale) })}</Text>
 }
 
 export default TimeFrame

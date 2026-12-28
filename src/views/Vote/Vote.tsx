@@ -42,7 +42,14 @@ const Vote = () => {
             </Heading>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
-            <img src="/images/roadmap.svg" alt="Gardens" width={600} height={315} loading="lazy" decoding="async" />
+            <img
+              src="/images/roadmap.svg"
+              alt={t('Gardens')}
+              width={600}
+              height={315}
+              loading="lazy"
+              decoding="async"
+            />
           </Flex>
         </Flex>
       </PageHeader>

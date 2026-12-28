@@ -72,7 +72,7 @@ export default function CurrencyInputPanel({
           <NumericalInput className="token-amount-input" value={value} onUserInput={onUserInput} />
           {account && currency && showMaxButton && (
             <Button onClick={onMax} scale="sm" variant="text">
-              MAX
+              {t('Max')}
             </Button>
           )}
         </>

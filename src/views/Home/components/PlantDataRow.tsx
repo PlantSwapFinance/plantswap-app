@@ -12,14 +12,17 @@ import { BurnDissolve } from 'components/Effects3D'
 const emissionsPerBlock = 0.02
 
 /** Stands in for a figure that is loading, or that could not be read. */
-const MissingValue: React.FC<{ failed: boolean }> = ({ failed }) =>
-  failed ? (
-    <Heading scale="lg" color="textSubtle" title="Unavailable">
+const MissingValue: React.FC<{ failed: boolean }> = ({ failed }) => {
+  const { t } = useTranslation()
+
+  return failed ? (
+    <Heading scale="lg" color="textSubtle" title={t('Unavailable')}>
       —
     </Heading>
   ) : (
     <Skeleton height={24} width={126} my="4px" />
   )
+}
 
 interface PlantDataRowProps {
   /** In whole PLANT. Undefined while it is loading or failed. The hero uses it too, so the page reads it once. */

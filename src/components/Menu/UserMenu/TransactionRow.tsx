@@ -6,6 +6,7 @@ import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { useTranslation } from 'contexts/Localization'
 import { ContextApi } from 'contexts/Localization/types'
 import { getBscScanLink } from 'utils'
+import translateMessage from 'utils/translateMessage'
 
 interface TransactionRowProps {
   txn: TransactionDetails
@@ -57,7 +58,7 @@ const TransactionRow: React.FC<TransactionRowProps> = ({ txn }) => {
   return (
     <TxnLink href={getBscScanLink(txn.hash, 'transaction', chainId)} external>
       <TxnIcon>{renderIcon(txn, t)}</TxnIcon>
-      <Summary>{txn.summary ?? txn.hash}</Summary>
+      <Summary>{txn.summary ? translateMessage(t, txn.summary) : txn.hash}</Summary>
       <TxnIcon>
         <OpenNewIcon width="24px" color="primary" aria-hidden="true" />
       </TxnIcon>

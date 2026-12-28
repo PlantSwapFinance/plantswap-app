@@ -64,12 +64,12 @@ const breadcrumb = (trail: { name: string; item: string }[]): Record<string, unk
   })),
 })
 
-const proposalSchema = (path: string, section: 'Foundation' | 'Voting', parent: string) => ({
-  title: joinTitle(`${section} Proposal`, 'PlantSwap'),
+const proposalSchema = (t: ContextApi['t'], path: string, section: 'Foundation' | 'Voting', parent: string) => ({
+  title: joinTitle(section === 'Foundation' ? t('Foundation Proposal') : t('Voting Proposal'), 'PlantSwap'),
   description:
     section === 'Foundation'
-      ? 'PlantSwap Foundation proposal — community-voted environmental funding.'
-      : 'PlantSwap governance proposal — community voting.',
+      ? t('PlantSwap Foundation proposal — community-voted environmental funding.')
+      : t('PlantSwap governance proposal — community voting.'),
   image: OG_IMAGES.foundation,
   path,
   schema: breadcrumb([
@@ -82,14 +82,15 @@ const proposalSchema = (path: string, section: 'Foundation' | 'Voting', parent: 
 export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null => {
   const content = getContentRoute(path)
   if (content) {
-    return buildMeta(path, t(content.title), content.description, OG_IMAGES[content.group])
+    return buildMeta(path, t(content.title), t(content.description), OG_IMAGES[content.group])
   }
 
   if (path === '/') {
     return {
       title: t('PlantSwap — Swap, Stake and Farm on BNB Smart Chain'),
-      description:
+      description: t(
         'Swap BEP-20 tokens, stake PLANT and farm with LP tokens on BNB Smart Chain. 45% of the PlantSwap Development Fund is set aside for planting trees.',
+      ),
       image: DEFAULT_OG_IMAGE,
       path,
     }
@@ -101,7 +102,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Foundation — Environmental Funding'),
-        'How the PlantSwap Foundation funds environmental work, where the money comes from, the donations made so far, and how to suggest a non-profit.',
+        t(
+          'How the PlantSwap Foundation funds environmental work, where the money comes from, the donations made so far, and how to suggest a non-profit.',
+        ),
         OG_IMAGES.foundation,
       ),
       path,
@@ -112,7 +115,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Donate to the Development Fund'),
-        'Donate BNB or a BEP-20 token to the PlantSwap Development Fund wallet. See the recipient address and how the fund is split before you confirm.',
+        t(
+          'Donate BNB or a BEP-20 token to the PlantSwap Development Fund wallet. See the recipient address and how the fund is split before you confirm.',
+        ),
         OG_IMAGES.foundation,
       ),
       path,
@@ -123,7 +128,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Buy PLANT at a Fixed Price'),
-        'Buy PLANT from the PlantSwap Foundation at a fixed price with BUSD, USDT or USDC. See where each payment goes and how the price compares with the market.',
+        t(
+          'Buy PLANT from the PlantSwap Foundation at a fixed price with BUSD, USDT or USDC. See where each payment goes and how the price compares with the market.',
+        ),
         OG_IMAGES.foundation,
       ),
       path,
@@ -131,17 +138,17 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
   }
   if (path === '/foundation/proposal/create') {
     return withMetaPath(
-      buildMeta(path, t('Create Proposal'), 'Create a PlantSwap Foundation proposal.', OG_IMAGES.foundation, true),
+      buildMeta(path, t('Create Proposal'), t('Create a PlantSwap Foundation proposal.'), OG_IMAGES.foundation, true),
       path,
     )
   }
   if (/^\/foundation\/proposal\/\d+/.test(path)) {
-    return { ...proposalSchema(path, 'Foundation', '/foundation'), path }
+    return { ...proposalSchema(t, path, 'Foundation', '/foundation'), path }
   }
   if (/^\/foundation\/nonprofit\/\d+/.test(path)) {
     return {
       title: joinTitle(t('Nonprofit'), 'PlantSwap'),
-      description: 'PlantSwap Foundation nonprofit partner — environmental organization funded by the community.',
+      description: t('PlantSwap Foundation nonprofit partner — environmental organization funded by the community.'),
       image: OG_IMAGES.foundation,
       path,
       schema: breadcrumb([
@@ -158,7 +165,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Voting'),
-        'PlantSwap governance voting — review and vote on community proposals.',
+        t('PlantSwap governance voting — review and vote on community proposals.'),
         OG_IMAGES.foundation,
         true,
       ),
@@ -170,7 +177,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Create Voting Proposal'),
-        'Create a PlantSwap governance proposal.',
+        t('Create a PlantSwap governance proposal.'),
         OG_IMAGES.foundation,
         true,
       ),
@@ -178,7 +185,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     )
   }
   if (/^\/voting\/proposal\/\d+/.test(path)) {
-    return { ...proposalSchema(path, 'Voting', '/voting'), path }
+    return { ...proposalSchema(t, path, 'Voting', '/voting'), path }
   }
 
   // Teams
@@ -187,7 +194,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Teams Leaderboard'),
-        'See how the three PlantSwap teams, Rainforest, NewTrees and Wildlife, rank by member points, and how to join one.',
+        t(
+          'See how the three PlantSwap teams, Rainforest, NewTrees and Wildlife, rank by member points, and how to join one.',
+        ),
         OG_IMAGES.teams,
       ),
       path,
@@ -196,7 +205,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
   if (/^\/teams\/\d+/.test(path)) {
     return {
       title: joinTitle(t('Team'), 'PlantSwap'),
-      description: 'PlantSwap team page — members and standings.',
+      description: t('PlantSwap team page — members and standings.'),
       image: OG_IMAGES.teams,
       path,
       schema: breadcrumb([
@@ -209,26 +218,29 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
 
   // Dashboard
   if (path === '/dashboard') {
-    return withMetaPath(buildMeta(path, t('Dashboard'), 'Your PlantSwap dashboard.', undefined, true), path)
+    return withMetaPath(buildMeta(path, t('Dashboard'), t('Your PlantSwap dashboard.'), undefined, true), path)
   }
 
   // Liquidity flow — noindexed
   if (path === '/liquidity' || path === '/find') {
     return withMetaPath(
-      buildMeta(path, t('Liquidity'), 'PlantSwap liquidity pools on Binance Smart Chain.', undefined, true),
+      buildMeta(path, t('Liquidity'), t('PlantSwap liquidity pools on Binance Smart Chain.'), undefined, true),
       path,
     )
   }
   if (path.startsWith('/add') || path.startsWith('/remove') || path.startsWith('/create')) {
     return withMetaPath(
-      buildMeta(path, t('Add Liquidity'), 'PlantSwap liquidity pools on Binance Smart Chain.', undefined, true),
+      buildMeta(path, t('Add Liquidity'), t('PlantSwap liquidity pools on Binance Smart Chain.'), undefined, true),
       path,
     )
   }
 
   // Swap params — noindexed
   if (path.startsWith('/swap/')) {
-    return withMetaPath(buildMeta(path, t('Swap Output'), 'Swap a specific token on PlantSwap.', undefined, true), path)
+    return withMetaPath(
+      buildMeta(path, t('Swap Output'), t('Swap a specific token on PlantSwap.'), undefined, true),
+      path,
+    )
   }
 
   // Marketing pages
@@ -237,7 +249,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Swap BEP-20 Tokens on BNB Smart Chain'),
-        'Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.',
+        t(
+          'Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.',
+        ),
         OG_IMAGES.swap,
       ),
       path,
@@ -248,7 +262,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Farms — Stake PLANT-BNB LP to Earn PLANT'),
-        'Stake PLANT-BNB LP tokens to earn PLANT on BNB Smart Chain. See which farms pay rewards, their share of the emission, fees and risks.',
+        t(
+          'Stake PLANT-BNB LP tokens to earn PLANT on BNB Smart Chain. See which farms pay rewards, their share of the emission, fees and risks.',
+        ),
         OG_IMAGES.farms,
       ),
       path,
@@ -259,7 +275,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Gardens — Stake PLANT to Earn PLANT'),
-        'Stake a single token in a PlantSwap garden to earn PLANT. No lock and no deposit fee in the PLANT Garden. Compare the gardens and their fees.',
+        t(
+          'Stake a single token in a PlantSwap garden to earn PLANT. No lock and no deposit fee in the PLANT Garden. Compare the gardens and their fees.',
+        ),
         OG_IMAGES.garden,
       ),
       path,
@@ -270,7 +288,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Vertical Gardens — Stake CAKE for PLANT'),
-        'Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.',
+        t(
+          'Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.',
+        ),
         OG_IMAGES.verticalGardens,
       ),
       path,
@@ -281,7 +301,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Collectibles Farm — Stake NFTs to Earn PLANT'),
-        'Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.',
+        t(
+          'Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.',
+        ),
         OG_IMAGES.collectiblesFarms,
       ),
       path,
@@ -292,7 +314,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Finished Pools — Withdraw Your Tokens'),
-        'The PlantSwap Pools ended on May 31, 2021. Withdraw tokens you left in the PLANT, BUSD or CAKE pool, and find where to stake PLANT today.',
+        t(
+          'The PlantSwap Pools ended on May 31, 2021. Withdraw tokens you left in the PLANT, BUSD or CAKE pool, and find where to stake PLANT today.',
+        ),
       ),
       path,
     )
@@ -302,7 +326,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Collectibles — PlantSwap Gardener NFTs'),
-        'Browse the PlantSwap Gardeners, the project’s NFT collection on BNB Smart Chain. Use one as a profile picture or stake it to earn PLANT.',
+        t(
+          'Browse the PlantSwap Gardeners, the project’s NFT collection on BNB Smart Chain. Use one as a profile picture or stake it to earn PLANT.',
+        ),
         OG_IMAGES.collectibles,
       ),
       path,
@@ -310,14 +336,16 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
   }
   // Not indexed: no marketplace contract address is configured (plantswapMarket in contracts.ts).
   if (path === '/market') {
-    return withMetaPath(buildMeta(path, t('NFT Market'), 'The PlantSwap NFT marketplace.', undefined, true), path)
+    return withMetaPath(buildMeta(path, t('NFT Market'), t('The PlantSwap NFT marketplace.'), undefined, true), path)
   }
   if (path === '/vote') {
     return withMetaPath(
       buildMeta(
         path,
         t('Governance — Vote with PLANT on Snapshot'),
-        'Vote on PlantSwap proposals with the PLANT in your wallet. How voting power works, how to create a proposal, and the results of every closed vote.',
+        t(
+          'Vote on PlantSwap proposals with the PLANT in your wallet. How voting power works, how to create a proposal, and the results of every closed vote.',
+        ),
         OG_IMAGES.vote,
       ),
       path,
@@ -328,7 +356,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Documentation — BNB Smart Chain DeFi Guides'),
-        'PlantSwap guides: set up a wallet, swap tokens, stake PLANT, farm with LP tokens, vote, fix failed swaps, and find smart contract addresses.',
+        t(
+          'PlantSwap guides: set up a wallet, swap tokens, stake PLANT, farm with LP tokens, vote, fix failed swaps, and find smart contract addresses.',
+        ),
         OG_IMAGES.documentation,
       ),
       path,
@@ -339,7 +369,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('What Is PlantSwap? DeFi App on BNB Smart Chain'),
-        'What PlantSwap is: a DeFi app on BNB Smart Chain with the PLANT token and a tree fund. Key facts, history, and how to tell it from other PlantSwaps.',
+        t(
+          'What PlantSwap is: a DeFi app on BNB Smart Chain with the PLANT token and a tree fund. Key facts, history, and how to tell it from other PlantSwaps.',
+        ),
         OG_IMAGES.project,
       ),
       path,
@@ -350,7 +382,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Roadmap — Milestones and What Is Next'),
-        'What PlantSwap has shipped since April 2021 and what is planned next for PLANT, the farms and the Foundation.',
+        t(
+          'What PlantSwap has shipped since April 2021 and what is planned next for PLANT, the farms and the Foundation.',
+        ),
         OG_IMAGES.roadmap,
       ),
       path,
@@ -361,7 +395,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Tree Token — A Planned Governance Token'),
-        'The Tree token is a goal of the PlantSwap project, not a live token. Read what it is meant to govern and how PLANT holders vote until then.',
+        t(
+          'The Tree token is a goal of the PlantSwap project, not a live token. Read what it is meant to govern and how PLANT holders vote until then.',
+        ),
         OG_IMAGES.tree,
       ),
       path,
@@ -372,7 +408,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Development Fund — Burns and Donations'),
-        'How the PlantSwap Development Fund is split between trees, PLANT burns and costs, what it has donated, and what its wallets hold. Verify it on-chain.',
+        t(
+          'How the PlantSwap Development Fund is split between trees, PLANT burns and costs, what it has donated, and what its wallets hold. Verify it on-chain.',
+        ),
         OG_IMAGES.developmentFund,
       ),
       path,
@@ -383,32 +421,44 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
       buildMeta(
         path,
         t('Contact Us — Partnerships, Support, Press'),
-        'Get in touch with the PlantSwap team — partnerships, support, and press.',
+        t('Get in touch with the PlantSwap team — partnerships, support, and press.'),
       ),
       path,
     )
   }
   if (path === '/profile') {
     return withMetaPath(
-      buildMeta(path, t('Your Profile'), 'Your PlantSwap profile, achievements, and team standings.', undefined, true),
+      buildMeta(
+        path,
+        t('Your Profile'),
+        t('Your PlantSwap profile, achievements, and team standings.'),
+        undefined,
+        true,
+      ),
       path,
     )
   }
   if (path === '/profile/tasks') {
     return withMetaPath(
-      buildMeta(path, t('Task Center'), 'Complete PlantSwap tasks to earn achievements and rewards.', undefined, true),
+      buildMeta(
+        path,
+        t('Task Center'),
+        t('Complete PlantSwap tasks to earn achievements and rewards.'),
+        undefined,
+        true,
+      ),
       path,
     )
   }
   if (path === '/competition') {
     return withMetaPath(
-      buildMeta(path, t('Trading Battle'), 'PlantSwap trading battle — compete for the top spot.'),
+      buildMeta(path, t('Trading Battle'), t('PlantSwap trading battle — compete for the top spot.')),
       path,
     )
   }
   if (path === '/prediction') {
     return withMetaPath(
-      buildMeta(path, t('Prediction'), 'PlantSwap prediction markets — bet on token price movements.'),
+      buildMeta(path, t('Prediction'), t('PlantSwap prediction markets — bet on token price movements.')),
       path,
     )
   }

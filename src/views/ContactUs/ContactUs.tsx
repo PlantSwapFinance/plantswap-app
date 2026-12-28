@@ -110,7 +110,14 @@ const ContactUs = () => {
             </Text>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>
-            <img src="/images/roadmap.svg" alt="Contact" width={400} height={400} loading="lazy" decoding="async" />
+            <img
+              src="/images/roadmap.svg"
+              alt={t('Contact')}
+              width={400}
+              height={400}
+              loading="lazy"
+              decoding="async"
+            />
           </Flex>
         </Flex>
       </PageHeader>
@@ -160,7 +167,7 @@ const ContactUs = () => {
         )}
         <form id="form" onSubmit={handleSubmit}>
           <HoneypotField>
-            <label htmlFor="honeypot">Leave this field empty</label>
+            <label htmlFor="honeypot">{t('Leave this field empty')}</label>
             <input
               type="text"
               id="honeypot"

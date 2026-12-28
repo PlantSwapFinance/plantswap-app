@@ -90,17 +90,19 @@ const Proposal: React.FC<{ id: number }> = ({ id }) => {
             </Heading>
             {isDevelopmentFund && (
               <>
-                <Heading>🌲The PlantSwap Development Fund will help plant trees and other environmental causes</Heading>
+                <Heading>
+                  🌲{t('The PlantSwap Development Fund will help plant trees and other environmental causes')}
+                </Heading>
                 <br />
-                <Text>45%🌲 will go to plant trees 🌲</Text>
-                <Text>45%🔥 will be burn to lower the total supply 🔥</Text>
-                <Text>10%💸 keep in treasury to cover operating expense 💸</Text>
+                <Text>{t('45%🌲 will go to plant trees 🌲')}</Text>
+                <Text>{t('45%🔥 will be burned to lower the total supply 🔥')}</Text>
+                <Text>{t('10%💸 kept in treasury to cover operating expenses 💸')}</Text>
               </>
             )}
           </Box>
           {team && (
             <Box>
-              <Text bold>Team</Text>
+              <Text bold>{t('Team')}</Text>
               <Image src={`/images/teams/${team.images.md}`} alt="" width={60} height={60} />
               <Text>{team.name}</Text>
             </Box>

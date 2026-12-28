@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
 import { getTxErrorToast, isUserRejected } from 'utils/txError'
+import translateMessage from 'utils/translateMessage'
 
 export type StepState = 'todo' | 'active' | 'done'
 
@@ -52,7 +53,7 @@ const useStakeFlow = <Step extends string>({
         t('%amount% %symbol% was added and staked in the %featureLabel%', {
           amount: Number(staked).toLocaleString(undefined, { maximumFractionDigits: 6 }),
           symbol: lpSymbol,
-          featureLabel,
+          featureLabel: t(featureLabel),
         }),
       )
       onDismiss?.()
@@ -61,7 +62,7 @@ const useStakeFlow = <Step extends string>({
       const { title, description } = getTxErrorToast(error)
       toastError(t(title), t(description))
       if (!isUserRejected(error)) {
-        const reason = error instanceof Error ? error.message : String(error)
+        const reason = translateMessage(t, error instanceof Error ? error.message : String(error))
         setStopReason(reason.length > MAX_REASON_LENGTH ? `${reason.slice(0, MAX_REASON_LENGTH)}…` : reason)
       }
     } finally {

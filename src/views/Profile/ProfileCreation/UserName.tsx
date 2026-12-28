@@ -17,6 +17,9 @@ import {
   Checkbox,
 } from '@plantswap/uikit'
 import { parseISO, formatDistance } from 'date-fns'
+import { es } from 'date-fns/locale/es'
+import { fr } from 'date-fns/locale/fr'
+import { zhCN } from 'date-fns/locale/zh-CN'
 import useToast from 'hooks/useToast'
 import { signMessage } from 'utils/web3React'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
@@ -27,6 +30,9 @@ import debounce from 'lodash/debounce'
 import ConfirmProfileCreationModal from '../components/ConfirmProfileCreationModal'
 import useProfileCreation from './contexts/hook'
 import { USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH, REGISTER_COST } from './config'
+
+/** English is the default of date-fns. */
+const DATE_LOCALES = { 'es-ES': es, 'fr-FR': fr, 'zh-CN': zhCN }
 
 enum ExistingUserState {
   IDLE = 'idle', // initial state
@@ -60,7 +66,7 @@ const Indicator = styled(Flex)`
 const UserName: React.FC = () => {
   const [isAcknowledged, setIsAcknowledged] = useState(false)
   const { teamId, selectedNft, userName, actions, minimumPlantRequired, allowance } = useProfileCreation()
-  const { t } = useTranslation()
+  const { t, currentLanguage } = useTranslation()
   const { account, library } = useActiveWeb3React()
   const { toastError } = useToast()
   const [existingUserState, setExistingUserState] = useState<ExistingUserState>(ExistingUserState.IDLE)
@@ -145,7 +151,9 @@ const UserName: React.FC = () => {
         const data = await response.json()
 
         if (response.ok) {
-          const dateCreated = formatDistance(parseISO(data.created_at), new Date())
+          const dateCreated = formatDistance(parseISO(data.created_at), new Date(), {
+            locale: DATE_LOCALES[currentLanguage.locale],
+          })
           setMessage(t('Created %dateCreated% ago', { dateCreated }))
 
           actions.setUserName(data.username)
@@ -162,7 +170,7 @@ const UserName: React.FC = () => {
     if (account) {
       fetchUser()
     }
-  }, [account, setExistingUserState, setIsValid, setMessage, actions, toastError, t])
+  }, [account, setExistingUserState, setIsValid, setMessage, actions, toastError, t, currentLanguage])
 
   return (
     <>

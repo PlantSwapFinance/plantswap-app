@@ -5,6 +5,8 @@ import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import { getBscScanLink } from 'utils'
 import { TransactionDetails } from 'state/transactions/store'
 import CircleLoader from '../../Loader/CircleLoader'
+import { useTranslation } from 'contexts/Localization'
+import translateMessage from 'utils/translateMessage'
 
 const TransactionState = styled.div<{ pending: boolean; success?: boolean }>`
   display: flex;
@@ -25,6 +27,7 @@ const IconWrapper = styled.div<{ pending: boolean; success?: boolean }>`
 
 export default function Transaction({ tx }: { tx: TransactionDetails }) {
   const { chainId } = useActiveWeb3React()
+  const { t } = useTranslation()
 
   const summary = tx?.summary
   const pending = !tx?.receipt
@@ -34,7 +37,9 @@ export default function Transaction({ tx }: { tx: TransactionDetails }) {
 
   return (
     <TransactionState pending={pending} success={success}>
-      <LinkExternal href={getBscScanLink(tx.hash, 'transaction', chainId)}>{summary ?? tx.hash}</LinkExternal>
+      <LinkExternal href={getBscScanLink(tx.hash, 'transaction', chainId)}>
+        {summary ? translateMessage(t, summary) : tx.hash}
+      </LinkExternal>
       <IconWrapper pending={pending} success={success}>
         {pending ? <CircleLoader /> : success ? <CheckmarkIcon color="success" /> : <CloseIcon color="failure" />}
       </IconWrapper>

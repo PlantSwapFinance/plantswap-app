@@ -5,14 +5,16 @@ import { useGetCollectibles } from 'state/hooks'
 import { CollectiblesFarm } from 'state/types'
 import StakeModal from '../components/CollectiblesFarmCard/Modals/StakeModal'
 import { getStakedCount } from '../helpers'
+import { useTranslation } from 'contexts/Localization'
 
 /** The wallet's collectibles in a farm, as the shared stake actions need them. The modal asks for the approval. */
 const useCollectiblesFarmStaking = (collectiblesFarm: CollectiblesFarm): Staking => {
+  const { t } = useTranslation()
   const { nftsInWallet } = useGetCollectibles()
   const isLoading = !useCollectiblesFarmsStore((state) => state.userDataLoaded)
   const stakedCount = getStakedCount(collectiblesFarm)
   const { onStake, onUnstake } = useStakeModals({
-    symbol: 'Gardeners',
+    symbol: t('Gardeners'),
     hasTokens: nftsInWallet.length > 0,
     stakeModal: <StakeModal collectiblesFarm={collectiblesFarm} />,
     unstakeModal: <StakeModal collectiblesFarm={collectiblesFarm} isRemovingStake />,

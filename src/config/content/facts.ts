@@ -3,7 +3,6 @@ import donations from '../constants/donations'
 import farms from '../constants/farms'
 import verticalGardens from '../constants/verticalGardens'
 import { BURN_ADDRESS } from '../constants/fundWallets'
-import { getSwapOutcome } from '../../utils/calculators'
 import snapshot from './snapshot.json'
 
 export { snapshot }
@@ -136,16 +135,6 @@ export const SUPPLY = {
   outsideBurnAddress: formatNumber(snapshot.totalSupply - snapshot.burned),
   burnAddress: BURN_ADDRESS,
 }
-
-/** Price impact of buying PLANT with BNB in the PLANT-BNB pool, on the snapshot date. */
-export const PLANT_IMPACT_TABLE = table(
-  ['You pay', 'Price impact', 'PLANT received, about'],
-  [0.01, 0.05, 0.1, 0.25].map((amount) => {
-    const { plant, bnb } = snapshot.plantBnbPool
-    const { priceImpact, received } = getSwapOutcome(amount, bnb * 2, 0)
-    return [`${amount} BNB`, formatPercent(priceImpact), formatNumber((received * plant) / bnb)]
-  }),
-)
 
 const { gasPriceGwei, gasUsed } = snapshot.gas
 

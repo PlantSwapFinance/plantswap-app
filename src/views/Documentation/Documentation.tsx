@@ -7,7 +7,7 @@ import PageHeader from 'components/PageHeader'
 import { Heading, Flex, Text, Button, EndPage } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 
-import { CONTENT_GROUPS, CONTENT_ROUTES } from 'config/content/registry'
+import { CONTENT_GROUPS, CONTENT_ROUTES, DOCS_GUIDES } from 'config/content/registry'
 import useScrollToHash from 'hooks/useScrollToHash'
 import {
   DOCUMENTATION_INTRO,
@@ -127,7 +127,14 @@ const Documentation = () => {
                     {t(label)}
                   </Button>
                 ) : (
-                  <Button key={href} as="a" href={href} target="_blank" rel="noreferrer noopener" variant="secondary">
+                  <Button
+                    key={href}
+                    as="a"
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    variant={index === 0 ? 'primary' : 'secondary'}
+                  >
                     {t(label)}
                   </Button>
                 ),
@@ -144,6 +151,23 @@ const Documentation = () => {
             )}
           </Section>
         ))}
+        <Section id="guides">
+          <Heading as="h2" size="xl" mb="16px">
+            {t('Guides')}
+          </Heading>
+          <GuideList>
+            {DOCS_GUIDES.map(({ path, name, description }) => (
+              <li key={path}>
+                <a href={path} target="_blank" rel="noreferrer noopener">
+                  {name}
+                </a>
+                <Text fontSize="14px" color="textSubtle">
+                  {description}
+                </Text>
+              </li>
+            ))}
+          </GuideList>
+        </Section>
         {CONTENT_GROUPS.map(({ id, group, heading }) => (
           <Section id={id} key={id}>
             <Heading as="h2" size="xl" mb="16px">

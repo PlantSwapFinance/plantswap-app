@@ -13,7 +13,7 @@ export const DEFAULT_OG_IMAGE = og('og/home.png')
 
 // 1200x630 PNG cards: X, Facebook, LinkedIn, Slack and most chat apps do not render SVG share images.
 export const OG_IMAGES = {
-  guide: og('og/documentation.png'),
+  documentation: og('og/documentation.png'),
   reference: og('og/plant-token.png'),
   tool: og('og/calculators.png'),
   vote: og('og/governance.png'),
@@ -329,7 +329,7 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
         path,
         t('Documentation — BNB Smart Chain DeFi Guides'),
         'PlantSwap guides: set up a wallet, swap tokens, stake PLANT, farm with LP tokens, vote, fix failed swaps, and find smart contract addresses.',
-        OG_IMAGES.guide,
+        OG_IMAGES.documentation,
       ),
       path,
     )
@@ -617,7 +617,7 @@ const PLANT_TOKEN = {
 const pageType = (path: string) => {
   if (path === '/project') return 'FAQPage'
   const group = getContentRoute(path)?.group
-  return group === 'guide' || group === 'reference' ? 'TechArticle' : 'WebPage'
+  return group === 'reference' ? 'TechArticle' : 'WebPage'
 }
 
 // Shared between prerendered HTML and the hydrated app.

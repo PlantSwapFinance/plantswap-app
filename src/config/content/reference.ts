@@ -55,7 +55,7 @@ Always compare the full address, not only the first and last characters.`,
       {
         id: 'uses',
         heading: 'What PLANT is used for',
-        body: '- **Rewards:** [gardens](/gardens), [farms](/farms), [vertical gardens](/verticalgardens) and the [Collectibles Farm](/collectiblesfarms) pay PLANT.\n- **Staking:** the [PLANT Garden](/documentation/how-to-stake-plant) pays PLANT for staking PLANT.\n- **Voting:** one PLANT in your wallet is one vote on [governance proposals](/vote).\n- **Community features:** creating a PlantSwap profile costs PLANT.',
+        body: '- **Rewards:** [gardens](/gardens), [farms](/farms), [vertical gardens](/verticalgardens) and the [Collectibles Farm](/collectiblesfarms) pay PLANT.\n- **Staking:** the [PLANT Garden](https://docs.plantswap.finance/guides/how-to-stake-plant) pays PLANT for staking PLANT.\n- **Voting:** one PLANT in your wallet is one vote on [governance proposals](/vote).\n- **Community features:** creating a PlantSwap profile costs PLANT.',
       },
       {
         id: 'supply',
@@ -88,12 +88,12 @@ Governance changes this split. The [results of past votes](/vote#results) show t
       {
         id: 'get-plant',
         heading: 'How to get PLANT',
-        body: '- **Swap** another token for PLANT on [PlantSwap Swap](/swap?outputCurrency=0x58BA5Bd8872ec18BD360a9592149daed2fC57c69).\n- **Fixed price sale:** buy PLANT collected by the Foundation with BUSD, USDT or USDC on the [sale page](/foundation/buy), while it is open and stock lasts.\n- **Earn it** in a [garden](/documentation/how-to-stake-plant) or a [farm](/documentation/how-to-farm-plant).\n\nThe full steps are in [how to buy PLANT](/documentation/how-to-buy-plant). PLANT’s price can fall sharply. Read the [risks](/documentation/defi-risks) first.',
+        body: '- **Swap** another token for PLANT on [PlantSwap Swap](/swap?outputCurrency=0x58BA5Bd8872ec18BD360a9592149daed2fC57c69).\n- **Fixed price sale:** buy PLANT collected by the Foundation with BUSD, USDT or USDC on the [sale page](/foundation/buy), while it is open and stock lasts.\n- **Earn it** in a [garden](https://docs.plantswap.finance/guides/how-to-stake-plant) or a [farm](https://docs.plantswap.finance/guides/how-to-farm-plant).\n\nThe full steps are in [how to buy PLANT](https://docs.plantswap.finance/guides/how-to-buy-plant). PLANT’s price can fall sharply. Read the [risks](https://docs.plantswap.finance/guides/defi-risks) first.',
       },
       {
         id: 'add-to-wallet',
         heading: 'Add PLANT to MetaMask',
-        body: `1. Switch the wallet to [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).
+        body: `1. Switch the wallet to [BNB Smart Chain](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask).
 2. Choose to import a token.
 3. Paste ${PLANT_ADDRESS}. The symbol PLANT and 18 decimals should fill in.
 4. Confirm the import.`,
@@ -116,8 +116,8 @@ Governance changes this split. The [results of past votes](/vote#results) show t
       },
     ],
     related: [
-      '/documentation/how-to-buy-plant',
-      '/documentation/how-to-stake-plant',
+      'https://docs.plantswap.finance/guides/how-to-buy-plant',
+      'https://docs.plantswap.finance/guides/how-to-stake-plant',
       '/developmentfund',
       '/documentation/contracts',
     ],
@@ -208,7 +208,12 @@ ${table(
         body: 'The Solidity files are in the [contracts repository](https://github.com/PlantSwapFinance/plantswapfinance-contracts), and the app is in the [frontend repository](https://github.com/PlantSwapFinance/plantswap-app). To report a security problem, use the [contact form](/contact-us) and put “Security” in the subject.',
       },
     ],
-    related: ['/documentation/developers', '/plant-token', '/documentation/defi-risks', '/developmentfund'],
+    related: [
+      '/documentation/developers',
+      '/plant-token',
+      'https://docs.plantswap.finance/guides/defi-risks',
+      '/developmentfund',
+    ],
   },
   {
     path: '/documentation/glossary',
@@ -248,7 +253,7 @@ ${table(
         id: 'bnb-smart-chain',
         term: 'BNB Smart Chain (BSC)',
         definition:
-          'The blockchain PlantSwap runs on, with chain ID 56. It was called Binance Smart Chain until 2022. [Add it to MetaMask](/documentation/add-bnb-smart-chain-to-metamask).',
+          'The blockchain PlantSwap runs on, with chain ID 56. It was called Binance Smart Chain until 2022. [Add it to MetaMask](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask).',
       },
       {
         id: 'burn',
@@ -277,13 +282,13 @@ ${table(
         id: 'farm',
         term: 'Farm',
         definition:
-          'A contract pool where you stake LP tokens to earn PLANT. [How farming works](/documentation/how-to-farm-plant).',
+          'A contract pool where you stake LP tokens to earn PLANT. [How farming works](https://docs.plantswap.finance/guides/how-to-farm-plant).',
       },
       {
         id: 'garden',
         term: 'Garden',
         definition:
-          'PlantSwap’s name for staking a single token to earn PLANT. [How to stake PLANT](/documentation/how-to-stake-plant).',
+          'PlantSwap’s name for staking a single token to earn PLANT. [How to stake PLANT](https://docs.plantswap.finance/guides/how-to-stake-plant).',
       },
       {
         id: 'gardener',
@@ -312,7 +317,7 @@ ${table(
         id: 'liquidity-pool',
         term: 'Liquidity pool',
         definition:
-          'The two token balances that traders swap against. Anyone can [add liquidity](/documentation/how-to-add-liquidity) and earn part of the swap fees.',
+          'The two token balances that traders swap against. Anyone can [add liquidity](https://docs.plantswap.finance/guides/how-to-add-liquidity) and earn part of the swap fees.',
       },
       {
         id: 'lp-token',
@@ -336,7 +341,7 @@ ${table(
         id: 'slippage-tolerance',
         term: 'Slippage tolerance',
         definition:
-          'The largest price change you accept between the quote and the trade. The default on PlantSwap is 0.5%. [Details](/documentation/how-to-swap-tokens#slippage).',
+          'The largest price change you accept between the quote and the trade. The default on PlantSwap is 0.5%. [Details](https://docs.plantswap.finance/guides/how-to-swap-tokens#slippage).',
       },
       {
         id: 'snapshot',
@@ -348,7 +353,7 @@ ${table(
         id: 'token-approval',
         term: 'Token approval',
         definition:
-          'Permission for a contract to spend one of your tokens. The app shows it as **Enable**. It stays active until you [revoke it](/documentation/revoke-token-approvals).',
+          'Permission for a contract to spend one of your tokens. The app shows it as **Enable**. It stays active until you [revoke it](https://docs.plantswap.finance/guides/revoke-token-approvals).',
       },
       {
         id: 'vertical-garden',
@@ -364,6 +369,10 @@ ${table(
       },
     ],
     sections: [],
-    related: ['/documentation/gardens-vs-farms', '/documentation/how-to-swap-tokens', '/plant-token'],
+    related: [
+      'https://docs.plantswap.finance/guides/gardens-vs-farms',
+      'https://docs.plantswap.finance/guides/how-to-swap-tokens',
+      '/plant-token',
+    ],
   },
 ]

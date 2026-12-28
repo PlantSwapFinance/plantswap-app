@@ -48,7 +48,7 @@ export interface PageContent {
   sections: ContentSection[]
   terms?: GlossaryTerm[]
   faq?: ContentQuestion[]
-  /** Paths of related pages on this site */
+  /** Paths of related pages on this site, or addresses of guides on the docs site */
   related: string[]
 }
 
@@ -61,7 +61,15 @@ export interface ContentRoute {
   /** <title>, without the brand suffix */
   title: string
   description: string
-  group: 'guide' | 'reference' | 'tool'
+  group: 'reference' | 'tool'
   /** Date of the last edit that changed what the page says */
   updated: string
+}
+
+/** A step-by-step guide on docs.plantswap.finance */
+export interface DocsGuide {
+  /** Full address */
+  path: string
+  name: string
+  description: string
 }

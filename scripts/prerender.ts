@@ -51,7 +51,13 @@ import {
 import { PROJECT_FAQ } from '../src/config/constants/faq'
 import { getPageContent } from '../src/config/content'
 import { getAppGuide } from '../src/config/content/appGuides'
-import { CONTENT_GROUPS, CONTENT_ROUTES, getContentRoute } from '../src/config/content/registry'
+import {
+  CONTENT_GROUPS,
+  CONTENT_ROUTES,
+  DOCS_GUIDES,
+  getContentRoute,
+  getDocsGuide,
+} from '../src/config/content/registry'
 import { getContentSchemas } from '../src/config/content/schema'
 import type { ContentImage, ContentRoute, PageContent } from '../src/config/content/types'
 import { ROADMAP_INTRO, ROADMAP_NEXT, ROADMAP_SHIPPED } from '../src/config/constants/roadmap'
@@ -162,7 +168,7 @@ const RELATED_HEADING = 'Related pages'
 
 const relatedRoutes = (content: PageContent) =>
   content.related.map((relatedPath) => {
-    const route = getIndexableRoute(relatedPath)
+    const route = getDocsGuide(relatedPath) ?? getIndexableRoute(relatedPath)
     if (!route) throw new Error(`[prerender] ${content.path} links to an unpublished route: ${relatedPath}`)
     return route
   })
@@ -286,6 +292,11 @@ const renderBody = (routePath: string, title: string, description: string) => {
     body =
       paragraph(DOCUMENTATION_INTRO) +
       renderDocumentation() +
+      section(
+        'guides',
+        'Guides',
+        list(DOCS_GUIDES.map((guide) => `${link(guide.path, guide.name)}: ${escapeHtml(guide.description)}`)),
+      ) +
       CONTENT_GROUPS.map(({ id, group, heading: groupHeading }) =>
         section(
           id,
@@ -331,11 +342,8 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
   const groups = [
     {
       heading: 'Guides',
-      routes: [
-        '/documentation',
-        '/project',
-        ...CONTENT_ROUTES.filter(({ group }) => group === 'guide').map(({ path: guidePath }) => guidePath),
-      ],
+      routes: ['/documentation', '/project'],
+      extra: DOCS_GUIDES.map((guide) => `- [${guide.name}](${guide.path}): ${guide.description}`),
     },
     {
       heading: 'Reference',
@@ -365,7 +373,7 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
     '',
     'Swaps use PancakeSwap V2 liquidity. PLANT is staked in Gardens; the older Pools ended on May 31, 2021.',
     '',
-    'Guide, reference and calculator pages are also available as Markdown: add .md to the URL.',
+    'Reference and calculator pages are also available as Markdown: add .md to the URL.',
     '',
     ...groups.flatMap(({ heading, routes, extra = [] }) => [
       `## ${heading}`,
@@ -380,7 +388,7 @@ const renderLlmsTxt = (pages: (IndexableRoute & { description: string })[]) => {
     ]),
     '## Optional',
     '',
-    `- [Full text](${SITE_URL}/llms-full.txt): All guides and references in one Markdown file`,
+    `- [Full text](${SITE_URL}/llms-full.txt): All references and calculators in one Markdown file`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): Every indexable page`,
     '',
   ].join('\n')

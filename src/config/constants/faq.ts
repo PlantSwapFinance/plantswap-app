@@ -13,7 +13,10 @@ export const PROJECT_FAQ = [
     question: 'What is the difference between staking and farming on PlantSwap?',
     answer:
       'In PlantSwap Gardens, users stake PLANT directly. In PlantSwap Farms, users stake liquidity provider (LP) tokens after adding liquidity.',
-    link: { label: 'Gardens, farms and vertical gardens compared', href: '/documentation/gardens-vs-farms' },
+    link: {
+      label: 'Gardens, farms and vertical gardens compared',
+      href: 'https://docs.plantswap.finance/guides/gardens-vs-farms',
+    },
   },
   {
     id: 'development-fund',
@@ -40,6 +43,6 @@ export const PROJECT_FAQ = [
     question: 'What fee does PlantSwap charge on swaps?',
     answer:
       'PlantSwap adds no swap fee of its own. Swaps go through PancakeSwap V2 pairs, which charge 0.25% for each pair on the route. You also pay gas in BNB.',
-    link: { label: 'What a swap costs', href: '/documentation/how-to-swap-tokens#fees' },
+    link: { label: 'What a swap costs', href: 'https://docs.plantswap.finance/guides/how-to-swap-tokens#fees' },
   },
 ]

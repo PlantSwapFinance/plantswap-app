@@ -38,7 +38,7 @@ export const APP_GUIDES: AppGuide[] = [
       {
         id: 'start',
         heading: 'Start here',
-        body: '- [Set up a wallet for BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask)\n- [Buy PLANT](/documentation/how-to-buy-plant)\n- [Swap tokens](/documentation/how-to-swap-tokens) through PancakeSwap V2 liquidity\n- [Stake PLANT](/documentation/how-to-stake-plant) in the Garden\n- [Farm PLANT with PLANT-BNB LP tokens](/documentation/how-to-farm-plant)\n- [Compare gardens, farms and vertical gardens](/documentation/gardens-vs-farms)\n- [Withdraw a stake from 2021](/documentation/withdraw-old-deposits)',
+        body: '- [Set up a wallet for BNB Smart Chain](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask)\n- [Buy PLANT](https://docs.plantswap.finance/guides/how-to-buy-plant)\n- [Swap tokens](https://docs.plantswap.finance/guides/how-to-swap-tokens) through PancakeSwap V2 liquidity\n- [Stake PLANT](https://docs.plantswap.finance/guides/how-to-stake-plant) in the Garden\n- [Farm PLANT with PLANT-BNB LP tokens](https://docs.plantswap.finance/guides/how-to-farm-plant)\n- [Compare gardens, farms and vertical gardens](https://docs.plantswap.finance/guides/gardens-vs-farms)\n- [Withdraw a stake from 2021](https://docs.plantswap.finance/guides/withdraw-old-deposits)',
       },
       {
         id: 'verify',
@@ -47,7 +47,7 @@ export const APP_GUIDES: AppGuide[] = [
 - [Smart contract addresses](/documentation/contracts) with BscScan links
 - [Development Fund](/developmentfund): the 45/45/10 split, its wallets and $${DONATED} of donations made in 2021
 - [Governance results](/vote#results) from Snapshot
-- [Risks and safety checks](/documentation/defi-risks)`,
+- [Risks and safety checks](https://docs.plantswap.finance/guides/defi-risks)`,
       },
       {
         id: 'tools',
@@ -123,10 +123,15 @@ To be sure you have the right one, check that the address bar says **plantswap.f
       {
         id: 'who-for',
         heading: 'Who it is for, and who it is not for',
-        body: 'PlantSwap suits people who already use a wallet on BNB Smart Chain, want exposure to PLANT and accept the risk of a small, experimental project. It is not a savings product: rewards are paid in PLANT, which has no maximum supply and a small market. Read the [risks](/documentation/defi-risks) first.',
+        body: 'PlantSwap suits people who already use a wallet on BNB Smart Chain, want exposure to PLANT and accept the risk of a small, experimental project. It is not a savings product: rewards are paid in PLANT, which has no maximum supply and a small market. Read the [risks](https://docs.plantswap.finance/guides/defi-risks) first.',
       },
     ],
-    related: ['/documentation/plantswap-vs-pancakeswap', '/plant-token', '/developmentfund', '/roadmap'],
+    related: [
+      'https://docs.plantswap.finance/guides/plantswap-vs-pancakeswap',
+      '/plant-token',
+      '/developmentfund',
+      '/roadmap',
+    ],
   },
   {
     path: '/developmentfund',
@@ -244,14 +249,14 @@ Only the main balances are listed. The [wallets page](/developmentfund/split) sh
 - **Price impact:** the app asks again from 10% and blocks the swap over 15%, outside expert mode.
 - **BNB for gas:** keep some in the wallet.
 
-New here? Follow [how to swap tokens](/documentation/how-to-swap-tokens). If a trade was rejected, see [why swaps fail](/documentation/swap-failed).`,
+New here? Follow [how to swap tokens](https://docs.plantswap.finance/guides/how-to-swap-tokens). If a trade was rejected, see [why swaps fail](https://docs.plantswap.finance/guides/swap-failed).`,
       },
     ],
     related: [
-      '/documentation/how-to-swap-tokens',
+      'https://docs.plantswap.finance/guides/how-to-swap-tokens',
       '/tools/price-impact-calculator',
-      '/documentation/swap-failed',
-      '/documentation/check-a-token',
+      'https://docs.plantswap.finance/guides/swap-failed',
+      'https://docs.plantswap.finance/guides/check-a-token',
     ],
   },
   {
@@ -269,10 +274,14 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
       {
         id: 'how-farms-work',
         heading: 'How it works',
-        body: '1. [Add liquidity](/documentation/how-to-add-liquidity) to the PLANT-BNB pair to get LP tokens.\n2. Stake them in the farm.\n3. Harvest PLANT when you want.\n\nYour LP tokens keep earning swap fees while staked. The main risk is [impermanent loss](/tools/impermanent-loss-calculator). The full steps are in [how to farm PLANT](/documentation/how-to-farm-plant).',
+        body: '1. [Add liquidity](https://docs.plantswap.finance/guides/how-to-add-liquidity) to the PLANT-BNB pair to get LP tokens.\n2. Stake them in the farm.\n3. Harvest PLANT when you want.\n\nYour LP tokens keep earning swap fees while staked. The main risk is [impermanent loss](/tools/impermanent-loss-calculator). The full steps are in [how to farm PLANT](https://docs.plantswap.finance/guides/how-to-farm-plant).',
       },
     ],
-    related: ['/documentation/how-to-farm-plant', '/documentation/gardens-vs-farms', '/documentation/defi-risks'],
+    related: [
+      'https://docs.plantswap.finance/guides/how-to-farm-plant',
+      'https://docs.plantswap.finance/guides/gardens-vs-farms',
+      'https://docs.plantswap.finance/guides/defi-risks',
+    ],
   },
   {
     path: '/gardens',
@@ -292,7 +301,11 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
         body: 'Rewards are not staked for you. Harvest and stake again to compound, and use the [APR to APY calculator](/tools/apr-to-apy-calculator) to see whether it is worth the gas.',
       },
     ],
-    related: ['/documentation/how-to-stake-plant', '/documentation/gardens-vs-farms', '/plant-token'],
+    related: [
+      'https://docs.plantswap.finance/guides/how-to-stake-plant',
+      'https://docs.plantswap.finance/guides/gardens-vs-farms',
+      '/plant-token',
+    ],
   },
   {
     path: '/pools',
@@ -303,10 +316,13 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
       {
         id: 'withdraw',
         heading: 'Withdraw from a finished pool',
-        body: '1. Connect the wallet you used in 2021.\n2. Open the **Finished** tab.\n3. Unstake your tokens and confirm in the wallet.\n\nFor farms, gardens and vertical gardens, or to check a stake on BscScan, see [how to withdraw old deposits](/documentation/withdraw-old-deposits).',
+        body: '1. Connect the wallet you used in 2021.\n2. Open the **Finished** tab.\n3. Unstake your tokens and confirm in the wallet.\n\nFor farms, gardens and vertical gardens, or to check a stake on BscScan, see [how to withdraw old deposits](https://docs.plantswap.finance/guides/withdraw-old-deposits).',
       },
     ],
-    related: ['/documentation/withdraw-old-deposits', '/documentation/how-to-stake-plant'],
+    related: [
+      'https://docs.plantswap.finance/guides/withdraw-old-deposits',
+      'https://docs.plantswap.finance/guides/how-to-stake-plant',
+    ],
   },
   {
     path: '/verticalgardens',
@@ -326,11 +342,14 @@ Half of the reward cut goes to the [Development Fund](/developmentfund). The oth
         heading: 'Check before you deposit',
         body: `- The CAKE garden’s share of PLANT rewards was cut by a [vote that closed on December 18, 2026](/vote#results). It received ${rewardShare(PID.cakeVerticalGarden)} on ${SNAPSHOT_DATE}.
 - It stakes in PancakeSwap’s first MasterChef contract. Check on the card whether that contract still pays CAKE.
-- The contract’s admin can move staked tokens. Read the [contract risks](/documentation/defi-risks#contracts).
-- Compare the result with [the other ways to earn PLANT](/documentation/gardens-vs-farms), which have no reward cut.`,
+- The contract’s admin can move staked tokens. Read the [contract risks](https://docs.plantswap.finance/guides/defi-risks#contracts).
+- Compare the result with [the other ways to earn PLANT](https://docs.plantswap.finance/guides/gardens-vs-farms), which have no reward cut.`,
       },
     ],
-    related: ['/documentation/gardens-vs-farms', '/documentation/defi-risks'],
+    related: [
+      'https://docs.plantswap.finance/guides/gardens-vs-farms',
+      'https://docs.plantswap.finance/guides/defi-risks',
+    ],
   },
   {
     path: '/collectiblesfarms',
@@ -349,7 +368,7 @@ Half of the reward cut goes to the [Development Fund](/developmentfund). The oth
 The farm had ${rewardShare(PID.collectiblesFarm)} of the PLANT reward points on ${SNAPSHOT_DATE}. Part of the rewards goes to PLANT burns and the [Development Fund](/developmentfund).`,
       },
     ],
-    related: ['/documentation/gardens-vs-farms', '/documentation/contracts'],
+    related: ['https://docs.plantswap.finance/guides/gardens-vs-farms', '/documentation/contracts'],
   },
   {
     path: '/collectibles',
@@ -368,7 +387,7 @@ The farm had ${rewardShare(PID.collectiblesFarm)} of the PLANT reward points on 
 The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(contracts.plantswapGardeners[56])}), with the symbol PSG.`,
       },
     ],
-    related: ['/documentation/contracts', '/documentation/gardens-vs-farms'],
+    related: ['/documentation/contracts', 'https://docs.plantswap.finance/guides/gardens-vs-farms'],
   },
   {
     path: '/foundation',
@@ -402,7 +421,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
       {
         id: 'sale-steps',
         heading: 'How to buy',
-        body: '1. Connect a wallet on [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).\n2. Choose the stablecoin and the amount of PLANT.\n3. Compare what you pay with what the market would cost for the same amount. The fixed price can be higher or lower.\n4. Approve the stablecoin, then buy.\n\nThe owner sets the price and can close the sale. The stock is limited to the PLANT held by the contract.',
+        body: '1. Connect a wallet on [BNB Smart Chain](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask).\n2. Choose the stablecoin and the amount of PLANT.\n3. Compare what you pay with what the market would cost for the same amount. The fixed price can be higher or lower.\n4. Approve the stablecoin, then buy.\n\nThe owner sets the price and can close the sale. The stock is limited to the PLANT held by the contract.',
       },
       {
         id: 'sale-origin',
@@ -417,7 +436,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
           'No. The market price can fall below it. For the amount you type, the form shows what the market would cost and which of the two is cheaper, before gas.',
       },
     ],
-    related: ['/documentation/how-to-buy-plant', '/plant-token', '/developmentfund'],
+    related: ['https://docs.plantswap.finance/guides/how-to-buy-plant', '/plant-token', '/developmentfund'],
   },
   {
     path: '/foundation/donate',
@@ -433,7 +452,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
       {
         id: 'donation-steps',
         heading: 'How to donate',
-        body: '1. Connect a wallet on [BNB Smart Chain](/documentation/add-bnb-smart-chain-to-metamask).\n2. Choose BNB or a token, and the amount.\n3. Check the amount and the recipient address, then confirm in your wallet.\n\nYou need a little BNB to pay the gas.',
+        body: '1. Connect a wallet on [BNB Smart Chain](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask).\n2. Choose BNB or a token, and the amount.\n3. Check the amount and the recipient address, then confirm in your wallet.\n\nYou need a little BNB to pay the gas.',
       },
     ],
     faq: [
@@ -475,7 +494,7 @@ The collection’s contract is [${contracts.plantswapGardeners[56]}](${bscScan(c
 ${snapshot.proposals.length} closed proposals as of ${SNAPSHOT_DATE}. “Votes” is the number of wallets that voted. Snapshot results are not executed automatically: the team applies them to the contracts.`,
       },
     ],
-    related: ['/plant-token', '/documentation/how-to-stake-plant', '/developmentfund'],
+    related: ['/plant-token', 'https://docs.plantswap.finance/guides/how-to-stake-plant', '/developmentfund'],
   },
   {
     path: '/teams',
@@ -505,7 +524,7 @@ ${snapshot.proposals.length} closed proposals as of ${SNAPSHOT_DATE}. “Votes�
       {
         id: 'tree-caution',
         heading: 'A word of caution',
-        body: 'PlantSwap is an experiment in active development. Read the [risks](/documentation/defi-risks) and use it at your own risk. To help build it, [contact the team](/contact-us).',
+        body: 'PlantSwap is an experiment in active development. Read the [risks](https://docs.plantswap.finance/guides/defi-risks) and use it at your own risk. To help build it, [contact the team](/contact-us).',
       },
     ],
     related: ['/foundation', '/vote', '/roadmap'],
@@ -519,7 +538,7 @@ ${snapshot.proposals.length} closed proposals as of ${SNAPSHOT_DATE}. “Votes�
       {
         id: 'quick-answers',
         heading: 'Quick answers',
-        body: '- [My swap failed](/documentation/swap-failed)\n- [My wallet is on the wrong network](/documentation/add-bnb-smart-chain-to-metamask#wrong-network)\n- [I staked in 2021 and want my tokens back](/documentation/withdraw-old-deposits)\n- [What is the PLANT address?](/plant-token)\n- [Is this contract yours?](/documentation/contracts)',
+        body: '- [My swap failed](https://docs.plantswap.finance/guides/swap-failed)\n- [My wallet is on the wrong network](https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask#wrong-network)\n- [I staked in 2021 and want my tokens back](https://docs.plantswap.finance/guides/withdraw-old-deposits)\n- [What is the PLANT address?](/plant-token)\n- [Is this contract yours?](/documentation/contracts)',
       },
       {
         id: 'what-to-include',
@@ -527,7 +546,7 @@ ${snapshot.proposals.length} closed proposals as of ${SNAPSHOT_DATE}. “Votes�
         body: 'For a transaction problem, send the transaction hash, the wallet you use and what you expected. For a security issue, put “Security” in the subject.',
       },
     ],
-    related: ['/documentation', '/documentation/defi-risks'],
+    related: ['/documentation', 'https://docs.plantswap.finance/guides/defi-risks'],
   },
 ]
 

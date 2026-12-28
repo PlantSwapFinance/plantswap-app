@@ -20,7 +20,9 @@ const Wrapper = styled.div`
 const BubbleWrapper = styled(Flex)`
   svg {
     fill: ${({ theme }) => theme.colors.textSubtle};
-    transition: background-color 0.2s, opacity 0.2s;
+    transition:
+      background-color 0.2s,
+      opacity 0.2s;
   }
   &:hover {
     svg {
@@ -61,7 +63,12 @@ const Footer = () => {
         justifyContent={['center', 'center', 'center', 'flex-end']}
       >
         <BubbleWrapper>
-          <Button id="clickExchangeHelp" as="a" href="/documentation/how-to-swap-tokens" variant="subtle">
+          <Button
+            id="clickExchangeHelp"
+            as="a"
+            href="https://docs.plantswap.finance/guides/how-to-swap-tokens"
+            variant="subtle"
+          >
             {t('Need help ?')}
           </Button>
           <Svg viewBox="0 0 16 16">

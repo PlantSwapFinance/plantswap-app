@@ -46,12 +46,12 @@ Leaving also takes transactions, so do not spend your last BNB. A reserve of 0.0
       {
         id: 'failed',
         heading: 'Failed transactions still cost gas',
-        body: 'The network charges for the work done before a transaction fails. Your tokens stay in the wallet, but the fee is not returned. See [why swaps fail](/documentation/swap-failed). If the wallet warns that a transaction is likely to fail, cancel it and fix the cause first.',
+        body: 'The network charges for the work done before a transaction fails. Your tokens stay in the wallet, but the fee is not returned. See [why swaps fail](https://docs.plantswap.finance/guides/swap-failed). If the wallet warns that a transaction is likely to fail, cancel it and fix the cause first.',
       },
       {
         id: 'other-costs',
         heading: 'Gas is not the only cost',
-        body: 'At these prices, gas is usually the smallest part. A swap also pays 0.25% to each pair, and a trade that is large next to the pool pays more through [price impact](/tools/price-impact-calculator). Some gardens take a [1% deposit fee](/documentation/gardens-vs-farms).',
+        body: 'At these prices, gas is usually the smallest part. A swap also pays 0.25% to each pair, and a trade that is large next to the pool pays more through [price impact](/tools/price-impact-calculator). Some gardens take a [1% deposit fee](https://docs.plantswap.finance/guides/gardens-vs-farms).',
       },
     ],
     faq: [
@@ -66,7 +66,11 @@ Leaving also takes transactions, so do not spend your last BNB. A reserve of 0.0
           'Wallets often show the maximum, using a gas limit above what the transaction needs. You are charged for the gas actually used. The gas price may also have changed since the date on this page.',
       },
     ],
-    related: ['/documentation/swap-failed', '/documentation/how-to-swap-tokens', '/documentation/how-to-farm-plant'],
+    related: [
+      'https://docs.plantswap.finance/guides/swap-failed',
+      'https://docs.plantswap.finance/guides/how-to-swap-tokens',
+      'https://docs.plantswap.finance/guides/how-to-farm-plant',
+    ],
   },
   {
     path: '/documentation/developers',
@@ -148,7 +152,7 @@ PLANT per year for a pool is \`plantPerBlock × allocPoint ÷ totalAllocPoint ×
       {
         id: 'text',
         heading: 'Documentation as plain text',
-        body: '- Add `.md` to the address of any guide, reference or calculator page, such as [/plant-token.md](https://plantswap.finance/plant-token.md).\n- [llms.txt](https://plantswap.finance/llms.txt) lists the main pages, and [llms-full.txt](https://plantswap.finance/llms-full.txt) holds the full text.\n- The [sitemap](https://plantswap.finance/sitemap.xml) lists every public page.',
+        body: '- Add `.md` to the address of any reference or calculator page, such as [/plant-token.md](https://plantswap.finance/plant-token.md).\n- [llms.txt](https://plantswap.finance/llms.txt) lists the main pages, and [llms-full.txt](https://plantswap.finance/llms-full.txt) holds their full text. The step-by-step guides are on [docs.plantswap.finance](https://docs.plantswap.finance).\n- The [sitemap](https://plantswap.finance/sitemap.xml) lists every public page.',
       },
       {
         id: 'source',

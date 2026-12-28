@@ -10,6 +10,34 @@
 /nft                        /collectibles    301
 /tools                      /documentation   301
 
+# Step-by-step guides, now on the docs site
+/documentation/add-bnb-smart-chain-to-metamask     https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask  301
+/documentation/add-bnb-smart-chain-to-metamask.md  https://docs.plantswap.finance/guides/add-bnb-smart-chain-to-metamask  301
+/documentation/how-to-swap-tokens                  https://docs.plantswap.finance/guides/how-to-swap-tokens  301
+/documentation/how-to-swap-tokens.md               https://docs.plantswap.finance/guides/how-to-swap-tokens  301
+/documentation/how-to-add-liquidity                https://docs.plantswap.finance/guides/how-to-add-liquidity  301
+/documentation/how-to-add-liquidity.md             https://docs.plantswap.finance/guides/how-to-add-liquidity  301
+/documentation/how-to-stake-plant                  https://docs.plantswap.finance/guides/how-to-stake-plant  301
+/documentation/how-to-stake-plant.md               https://docs.plantswap.finance/guides/how-to-stake-plant  301
+/documentation/how-to-farm-plant                   https://docs.plantswap.finance/guides/how-to-farm-plant  301
+/documentation/how-to-farm-plant.md                https://docs.plantswap.finance/guides/how-to-farm-plant  301
+/documentation/gardens-vs-farms                    https://docs.plantswap.finance/guides/gardens-vs-farms  301
+/documentation/gardens-vs-farms.md                 https://docs.plantswap.finance/guides/gardens-vs-farms  301
+/documentation/how-to-buy-plant                    https://docs.plantswap.finance/guides/how-to-buy-plant  301
+/documentation/how-to-buy-plant.md                 https://docs.plantswap.finance/guides/how-to-buy-plant  301
+/documentation/plantswap-vs-pancakeswap            https://docs.plantswap.finance/guides/plantswap-vs-pancakeswap  301
+/documentation/plantswap-vs-pancakeswap.md         https://docs.plantswap.finance/guides/plantswap-vs-pancakeswap  301
+/documentation/withdraw-old-deposits               https://docs.plantswap.finance/guides/withdraw-old-deposits  301
+/documentation/withdraw-old-deposits.md            https://docs.plantswap.finance/guides/withdraw-old-deposits  301
+/documentation/swap-failed                         https://docs.plantswap.finance/guides/swap-failed  301
+/documentation/swap-failed.md                      https://docs.plantswap.finance/guides/swap-failed  301
+/documentation/defi-risks                          https://docs.plantswap.finance/guides/defi-risks  301
+/documentation/defi-risks.md                       https://docs.plantswap.finance/guides/defi-risks  301
+/documentation/revoke-token-approvals              https://docs.plantswap.finance/guides/revoke-token-approvals  301
+/documentation/revoke-token-approvals.md           https://docs.plantswap.finance/guides/revoke-token-approvals  301
+/documentation/check-a-token                       https://docs.plantswap.finance/guides/check-a-token  301
+/documentation/check-a-token.md                    https://docs.plantswap.finance/guides/check-a-token  301
+
 # App routes that are not prerendered
 /farms/*                    /app.html        200
 /gardens/*                  /app.html        200

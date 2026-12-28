@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import React, { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { WOOD, at, hayBales, silo } from 'components/World/valley/shapes'
 import BlobShadows from '../BlobShadows'
 import MergedBarn from '../MergedBarn'
 import { createRandom } from '../forestLayout'
-import { LEAF_DARK, LEAF_LIGHT, PAINTED, createCropGeometry, mergeParts, paint } from '../geometry'
+import { PAINTED, createCropGeometry, mergeParts, paint } from '../geometry'
 import { STOPS, smoothRamp } from '../journeyMap'
 import { useJourneyState } from '../journeyState'
 import { useModels } from '../models'
@@ -68,45 +69,17 @@ const CoinPops: React.FC = () => {
 }
 
 const createProps = (): THREE.BufferGeometry => {
-  const random = createRandom(21)
-  const wood = '#b98a5a'
   const parts: THREE.BufferGeometry[] = []
   // A fence behind the rows, open in front of the barn.
   for (let i = 0; i < 9; i++) {
     const x = FARM.x - 6.6 + i * 1.35
     if (x < BARN.x - 2.4) {
-      parts.push(paint(new THREE.BoxGeometry(0.12, 0.8, 0.12), wood, { position: [x, 0.4, -4.4] }))
-      parts.push(paint(new THREE.BoxGeometry(1.35, 0.09, 0.06), wood, { position: [x + 0.67, 0.62, -4.4] }))
-      parts.push(paint(new THREE.BoxGeometry(1.35, 0.09, 0.06), wood, { position: [x + 0.67, 0.34, -4.4] }))
+      parts.push(paint(new THREE.BoxGeometry(0.12, 0.8, 0.12), WOOD, { position: [x, 0.4, -4.4] }))
+      parts.push(paint(new THREE.BoxGeometry(1.35, 0.09, 0.06), WOOD, { position: [x + 0.67, 0.62, -4.4] }))
+      parts.push(paint(new THREE.BoxGeometry(1.35, 0.09, 0.06), WOOD, { position: [x + 0.67, 0.34, -4.4] }))
     }
   }
-  // Silo.
-  const siloX = BARN.x + 3.3
-  parts.push(
-    paint(new THREE.CylinderGeometry(0.85, 0.85, 3.4, 12), '#e8e3d3', { position: [siloX, 1.7, BARN.z - 0.4] }),
-  )
-  parts.push(
-    paint(new THREE.SphereGeometry(0.88, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), LEAF_DARK, {
-      position: [siloX, 3.4, BARN.z - 0.4],
-    }),
-  )
-  parts.push(
-    paint(new THREE.CylinderGeometry(0.87, 0.87, 0.16, 12), LEAF_LIGHT, { position: [siloX, 2.5, BARN.z - 0.4] }),
-  )
-  // Hay.
-  const bales = [
-    [BARN.x + 2.6, 0.42, BARN.z + 2.9],
-    [BARN.x + 3.5, 0.42, BARN.z + 2.6],
-    [BARN.x + 3.05, 1.1, BARN.z + 2.75],
-  ]
-  bales.forEach(([x, y, z]) => {
-    parts.push(
-      paint(new THREE.CylinderGeometry(0.42, 0.42, 0.8, 9), '#e5bd57', {
-        position: [x, y, z],
-        rotation: [Math.PI / 2, random() * 0.6, 0],
-      }),
-    )
-  })
+  parts.push(...at(silo(), BARN.x + 3.3, BARN.z - 0.4), ...at(hayBales(), BARN.x + 3.05, BARN.z + 2.75))
   return mergeParts(parts)
 }
 

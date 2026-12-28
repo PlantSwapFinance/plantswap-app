@@ -99,3 +99,23 @@ export const house = ([width, height, depth]: Vector, wall: string, roof: string
     box([1, 0.1, 0.16], [width * 0.24, height * 0.58 - 0.42, depth / 2 + 0.06], CREAM),
   ]
 }
+
+/** A silo, about 4.3 high. */
+export const silo = (): Parts => [
+  paint(new THREE.CylinderGeometry(0.85, 0.85, 3.4, 12), '#e8e3d3', { position: [0, 1.7, 0] }),
+  paint(new THREE.SphereGeometry(0.88, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2), LEAF_DARK, { position: [0, 3.4, 0] }),
+  paint(new THREE.CylinderGeometry(0.87, 0.87, 0.16, 12), LEAF_LIGHT, { position: [0, 2.5, 0] }),
+]
+
+/** Three round bales of hay, one on top of the others. */
+export const hayBales = (): Parts =>
+  [
+    [-0.45, 0.42, 0.15, 0.1],
+    [0.45, 0.42, -0.15, 0.4],
+    [0, 1.1, 0, 0.25],
+  ].map(([x, y, z, turn]) =>
+    paint(new THREE.CylinderGeometry(0.42, 0.42, 0.8, 9), GOLD, {
+      position: [x, y, z],
+      rotation: [Math.PI / 2, turn, 0],
+    }),
+  )

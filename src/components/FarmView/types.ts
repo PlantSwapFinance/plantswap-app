@@ -13,7 +13,7 @@ export interface FarmToken {
  */
 export type FarmTowerKind = 'tower' | 'field' | 'bed' | 'pond' | 'showcase'
 
-/** 0 = small, 1 = medium, 2 = large. Decides how many coins float on a tower. */
+/** 0 = small, 1 = medium, 2 = large. Decides how much has grown on a plot, and how many coins it carries. */
 export type FarmTowerSize = 0 | 1 | 2
 
 /**
@@ -34,6 +34,23 @@ export interface FarmTower {
   /** The connected wallet has rewards to harvest here. */
   hasPendingReward: boolean
   size: FarmTowerSize
+}
+
+/** A coin that is part of the structure, turns in place, floats up and down, or hops out of the crops. */
+export type CoinMotion = 'fixed' | 'spin' | 'bob' | 'hop'
+
+export interface CoinSlot {
+  token: FarmToken
+  /** Position in plot-local space. */
+  x: number
+  y: number
+  z: number
+  /** Rotation around the vertical axis. A coin's faces look along its local z. */
+  yaw: number
+  radius: number
+  motion: CoinMotion
+  /** 0 to 1. Offsets the animation so coins do not move in unison. */
+  phase: number
 }
 
 /** One line of the billboard. */

@@ -1,9 +1,11 @@
 import {
   DONATED,
   FARMS_TABLE,
+  FUND_MINT_RATE,
   GARDENS_TABLE,
   PID,
   PLANT_ADDRESS,
+  PLANT_PER_DAY,
   PROPOSALS_TABLE,
   SNAPSHOT_DATE,
   SUPPLY,
@@ -145,6 +147,34 @@ To be sure you have the right one, check that the address bar says **plantswap.f
           ['Source', 'What the fund gets'],
           FUND_SOURCES.map(({ row }) => row),
         ),
+      },
+      {
+        id: 'fund-master-gardener',
+        heading: 'How much PLANT the MasterGardener sends to the fund',
+        body: `For every 10 PLANT of rewards, the [MasterGardener](${bscScan(contracts.masterGardener[56])}) creates 1 more PLANT for the fund. The fund therefore gets 1 of every 11 new PLANT, about ${formatNumber((FUND_MINT_RATE / (1 + FUND_MINT_RATE)) * 100, 1)}%.
+
+${table(
+  ['New PLANT', 'Rewards of farms and gardens', 'Development Fund'],
+  [
+    [
+      'Per block',
+      `${snapshot.plantPerBlock} PLANT`,
+      `${formatNumber(snapshot.plantPerBlock * FUND_MINT_RATE, 4)} PLANT`,
+    ],
+    ['Per day, about', `${formatNumber(PLANT_PER_DAY)} PLANT`, `${formatNumber(PLANT_PER_DAY * FUND_MINT_RATE)} PLANT`],
+    [
+      'Per 30 days, about',
+      `${formatNumber(PLANT_PER_DAY * 30)} PLANT`,
+      `${formatNumber(PLANT_PER_DAY * 30 * FUND_MINT_RATE)} PLANT`,
+    ],
+  ],
+)}
+
+- **It is not taken from your harvest.** Farms and gardens pay you the full reward the app shows.
+- **It arrives in steps.** The PLANT is created when someone deposits, withdraws or harvests in a pool, for all the blocks since that pool’s last update.
+- **The 10% is fixed in the contract.** The amount changes only with the rewards per block, which the owner of the MasterGardener can set.
+
+These amounts use the settings of ${SNAPSHOT_DATE} and count only the PLANT created by the MasterGardener, not the other sources above.`,
       },
       {
         id: 'fund-uses',

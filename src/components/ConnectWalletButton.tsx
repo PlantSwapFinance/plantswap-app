@@ -17,7 +17,12 @@ const ConnectWalletButton = (props) => {
     },
     [login],
   )
-  const { onPresentConnectModal } = useWalletModal(loginFromModal, logout)
+  const { onPresentConnectModal } = useWalletModal(loginFromModal, logout, undefined, {
+    connectWallet: t('Connect Wallet'),
+    more: t('More'),
+    noWallet: t("Haven't got a crypto wallet yet?"),
+    learnHowToConnect: t('Learn How to Connect'),
+  })
 
   const handleClick = () => {
     trackEvent('wallet_connect_click', { page_path: window.location.pathname })

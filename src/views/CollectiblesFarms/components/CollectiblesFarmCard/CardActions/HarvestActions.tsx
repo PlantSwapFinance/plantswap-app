@@ -45,7 +45,6 @@ const HarvestActions: React.FC<HarvestActionsProps> = ({
           earningsDollarValue={earningsDollarValue}
           cfId={cfId}
           isBnbPool={isBnbPool}
-          isCompoundPool={false}
         />
       }
     />

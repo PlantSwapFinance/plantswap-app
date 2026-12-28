@@ -44,11 +44,14 @@ const AprToApyCalculator: React.FC = () => {
         <Text fontSize="14px" color="textSubtle" mb="4px">
           {t('Compound')}
         </Text>
-        <ButtonMenu activeIndex={frequency} onItemClick={setFrequency} scale="sm" variant="subtle">
-          {FREQUENCIES.map(({ label }) => (
-            <ButtonMenuItem key={label}>{t(label)}</ButtonMenuItem>
-          ))}
-        </ButtonMenu>
+        {/* The four words are wider than a phone in some languages */}
+        <Box style={{ overflowX: 'auto' }}>
+          <ButtonMenu activeIndex={frequency} onItemClick={setFrequency} scale="sm" variant="subtle">
+            {FREQUENCIES.map(({ label }) => (
+              <ButtonMenuItem key={label}>{t(label)}</ButtonMenuItem>
+            ))}
+          </ButtonMenu>
+        </Box>
       </Box>
       <CalculatorCard results={results} invalidMessage={t('Enter a rate, an amount above zero and a number of days.')}>
         <NumberField label={t('APR (%)')} value={apr} onChange={setApr} min={0} />

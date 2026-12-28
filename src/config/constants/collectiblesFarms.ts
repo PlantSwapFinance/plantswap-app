@@ -5,7 +5,7 @@ const collectiblesFarms: CollectiblesFarmConfig[] = [
   {
     cfId: 0,
     label: 'All Gardeners',
-    description: 'This collectibles farm accept all gardeners.',
+    description: 'This collectibles farm accepts all Gardeners.',
     collectiblesFarmingPoolContract: {
       56: '0x0A9497cA5E87853859594f2428fA0Ba509827971',
       97: '',

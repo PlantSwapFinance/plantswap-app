@@ -53,7 +53,7 @@ const CollectiblesFarmCard: React.FC<CollectiblesFarmProps & { account: string }
       account={account}
       isFinished={isFinished}
       {...getTitles(collectiblesFarm, t)}
-      description={description}
+      description={t(description)}
       image={<CollectiblesFarmImage collectiblesFarm={collectiblesFarm} />}
       headerBackground={getStakedCount(collectiblesFarm) > 0 ? 'newTrees' : 'bubblegum'}
       apr={

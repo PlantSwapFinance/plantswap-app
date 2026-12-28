@@ -1,25 +1,29 @@
 import fs from 'fs'
-import Path from 'path'
+import { APP_GUIDES } from 'config/content/appGuides'
+import { getPageContent } from 'config/content'
+import { CONTENT_LOCALES, getCatalogKeys } from 'config/content/localize'
+import { CONTENT_ROUTES } from 'config/content/registry'
 import translations from 'config/localization/translations.json'
+import { CONSTANT_TEXTS, getSourceTexts } from '../helpers/translatedTexts'
 
-const sourceFiles = fs
-  .readdirSync('src', { recursive: true, encoding: 'utf8' })
-  .filter((file) => /\.tsx?$/.test(file) && !file.includes('__tests__') && !file.includes('.test.'))
-  .map((file) => Path.join('src', file))
+const readLocale = (path: string): Record<string, string> =>
+  JSON.parse(fs.readFileSync(`public/locales/${path}.json`, 'utf8'))
 
-// The first argument of a `t(...)` call when it is a plain string, whatever its quotes and line breaks.
-const TRANSLATED_TEXT = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`$]*)`)/g
-const SEARCH_PLACEHOLDER = /<SearchInput [^>]*?placeholder="([^"]*)"/g
-const COMMENT_LINE = /^\s*(\/\/|\*).*$/gm
+/** The parts of a text a translation has to keep, in any order. */
+const getFixedParts = (text: string) =>
+  (text.match(/%[A-Za-z]\w*%|\{\d+\}|\]\([^)]*\)|`[^`]*`/g) ?? []).sort((a, b) => a.localeCompare(b))
 
-const getTexts = (file: string): string[] => {
-  const source = fs.readFileSync(file, 'utf8').replace(COMMENT_LINE, '')
-  const translated = [...source.matchAll(TRANSLATED_TEXT)].map((match) => match[1] ?? match[2] ?? match[3])
-  const placeholders = [...source.matchAll(SEARCH_PLACEHOLDER)].map((match) => match[1])
-  return [...translated, ...placeholders]
-    .map((text) => text.replace(/\\n/g, '\n').replace(/\\(['"`\\])/g, '$1'))
-    .filter((text) => text.trim())
-}
+const getMissing = (texts: string[], locale: Record<string, string>) => texts.filter((text) => !locale[text])
+
+const getBroken = (texts: string[], locale: Record<string, string>) =>
+  texts.filter((text) => locale[text] && String(getFixedParts(text)) !== String(getFixedParts(locale[text])))
+
+const appTexts = Object.keys(translations)
+const contentTexts = [
+  ...new Set(
+    [...APP_GUIDES, ...CONTENT_ROUTES.map(({ path }) => getPageContent(path))].flatMap((page) => getCatalogKeys(page)),
+  ),
+]
 
 describe('Translations', () => {
   it('have a value equal to their key', () => {
@@ -27,11 +31,28 @@ describe('Translations', () => {
   })
 
   it('contain every text of the app', () => {
-    const missing = sourceFiles.flatMap((file) =>
-      getTexts(file)
-        .filter((text) => !Object.hasOwn(translations, text))
-        .map((text) => `${file}: ${text}`),
-    )
+    const missing = getSourceTexts()
+      .filter(({ text }) => !Object.hasOwn(translations, text))
+      .map(({ file, text }) => `${file}: ${text}`)
     expect(missing).toEqual([])
+  })
+
+  it('contain every text the app keeps in a constant', () => {
+    expect(CONSTANT_TEXTS.filter((text) => !Object.hasOwn(translations, text))).toEqual([])
+  })
+
+  // The other languages come from Crowdin and fall back to English for what they miss.
+  CONTENT_LOCALES.forEach((locale) => {
+    it(`are complete in ${locale}`, () => {
+      const app = readLocale(locale)
+      expect(getMissing(appTexts, app)).toEqual([])
+      expect(getBroken(appTexts, app)).toEqual([])
+    })
+
+    it(`cover the long-form content in ${locale}`, () => {
+      const content = readLocale(`content/${locale}`)
+      expect(getMissing(contentTexts, content)).toEqual([])
+      expect(getBroken(contentTexts, content)).toEqual([])
+    })
   })
 })

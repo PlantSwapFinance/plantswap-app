@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import useActiveWeb3React from 'hooks/useActiveWeb3React'
 import useLoadMore from 'hooks/useLoadMore'
 import { useBlocksPerYear } from 'state/block/hooks'
-import { useFarms, usePollFarmsData, usePriceCakeBusd, usePricePlantBusd } from 'state/farms/hooks'
+import { useFarms, usePollFarmsData, usePricePlantBusd } from 'state/farms/hooks'
 import { getFarmsOfTab, getTabFromPath, hasStake, selectFarms } from './helpers'
 import { FarmSortOption } from './types'
 
@@ -14,7 +14,6 @@ const useFarmList = (isTokenOnly: boolean) => {
   const { account } = useActiveWeb3React()
   const { data: farms, userDataLoaded } = useFarms()
   const plantPrice = usePricePlantBusd()
-  const cakePrice = usePriceCakeBusd()
   const blocksPerYear = useBlocksPerYear()
 
   const [query, setQuery] = useState('')
@@ -30,7 +29,7 @@ const useFarmList = (isTokenOnly: boolean) => {
   const selected = selectFarms(
     farms,
     { isTokenOnly, tab, stakedOnly, query, sortOption },
-    { plantPrice, cakePrice, blocksPerYear },
+    { plantPrice, blocksPerYear },
   )
   const { visibleCount, loadMoreRef } = useLoadMore(selected.length)
 

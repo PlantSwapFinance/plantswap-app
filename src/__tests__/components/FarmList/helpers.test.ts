@@ -4,7 +4,6 @@ import {
   formatStakedBalance,
   getDisplayApr,
   getFarmsOfTab,
-  getQuoteTokenPrice,
   getTabFromPath,
   hasStake,
   selectFarms,
@@ -34,7 +33,7 @@ const farm = (pid: number, overrides: Partial<FarmWithStakedValue> = {}): FarmWi
 const staked = { allowance: '1', tokenBalance: '0', stakedBalance: '5', earnings: '0' }
 const pids = (farms: Farm[]) => farms.map(({ pid }) => pid)
 
-const prices = { plantPrice: new BigNumber(0.01), cakePrice: new BigNumber(2), blocksPerYear: 1000 }
+const prices = { plantPrice: new BigNumber(0.01), blocksPerYear: 1000 }
 
 describe('getTabFromPath', () => {
   it('reads the tab from the route of either page', () => {
@@ -69,18 +68,6 @@ describe('hasStake', () => {
   })
 })
 
-describe('getQuoteTokenPrice', () => {
-  it('is the price of the token a garden stakes', () => {
-    const quoteToken = { symbol: 'PLANT', address, busdPrice: '0.0082' } as Farm['quoteToken']
-    expect(getQuoteTokenPrice(farm(0, { quoteToken, isTokenOnly: true }), prices.cakePrice).toNumber()).toBe(0.0082)
-  })
-
-  it('is 0 until it has loaded', () => {
-    const quoteToken = { symbol: 'PLANT', address } as Farm['quoteToken']
-    expect(getQuoteTokenPrice(farm(0, { quoteToken }), prices.cakePrice).toNumber()).toBe(0)
-  })
-})
-
 describe('withYield', () => {
   it('values the liquidity with the price of the quote token', () => {
     const result = withYield(farm(1), prices, true)
@@ -88,8 +75,8 @@ describe('withYield', () => {
     expect(result.apr).toBeGreaterThan(0)
   })
 
-  it('takes the CAKE price from its own feed, for a pair and for the CAKE garden alike', () => {
-    const quoteToken = { symbol: 'CAKE', address, busdPrice: '999' } as Farm['quoteToken']
+  it('takes the CAKE price from the farm like any other, for a pair and for the CAKE garden alike', () => {
+    const quoteToken = { symbol: 'CAKE', address, busdPrice: '2' } as Farm['quoteToken']
     expect(withYield(farm(12, { quoteToken }), prices, true).liquidity.toNumber()).toBe(200)
     expect(withYield(farm(10, { quoteToken, isTokenOnly: true }), prices, true).liquidity.toNumber()).toBe(200)
   })

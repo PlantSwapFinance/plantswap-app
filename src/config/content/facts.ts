@@ -4,6 +4,7 @@ import farms from '../constants/farms'
 import verticalGardens from '../constants/verticalGardens'
 import { BURN_ADDRESS } from '../constants/fundWallets'
 import snapshot from './snapshot.json'
+import { getGasFee } from '../../utils/calculators'
 
 export { snapshot }
 
@@ -143,7 +144,7 @@ const { gasPriceGwei, gasUsed } = snapshot.gas
 
 /** Network fee of an amount of gas at the snapshot gas price, e.g. "0.0000074 BNB". */
 export const gasInBnb = (gas: number) =>
-  `${((gas * gasPriceGwei) / 1e9).toLocaleString('en-US', { maximumSignificantDigits: 2 })} BNB`
+  `${getGasFee(gas, gasPriceGwei).toLocaleString('en-US', { maximumSignificantDigits: 2 })} BNB`
 
 const GAS_ACTIONS: [string, number][] = [
   ['Approve a token (**Enable**), or revoke an approval', gasUsed.approve],

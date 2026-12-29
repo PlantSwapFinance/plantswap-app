@@ -20,7 +20,8 @@ const MASTER_GARDENER = contracts.masterGardener[56]
 export const NETWORK_REFERENCE: PageContent[] = [
   {
     path: '/documentation/gas-fees',
-    intro: `A swap on BNB Smart Chain used about ${formatNumber(gasUsed.swapFromBnb)} gas on ${SNAPSHOT_DATE}. At ${gasPriceGwei} gwei, that is ${gasInBnb(gasUsed.swapFromBnb)}. Staking and adding liquidity cost about the same or a little more. The fee is always paid in BNB, whatever token you trade.`,
+    tool: 'gas-fee',
+    intro: `The gas price on BNB Smart Chain (BSC) was ${gasPriceGwei} gwei on ${SNAPSHOT_DATE}. At that price, a swap that uses ${formatNumber(gasUsed.swapFromBnb)} gas costs about ${gasInBnb(gasUsed.swapFromBnb)}. The calculator on this page reads the current gas price from the network and works out the fee of each action.`,
     sections: [
       {
         id: 'costs',
@@ -55,6 +56,15 @@ Leaving also takes transactions, so do not spend your last BNB. A reserve of 0.0
       },
     ],
     faq: [
+      {
+        question: 'What is the BSC gas price in gwei?',
+        answer: `It was ${gasPriceGwei} gwei on ${SNAPSHOT_DATE}. It can change at any time, so the calculator on this page asks a BNB Smart Chain node for the current one.`,
+      },
+      {
+        question: 'How much is 1 gwei in BNB?',
+        answer:
+          'One gwei is 0.000000001 BNB, a billionth of a BNB. Gas prices are given in gwei because the amounts are so small.',
+      },
       {
         question: 'Can I pay BSC gas fees with PLANT, BUSD or USDT?',
         answer:

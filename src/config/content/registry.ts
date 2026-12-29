@@ -24,13 +24,13 @@ export const CONTENT_ROUTES: ContentRoute[] = [
   },
   {
     path: '/documentation/gas-fees',
-    name: 'BNB Smart Chain gas fees',
-    heading: 'BNB Smart Chain gas fees for swaps, staking and farming',
-    title: 'BSC Gas Fees: Swap, Stake and Farm Costs',
+    name: 'BSC gas fee calculator',
+    heading: 'BSC gas price and gas fee calculator',
+    title: 'BSC Gas Price and Gas Fee Calculator',
     description:
-      'Measured gas for a swap, approval, stake, harvest and liquidity deposit on BNB Smart Chain, the fee in BNB, and how much BNB to keep in your wallet.',
-    group: 'reference',
-    updated: '2026-12-25',
+      'See the current BSC gas price in gwei and calculate the fee of a swap, approval or stake in BNB and US dollars, from the gas each action uses.',
+    group: 'tool',
+    updated: '2026-12-28',
   },
   {
     path: '/documentation/developers',

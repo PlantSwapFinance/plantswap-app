@@ -35,6 +35,8 @@ export interface Staking {
   isFinished: boolean
   /** The wallet staked all the pool lets one wallet stake. */
   isLimitReached?: boolean
+  /** How much can be withdrawn is not known yet, so nothing can be unstaked. */
+  isUnstakeOnHold?: boolean
   /** Set while the pool's contract may not take the wallet's tokens yet. */
   approval?: {
     label: string
@@ -123,7 +125,7 @@ const ApproveButton: React.FC<{ approval: Staking['approval']; variant?: 'second
 
 const StakeButtons: React.FC<{ staking: Staking }> = ({ staking }) => {
   const { t } = useTranslation()
-  const { onStake, onUnstake, isFinished, isLimitReached } = staking
+  const { onStake, onUnstake, isFinished, isLimitReached, isUnstakeOnHold } = staking
   const { targetRef, tooltip, tooltipVisible } = useTooltip(
     t('You’ve already staked the maximum amount you can stake in this pool!'),
     { placement: 'bottom' },
@@ -131,8 +133,8 @@ const StakeButtons: React.FC<{ staking: Staking }> = ({ staking }) => {
 
   return (
     <Flex>
-      <IconButton variant="secondary" onClick={onUnstake} mr="6px" aria-label={t('Unstake')}>
-        <MinusIcon color="primary" width="14px" />
+      <IconButton variant="secondary" onClick={onUnstake} disabled={isUnstakeOnHold} mr="6px" aria-label={t('Unstake')}>
+        <MinusIcon color={isUnstakeOnHold ? 'textDisabled' : 'primary'} width="14px" />
       </IconButton>
       <span ref={targetRef}>
         <IconButton

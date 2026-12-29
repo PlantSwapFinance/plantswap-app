@@ -14,12 +14,34 @@ export const isStaked = (verticalGarden: VerticalGarden): boolean =>
 
 /**
  * The most the wallet can withdraw now. An emergency withdrawal is paid from the garden's stake
- * in the other protocol's pool, and reverts when that holds less.
+ * in the other protocol's pool, and reverts when that holds less. Undefined until that is known.
  */
-export const getWithdrawable = ({ userData, emergencyWithdrawOnly, pooledStake }: VerticalGarden): BigNumber => {
+export const getWithdrawable = ({
+  userData,
+  emergencyWithdrawOnly,
+  pooledStake,
+}: VerticalGarden): BigNumber | undefined => {
   const staked = toSafeBigNumber(userData?.stakedBalance)
-  if (!emergencyWithdrawOnly || pooledStake === undefined) return staked
-  return BigNumber.min(staked, toSafeBigNumber(pooledStake))
+  if (!emergencyWithdrawOnly) return staked
+  return pooledStake === undefined ? undefined : BigNumber.min(staked, toSafeBigNumber(pooledStake))
+}
+
+/**
+ * The token the wallet still has to approve, if any. The contract checks the allowances on the way out too:
+ * the staking token for the amount withdrawn, and each reward for what the harvest in a normal withdrawal pays.
+ */
+export const getMissingApproval = (verticalGarden: VerticalGarden): 'staking' | 'plant' | undefined => {
+  const { userData, emergencyWithdrawOnly } = verticalGarden
+  const allowance = toSafeBigNumber(userData?.allowance)
+  if (!allowance.gt(0)) return 'staking'
+  if (!isStaked(verticalGarden)) return undefined
+  if (allowance.lt(getWithdrawable(verticalGarden) ?? 0)) return 'staking'
+  if (emergencyWithdrawOnly) return undefined
+  // The gardens that withdraw normally pay their reward in the staking token.
+  if (allowance.lt(toSafeBigNumber(userData.estimateReward))) return 'staking'
+  const plantAllowance = toSafeBigNumber(userData.allowancePlant)
+  const isPlantApproved = plantAllowance.gt(0) && plantAllowance.gte(toSafeBigNumber(userData.estimatePlantReward))
+  return earnsPlant(verticalGarden) && !isPlantApproved ? 'plant' : undefined
 }
 
 /** What the garden pays, and what it takes. */

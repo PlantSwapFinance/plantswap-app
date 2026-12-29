@@ -152,6 +152,11 @@ export const vgupdateUserAllowance = async (vgId: VerticalGardenId, account: str
   updateVerticalGardensUserData({ vgId, field: 'allowance', value: allowances[vgId] })
 }
 
+export const vgupdateUserAllowancePlant = async (vgId: VerticalGardenId, account: string): Promise<void> => {
+  const allowancesPlant = await fetchVerticalGardensAllowancePlant(account)
+  updateVerticalGardensUserData({ vgId, field: 'allowancePlant', value: allowancesPlant[vgId] })
+}
+
 export const vgupdateUserBalance = async (vgId: VerticalGardenId, account: string): Promise<void> => {
   const tokenBalances = await fetchUserBalances(account)
   updateVerticalGardensUserData({ vgId, field: 'stakingTokenBalance', value: tokenBalances[vgId] })

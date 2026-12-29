@@ -54,7 +54,7 @@ export const DASHBOARD_SECTIONS: { header: string; links: AccessLinks[] }[] = [
       {
         access: 'dashboard-usersAccess',
         main: [link('Users Access', PencilIcon, 'usersAccess')],
-        footer: [link('Give Usser Access', PencilIcon, 'usersAccess/create')],
+        footer: [link('Give User Access', PencilIcon, 'usersAccess/create')],
       },
       {
         access: 'dashboard-usersType',
@@ -103,8 +103,8 @@ export const DASHBOARD_SECTIONS: { header: string; links: AccessLinks[] }[] = [
       },
       {
         access: 'dashboard-higlightedItems',
-        main: [link('Higlighted Items', CardViewIcon, 'higlightedItems')],
-        footer: [link('Create Higlighted Items', PencilIcon, 'higlightedItems/create')],
+        main: [link('Highlighted Items', CardViewIcon, 'higlightedItems')],
+        footer: [link('Create Highlighted Items', PencilIcon, 'higlightedItems/create')],
       },
     ],
   },

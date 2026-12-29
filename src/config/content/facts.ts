@@ -85,7 +85,10 @@ export const GARDENS_TABLE = table(
 export const VERTICAL_GARDENS_TABLE = table(
   ['Vertical garden', 'Status', 'Deposit fee', 'Cut of rewards', 'Contract'],
   verticalGardens.map((garden) => [
-    `${garden.stakingToken.symbol} for ${garden.stakingRewardToken.symbol} + PLANT`,
+    // Without allocation points a garden never paid PLANT: the vote refused it to the BREW garden
+    `${garden.stakingToken.symbol} for ${garden.stakingRewardToken.symbol}${
+      garden.verticalGardenMasterGardenerAllocPt > 0 ? ' + PLANT' : ''
+    }`,
     garden.isFinished ? 'Finished' : 'Open',
     `${garden.depositFee / 100}%`,
     `${garden.rewardCut / 100}%`,

@@ -195,16 +195,16 @@ const AddCollectiblesFarmsModal: React.FC<AddCollectiblesFarmsModalProps> = ({ a
                 )}
               </Text>
               <Text color="warning">
-                {t('This reward token (aka extraRewardToken) canot be changed and must beERC-20 compatible.')}
+                {t('This reward token (aka extraRewardToken) cannot be changed and must be ERC-20 compatible.')}
               </Text>
               <br />
               <Text color="warning">
                 {t(
-                  'Ounce your collectibles farm created and initialize, you can interact with the smart contract directly or contact us to add it to the website.',
+                  'Once your collectibles farm is created and initialized, you can interact with the smart contract directly or contact us to add it to the website.',
                 )}
               </Text>
               <Text color="warning">
-                {t('We will add functionallity to find and display comunity added farm in the near future.')}
+                {t('We will add functionality to find and display community added farms in the near future.')}
               </Text>
             </>
           )}
@@ -305,10 +305,10 @@ const AddCollectiblesFarmsModal: React.FC<AddCollectiblesFarmsModalProps> = ({ a
           <Text as="p" color="textSubtle" mb="16px">
             {isAdmin
               ? t(
-                  'Ounce the farm is created you will need to add a pool in the Master Gardener contract so this farm can stake their LP and receive a PLANT reward.',
+                  'Once the farm is created, you will need to add a pool in the Master Gardener contract so this farm can stake their LP and receive a PLANT reward.',
                 )
               : t(
-                  'Ounce the farm is created you will need to provide the initial extra token reward to initialize the collectibles farm and allow deposit to start.',
+                  'Once the farm is created, you will need to provide the initial extra token reward to initialize the collectibles farm and allow deposit to start.',
                 )}
           </Text>
           {isAdmin && (

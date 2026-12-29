@@ -24,7 +24,7 @@ export const useApproveCollectiblesFarmForAll = (collectiblesFarmingPoolContract
 
       dispatch(updateUserAllowance(cfId, account))
       if (receipt.status) {
-        toastSuccess(t('Contract Enabled'), t('You can now stake in thecollectiblesFarm!'))
+        toastSuccess(t('Contract Enabled'), t('You can now stake in the collectibles farm!'))
         setRequestedApproval(false)
       } else {
         // user rejected tx or didn't go thru

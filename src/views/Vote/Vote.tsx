@@ -36,9 +36,9 @@ const Vote = () => {
               {t('Vote')}
             </Heading>
             <Heading scale="lg" color="text">
-              {t('Vote on proposals to chose the future of PlantSwap')}
+              {t('Vote on proposals to choose the future of PlantSwap')}
               <br />
-              {t('when you hold PLANT in your walle')}
+              {t('when you hold PLANT in your wallet')}
             </Heading>
           </Flex>
           <Flex flex="1" height="fit-content" justifyContent="center" alignItems="center" mt={['24px', null, '0']}>

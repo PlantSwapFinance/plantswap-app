@@ -20,7 +20,7 @@ const Team: React.FC<TeamProps> = ({ currentTeamId, onChange }) => {
       <Card mb="24px">
         <CardBody>
           <Heading as="h4" scale="lg" mb="8px">
-            {t('Chose a Team')}
+            {t('Choose a Team')}
           </Heading>
           <Text>{t('Select a team that fit best the core mission of the non-profit.')}</Text>
           {teamValues &&

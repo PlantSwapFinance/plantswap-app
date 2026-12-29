@@ -76,7 +76,7 @@ const HarvestAction: React.FunctionComponent<HarvestActionProps> = ({
       {1 > 0 && (
         <>
           <Text fontSize="12px" bold color="textSubtle" as="span" textTransform="uppercase">
-            {t('Collectibles stacked')} - {totalStaked}
+            {t('Collectibles staked')} - {totalStaked}
           </Text>
           {/* collectiblesList.map((collectible) => (
             <>

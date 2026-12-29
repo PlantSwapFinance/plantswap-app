@@ -14,6 +14,7 @@ import { useTranslation } from 'contexts/Localization'
 import useScrollToHash from 'hooks/useScrollToHash'
 import NotFound from 'views/NotFound'
 import AprToApyCalculator from './components/AprToApyCalculator'
+import GasFeeCalculator from './components/GasFeeCalculator'
 import ImpermanentLossCalculator from './components/ImpermanentLossCalculator'
 import PriceImpactCalculator from './components/PriceImpactCalculator'
 import YieldFarmingCalculator from './components/YieldFarmingCalculator'
@@ -25,6 +26,7 @@ const TOOLS: Record<ContentTool, React.FC> = {
   'apr-to-apy': AprToApyCalculator,
   'price-impact': PriceImpactCalculator,
   'yield-farming': YieldFarmingCalculator,
+  'gas-fee': GasFeeCalculator,
 }
 
 const Trail = styled(Flex)`

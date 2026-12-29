@@ -2,6 +2,7 @@ import {
   aprToApy,
   getCompoundedBalance,
   getFarmingOutcome,
+  getGasFee,
   getImpermanentLoss,
   getLiquidityOutcome,
   getMaxTrade,
@@ -22,6 +23,13 @@ describe('getImpermanentLoss', () => {
   it('has no value for a price that is zero or negative', () => {
     expect(getImpermanentLoss(0)).toBeNaN()
     expect(getImpermanentLoss(-1)).toBeNaN()
+  })
+})
+
+describe('getGasFee', () => {
+  it('multiplies the gas by the gas price and converts gwei to BNB', () => {
+    expect(getGasFee(150000, 0.05)).toBeCloseTo(0.0000075, 12)
+    expect(getGasFee(1e9, 1)).toBe(1)
   })
 })
 

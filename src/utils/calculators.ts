@@ -8,6 +8,9 @@ export const getImpermanentLoss = (priceRatio: number): number => {
   return (2 * Math.sqrt(priceRatio)) / (1 + priceRatio) - 1
 }
 
+/** Network fee, in BNB, of a transaction that uses `gas` at a gas price in gwei. */
+export const getGasFee = (gas: number, gasPriceGwei: number): number => (gas * gasPriceGwei) / 1e9
+
 export interface LiquidityOutcome {
   /** Price of token A against token B, relative to the price at deposit */
   priceRatio: number

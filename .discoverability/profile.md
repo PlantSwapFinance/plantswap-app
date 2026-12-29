@@ -19,7 +19,7 @@ Netlify runs `yarn build`: Vite builds the SPA, then scripts write the sitemap, 
 
 ## Route map
 
-41 indexable URLs: 19 app and project pages, 13 guides, 5 references, 4 calculators. `/market` is noindex until its feature works. Wallet, liquidity, team, proposal and dashboard routes use the noindex shell. Unknown URLs answer 404.
+28 indexable URLs: 19 app and project pages, 4 references, 5 calculators. The 13 guides are on docs.plantswap.finance, built from `docs/` in plantswap-monorepo. `/market` is noindex until its feature works. Wallet, liquidity, team, proposal and dashboard routes use the noindex shell. Unknown URLs answer 404.
 
 ## Data sources
 
@@ -27,4 +27,4 @@ Farm, garden, pool, vertical garden, NFT and token configuration in `src/config/
 
 ## Measurement
 
-Search Console, Bing Webmaster, server logs and query exports were not available. All potential estimates are unmeasured.
+First Search Console figures, November 30 to December 27, 2026: about 60 impressions and no click on the top pages. See the report of December 28. Bing Webmaster and server logs were not available.

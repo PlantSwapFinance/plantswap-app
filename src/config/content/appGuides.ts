@@ -328,7 +328,7 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
     path: '/verticalgardens',
     heading: 'About vertical gardens',
     intro:
-      'A vertical garden stakes your token on another platform and, at the same time, earns PLANT from MasterGardener. The CAKE Vertical Garden is the one still open. It is a beta contract with a 1% deposit fee and a 15% cut of rewards.',
+      'A vertical garden stakes your token on another platform and, at the same time, earns PLANT from MasterGardener. All of them are finished and take no new deposits. You can still withdraw your stake.',
     sections: [
       {
         id: 'vertical-garden-list',
@@ -338,12 +338,12 @@ Read from the [MasterGardener contract](${bscScan(contracts.masterGardener[56])}
 Half of the reward cut goes to the [Development Fund](/developmentfund). The other half is used to buy and burn PLANT.`,
       },
       {
-        id: 'vertical-garden-checks',
-        heading: 'Check before you deposit',
-        body: `- The CAKE garden’s share of PLANT rewards was cut by a [vote that closed on December 18, 2026](/vote#results). It received ${rewardShare(PID.cakeVerticalGarden)} on ${SNAPSHOT_DATE}.
-- It stakes in PancakeSwap’s first MasterChef contract. Check on the card whether that contract still pays CAKE.
-- The contract’s admin can move staked tokens. Read the [contract risks](https://docs.plantswap.finance/guides/defi-risks#contracts).
-- Compare the result with [the other ways to earn PLANT](https://docs.plantswap.finance/guides/gardens-vs-farms), which have no reward cut.`,
+        id: 'vertical-garden-withdraw',
+        heading: 'Withdraw your stake',
+        body: `- The CAKE, ODDZ and CHESS gardens reject normal withdrawals, because PancakeSwap no longer pays them rewards. The app uses their emergency withdrawal instead: you get your CAKE back and give up the pending rewards.
+- The ODDZ and CHESS gardens keep only part of the stakes where withdrawals are paid from. The app shows how much you can withdraw now.
+- The CAKE garden still received ${rewardShare(PID.cakeVerticalGarden)} of the PLANT rewards on ${SNAPSHOT_DATE}, but nobody can harvest them.
+- The contract’s admin can move staked tokens. Read the [contract risks](https://docs.plantswap.finance/guides/defi-risks#contracts).`,
       },
     ],
     related: [

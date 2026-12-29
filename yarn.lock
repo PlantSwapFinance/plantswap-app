@@ -3776,29 +3776,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pancakeswap/chains@npm:0.10.0, @pancakeswap/chains@npm:^0.10.0":
+"@pancakeswap/chains@npm:0.10.0":
   version: 0.10.0
   resolution: "@pancakeswap/chains@npm:0.10.0"
   checksum: 10c0/11add9586c1b4aa361a7bd3664c21bd1d92f2950c9eab1b717489d26c161c1a534dd22fd9e806e2fbcd8fb3ca04ddafbd51a275d5239fcb2b212b8513483c4b5
   languageName: node
   linkType: hard
 
-"@pancakeswap/sdk@npm:5.9.4":
-  version: 5.9.4
-  resolution: "@pancakeswap/sdk@npm:5.9.4"
+"@pancakeswap/sdk@npm:5.9.5":
+  version: 5.9.5
+  resolution: "@pancakeswap/sdk@npm:5.9.5"
   dependencies:
-    "@pancakeswap/chains": "npm:^0.10.0"
-    "@pancakeswap/swap-sdk-core": "npm:1.6.1"
-    "@pancakeswap/swap-sdk-evm": "npm:1.3.0"
-    "@pancakeswap/swap-sdk-solana": "npm:1.1.10"
-    "@pancakeswap/v2-sdk": "npm:1.2.4"
+    "@pancakeswap/chains": "npm:^0.10.1"
+    "@pancakeswap/swap-sdk-core": "npm:1.6.2"
+    "@pancakeswap/swap-sdk-evm": "npm:1.3.1"
+    "@pancakeswap/swap-sdk-solana": "npm:1.1.11"
+    "@pancakeswap/v2-sdk": "npm:1.2.5"
     big.js: "npm:^5.2.2"
     decimal.js-light: "npm:^2.5.0"
     tiny-invariant: "npm:^1.3.0"
     tiny-warning: "npm:^1.0.3"
     toformat: "npm:^2.0.0"
     viem: "npm:2.37.13"
-  checksum: 10c0/b4dcb628c989f6480e15b60f550ad57779126bb39a1c6805b2b9436cc7453f28390c2c130eb8c0544f8e3f9118f5994aae0ea2717e3243a07748791913a584fe
+  checksum: 10c0/afb7cfb5b34906d5da335be514d909e4a15ae358d3172ff0446a507f06f8c005a5bc470a8723faeb47b57ddd1b9fd860d6ba36cf872a0e5b56b5886df6a539f8
   languageName: node
   linkType: hard
 
@@ -3844,16 +3844,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pancakeswap/v2-sdk@npm:1.2.4":
-  version: 1.2.4
-  resolution: "@pancakeswap/v2-sdk@npm:1.2.4"
+"@pancakeswap/v2-sdk@npm:1.2.5":
+  version: 1.2.5
+  resolution: "@pancakeswap/v2-sdk@npm:1.2.5"
   dependencies:
-    "@pancakeswap/chains": "npm:0.10.0"
-    "@pancakeswap/swap-sdk-core": "npm:1.6.1"
-    "@pancakeswap/swap-sdk-evm": "npm:1.3.0"
+    "@pancakeswap/chains": "npm:0.10.1"
+    "@pancakeswap/swap-sdk-core": "npm:1.6.2"
+    "@pancakeswap/swap-sdk-evm": "npm:1.3.1"
     tiny-invariant: "npm:^1.3.0"
     viem: "npm:2.37.13"
-  checksum: 10c0/553df1026ceb8dbe3ba63f405181e6183d1cf7560c9701db3d7279d0b6d084766a30df8e7b95f7ad49adc34afd757e8a0ab417c4cd02f85b2995316a8ef419ca
+  checksum: 10c0/01438a6f770d1a849a3553e82ac02fc37f541a5787a7f85bfca281b1de1addd4d0b8caded6d163b1b66c9d09356258a453ab5abbf9df347b65d886a69e9328cd
   languageName: node
   linkType: hard
 
@@ -15421,7 +15421,7 @@ __metadata:
     "@ethersproject/experimental": "npm:^5.0.1"
     "@fontsource/kanit": "npm:^6.0.0"
     "@neondatabase/serverless": "npm:^1.0.2"
-    "@pancakeswap/sdk": "npm:5.9.4"
+    "@pancakeswap/sdk": "npm:5.9.5"
     "@plantswap/eslint-config-local": "portal:./tools/eslint-config"
     "@plantswap/uikit": "npm:1.5.0"
     "@react-three/cannon": "npm:^6.0.0"

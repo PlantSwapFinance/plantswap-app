@@ -78,8 +78,12 @@ export interface VerticalGardenConfig {
   sortOrder?: number
   isFinished?: boolean
   /**
-   * The protocol the garden stakes in stopped paying it. The contract requires a reward on each update
-   * ('No rewardTokenGained'), so deposit, withdraw, harvest and compound revert. Only `emergencyWithdraw` works.
+   * Withdraw and harvest always revert, only `emergencyWithdraw` works. There are two causes:
+   * - CAKE, ODDZ and CHESS: PancakeSwap stopped paying them, and the contract requires a reward on each update
+   *   ('No rewardTokenGained').
+   * - EGGP: each update deposits in Eggplant's MasterChef, which keeps 2% of what is withdrawn in the three days
+   *   after a deposit. The garden is then short of EGGP ('transfer amount exceeds balance'). An update also blocks
+   *   `emergencyWithdraw` for those three days, so the app must not offer it.
    */
   emergencyWithdrawOnly?: boolean
   stakingLimit?: number

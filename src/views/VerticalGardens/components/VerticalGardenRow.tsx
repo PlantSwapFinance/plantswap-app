@@ -57,7 +57,7 @@ const VerticalGardenPanel: React.FC<VerticalGardenPanelProps> = ({ verticalGarde
             <HelpTooltip>
               {emergencyWithdrawOnly
                 ? t(
-                    'This garden can no longer pay rewards. Unstaking returns your %symbol% and gives up the pending rewards.',
+                    'Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.',
                     { symbol: stakingToken.symbol },
                   )
                 : t('You must harvest and compound your earnings from this vertical garden.')}

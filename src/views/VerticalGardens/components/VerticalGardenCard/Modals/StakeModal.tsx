@@ -3,6 +3,7 @@ import { useTranslation } from 'contexts/Localization'
 import StakeTokenModal from 'components/PoolList/StakeTokenModal'
 import useTheme from 'hooks/useTheme'
 import { VerticalGarden } from 'state/types'
+import { BIG_ZERO } from 'utils/bigNumber'
 import { getFullDisplayBalance, toSafeBigNumber } from 'utils/formatBalance'
 import { getWithdrawable } from '../../../helpers'
 import useStakeVerticalGarden from '../../../hooks/useStakeVerticalGarden'
@@ -27,7 +28,8 @@ const StakeModal: React.FC<StakeModalProps> = ({
   const { onStake } = useStakeVerticalGarden(vgId)
   const { onUnstake } = useUnstakeVerticalGarden(vgId)
   const { symbol } = stakingToken
-  const withdrawable = getWithdrawable(verticalGarden)
+  // The modal opens once this is known.
+  const withdrawable = getWithdrawable(verticalGarden) ?? BIG_ZERO
 
   const getNotice = () => {
     if (!isRemovingStake) {
@@ -35,7 +37,7 @@ const StakeModal: React.FC<StakeModalProps> = ({
     }
     if (!emergencyWithdrawOnly) return undefined
     const forfeit = t(
-      'This garden can no longer pay rewards. Unstaking returns your %symbol% and gives up the pending rewards.',
+      'Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.',
       { symbol },
     )
     if (withdrawable.gte(toSafeBigNumber(userData?.stakedBalance))) return forfeit

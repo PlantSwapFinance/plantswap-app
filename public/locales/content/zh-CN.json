@@ -406,7 +406,7 @@
   "Deployment and testing": "部署和测试",
   "PlantSwap main wallet, owner of MasterGardener": "PlantSwap 主钱包，MasterGardener 的所有者",
   "The Solidity files are in the [contracts repository](https://github.com/PlantSwapFinance/plantswapfinance-contracts), and the app is in the [frontend repository](https://github.com/PlantSwapFinance/plantswap-app). To report a security problem, use the [contact form](/contact-us) and put “Security” in the subject.": "Solidity 文件位于[合约仓库](https://github.com/PlantSwapFinance/plantswapfinance-contracts)，应用位于[前端仓库](https://github.com/PlantSwapFinance/plantswap-app)。要报告安全问题，请使用[联系表单](/contact-us)，并在主题中注明“Security”。",
-  "A swap on BNB Smart Chain used about {0} gas on {1}. At {2} gwei, that is {3} BNB. Staking and adding liquidity cost about the same or a little more. The fee is always paid in BNB, whatever token you trade.": "在 {1}，BNB Smart Chain 上的一次交换大约使用 {0} gas。按 {2} gwei 计算，即 {3} BNB。质押和添加流动性的成本大致相同或略高。无论您交易哪种代币，费用始终以 BNB 支付。",
+  "The gas price on BNB Smart Chain (BSC) was {0} gwei on {1}. At that price, a swap that uses {2} gas costs about {3} BNB. The calculator on this page reads the current gas price from the network and works out the fee of each action.": "在 {1}，BNB Smart Chain (BSC) 的 gas 价格为 {0} gwei。按此价格，使用 {2} gas 的一次交换大约花费 {3} BNB。本页的计算器会从网络读取当前 gas 价格，并计算每项操作的费用。",
   "Gas used by each PlantSwap action": "每项 PlantSwap 操作使用的 gas",
   "Action": "操作",
   "Gas": "Gas",
@@ -618,5 +618,9 @@
   "Is yield farming better than holding?": "收益挖矿比直接持有更好吗？",
   "Only when the rewards are larger than the impermanent loss. The larger the price gap between the two tokens, the more rewards it takes. If both prices move together, any reward is a gain over holding.": "只有当奖励大于无常损失时才是。两种代币之间的价格差距越大，所需的奖励就越多。如果两种价格同步变动，任何奖励都是相比直接持有的额外收益。",
   "Can I lose money in a farm with a high APR?": "在高 APR 的农场中，我会亏损吗？",
-  "Yes. If both tokens fall, the position falls with them, whatever the APR. A high APR is often paid in a token whose supply is growing, which pushes its price down.": "会。如果两种代币都下跌，无论 APR 多高，头寸都会随之下跌。高 APR 通常以供应量不断增长的代币支付，而这会压低其价格。"
+  "Yes. If both tokens fall, the position falls with them, whatever the APR. A high APR is often paid in a token whose supply is growing, which pushes its price down.": "会。如果两种代币都下跌，无论 APR 多高，头寸都会随之下跌。高 APR 通常以供应量不断增长的代币支付，而这会压低其价格。",
+  "What is the BSC gas price in gwei?": "BSC 的 gas 价格是多少 gwei？",
+  "It was {0} gwei on {1}. It can change at any time, so the calculator on this page asks a BNB Smart Chain node for the current one.": "在 {1} 为 {0} gwei。价格随时可能变化，因此本页的计算器会向 BNB Smart Chain 节点查询当前价格。",
+  "How much is {0} gwei in BNB?": "{0} gwei 等于多少 BNB？",
+  "One gwei is {0} BNB, a billionth of a BNB. Gas prices are given in gwei because the amounts are so small.": "1 gwei 等于 {0} BNB，即十亿分之一 BNB。由于金额很小，gas 价格以 gwei 表示。"
 }

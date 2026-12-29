@@ -36,7 +36,7 @@ export interface GlossaryTerm {
   definition: string
 }
 
-export type ContentTool = 'impermanent-loss' | 'apr-to-apy' | 'price-impact' | 'yield-farming'
+export type ContentTool = 'impermanent-loss' | 'apr-to-apy' | 'price-impact' | 'yield-farming' | 'gas-fee'
 
 /** One page of content. The same object feeds the React view, the prerendered HTML, the Markdown file and JSON-LD. */
 export interface PageContent {

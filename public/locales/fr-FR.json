@@ -1577,7 +1577,7 @@
   "Swap BEP-20 Tokens on BNB Smart Chain": "Swapper des jetons BEP-20 sur BNB Smart Chain",
   "Farms — Stake PLANT-BNB LP to Earn PLANT": "Fermes : stakez des LP PLANT-BNB, gagnez des PLANT",
   "Gardens — Stake PLANT to Earn PLANT": "Jardins : stakez des PLANT, gagnez des PLANT",
-  "Vertical Gardens — Withdraw Your Stake": "Jardins verticaux : retirez votre dépôt",
+  "Vertical Gardens — Withdraw Your Stake": "Jardins verticaux : retirez votre dépôt",
   "Collectibles Farm — Stake NFTs to Earn PLANT": "Ferme de NFT : stakez des NFT, gagnez des PLANT",
   "Finished Pools — Withdraw Your Tokens": "Pools terminés : retirez vos jetons",
   "Collectibles — PlantSwap Gardener NFTs": "NFT à collectionner : les Gardeners de PlantSwap",
@@ -2631,6 +2631,6 @@
   "Learn How to Connect": "Apprendre à se connecter",
   "This garden can no longer pay rewards. Unstaking returns your %symbol% and gives up the pending rewards.": "Ce jardin ne peut plus verser de récompenses. Le retrait vous rend vos %symbol% et vous fait renoncer aux récompenses en attente.",
   "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "Le jardin ne peut rendre que %amount% %symbol% pour le moment. Le reste de votre dépôt y reste.",
-  "Your %symbol% is back in your wallet!": "Vos %symbol% sont de retour dans votre portefeuille !",
+  "Your %symbol% is back in your wallet!": "Vos %symbol% sont de retour dans votre portefeuille !",
   "No vertical garden is open. To withdraw a stake, open the Finished tab.": "Aucun jardin vertical n'est ouvert. Pour retirer un dépôt, ouvrez l'onglet Terminé."
 }

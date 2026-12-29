@@ -18,12 +18,13 @@ const verticalGardens: VerticalGardenConfig[] = [
     verticalGardenCategory: VerticalGardenCategory.PANCAKE,
     harvest: true,
     sortOrder: 1,
-    isFinished: false,
+    isFinished: true,
+    emergencyWithdrawOnly: true,
     depositFee: 100, // 1%
     rewardCut: 1500, // 15%
     rewardCutSplitDevelopmentFund: 50, // 50% of 15%
     rewardCutSplitBuyPlantAndBurn: 50, // 50% of 15%
-    displayOnHomePage: true,
+    displayOnHomePage: false,
   },
   {
     vgId: 1,
@@ -41,6 +42,7 @@ const verticalGardens: VerticalGardenConfig[] = [
     harvest: true,
     sortOrder: 1,
     isFinished: true,
+    emergencyWithdrawOnly: true,
     depositFee: 100, // 1%
     rewardCut: 1500, // 15%
     rewardCutSplitDevelopmentFund: 50, // 50% of 15%
@@ -107,6 +109,7 @@ const verticalGardens: VerticalGardenConfig[] = [
     harvest: true,
     sortOrder: 5,
     isFinished: true,
+    emergencyWithdrawOnly: true,
     depositFee: 100, // 1%
     rewardCut: 1500, // 15%
     rewardCutSplitDevelopmentFund: 50, // 50% of 15%

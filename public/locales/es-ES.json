@@ -1577,7 +1577,7 @@
   "Swap BEP-20 Tokens on BNB Smart Chain": "Intercambiar tokens BEP-20 en BNB Smart Chain",
   "Farms — Stake PLANT-BNB LP to Earn PLANT": "Granjas — Haz staking de LP PLANT-BNB para ganar PLANT",
   "Gardens — Stake PLANT to Earn PLANT": "Jardines — Haz staking de PLANT para ganar PLANT",
-  "Vertical Gardens — Stake CAKE for PLANT": "Jardines verticales — Haz staking de CAKE para ganar PLANT",
+  "Vertical Gardens — Withdraw Your Stake": "Jardines verticales — Retira tu depósito",
   "Collectibles Farm — Stake NFTs to Earn PLANT": "Granja de coleccionables — Haz staking de NFT para ganar PLANT",
   "Finished Pools — Withdraw Your Tokens": "Pools finalizados — Retira tus tokens",
   "Collectibles — PlantSwap Gardener NFTs": "Coleccionables — NFT de los Gardeners de PlantSwap",
@@ -2302,7 +2302,7 @@
   "Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.": "Intercambia tokens BEP-20 en BNB Smart Chain desde tu propio monedero. PlantSwap envía las operaciones a través de PancakeSwap V2 y no agrega ninguna comisión propia.",
   "Stake PLANT-BNB LP tokens to earn PLANT on BNB Smart Chain. See which farms pay rewards, their share of the emission, fees and risks.": "Haz staking de tokens LP PLANT-BNB para ganar PLANT en BNB Smart Chain. Consulta qué granjas pagan recompensas, su parte de la emisión, las comisiones y los riesgos.",
   "Stake a single token in a PlantSwap garden to earn PLANT. No lock and no deposit fee in the PLANT Garden. Compare the gardens and their fees.": "Haz staking de un solo token en un jardín de PlantSwap para ganar PLANT. Sin bloqueo ni comisión de depósito en el Jardín de PLANT. Compara los jardines y sus comisiones.",
-  "Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.": "Los jardines verticales ponen el token de un socio en staking en otra plataforma mientras ganan PLANT. Consulta el jardín de CAKE abierto, su comisión de depósito, la parte retenida de las recompensas y el contrato.",
+  "PlantSwap’s vertical gardens are finished. Withdraw the tokens you staked, and see the fees, reward cut and contract of each garden.": "Los jardines verticales de PlantSwap han finalizado. Retira los tokens que pusiste en staking y consulta las comisiones, la parte retenida de las recompensas y el contrato de cada jardín.",
   "Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.": "Haz staking de un NFT Gardener de PlantSwap en BNB Smart Chain para ganar PLANT. Cómo funciona la Granja de coleccionables, su parte de las recompensas y las direcciones de los contratos.",
   "The PlantSwap Pools ended on May 31, 2021. Withdraw tokens you left in the PLANT, BUSD or CAKE pool, and find where to stake PLANT today.": "Los Pools de PlantSwap terminaron el 31 de mayo de 2021. Retira los tokens que dejaste en el pool de PLANT, BUSD o CAKE y descubre dónde hacer staking de PLANT hoy.",
   "Browse the PlantSwap Gardeners, the project’s NFT collection on BNB Smart Chain. Use one as a profile picture or stake it to earn PLANT.": "Explora los Gardeners de PlantSwap, la colección de NFT del proyecto en BNB Smart Chain. Usa uno como foto de perfil o haz staking con él para ganar PLANT.",
@@ -2628,5 +2628,9 @@
   "Gardeners": "Gardeners",
   "This collectibles farm accepts all Gardeners.": "Esta granja de coleccionables acepta todos los Gardeners.",
   "Haven't got a crypto wallet yet?": "¿Aún no tienes un monedero de criptomonedas?",
-  "Learn How to Connect": "Aprende a conectarte"
+  "Learn How to Connect": "Aprende a conectarte",
+  "This garden can no longer pay rewards. Unstaking returns your %symbol% and gives up the pending rewards.": "Este jardín ya no puede pagar recompensas. Al retirar recuperas tus %symbol% y renuncias a las recompensas pendientes.",
+  "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "El jardín solo puede devolver %amount% %symbol% en este momento. El resto de tu depósito se queda en él.",
+  "Your %symbol% is back in your wallet!": "¡Tus %symbol% están de vuelta en tu monedero!",
+  "No vertical garden is open. To withdraw a stake, open the Finished tab.": "No hay ningún jardín vertical abierto. Para retirar un depósito, abre la pestaña Finalizado."
 }

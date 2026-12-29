@@ -5,7 +5,7 @@ import useVerticalGardenPrices from './useVerticalGardenPrices'
 
 /** What the wallet can harvest from a garden. One harvest pays both rewards, so either modal sends the same one. */
 const useVerticalGardenEarnings = (verticalGarden: VerticalGarden) => {
-  const { vgId, stakingRewardToken, verticalEarningToken, userData } = verticalGarden
+  const { vgId, stakingRewardToken, verticalEarningToken, userData, emergencyWithdrawOnly } = verticalGarden
   const { rewardTokenPrice, plantPrice } = useVerticalGardenPrices(verticalGarden)
 
   const withModal = (token: typeof stakingRewardToken, pending: typeof userData.estimateReward, price: number) => {
@@ -14,7 +14,8 @@ const useVerticalGardenEarnings = (verticalGarden: VerticalGarden) => {
       token,
       price,
       earnings,
-      harvestModal: (
+      // Left out where the contract rejects every harvest.
+      harvestModal: emergencyWithdrawOnly ? undefined : (
         <CollectModal
           formattedBalance={earnings.formattedBalance}
           fullBalance={earnings.fullBalance}

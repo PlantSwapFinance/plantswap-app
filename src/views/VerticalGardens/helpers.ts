@@ -12,6 +12,16 @@ export const earnsPlant = (verticalGarden: VerticalGarden): boolean =>
 export const isStaked = (verticalGarden: VerticalGarden): boolean =>
   toSafeBigNumber(verticalGarden.userData?.stakedBalance).gt(0)
 
+/**
+ * The most the wallet can withdraw now. An emergency withdrawal is paid from the garden's stake
+ * in the other protocol's pool, and reverts when that holds less.
+ */
+export const getWithdrawable = ({ userData, emergencyWithdrawOnly, pooledStake }: VerticalGarden): BigNumber => {
+  const staked = toSafeBigNumber(userData?.stakedBalance)
+  if (!emergencyWithdrawOnly || pooledStake === undefined) return staked
+  return BigNumber.min(staked, toSafeBigNumber(pooledStake))
+}
+
 /** What the garden pays, and what it takes. */
 export const getTitles = (verticalGarden: VerticalGarden, t: ContextApi['t']): { title: string; subtitle: string } => {
   const { stakingToken, stakingRewardToken, verticalEarningToken } = verticalGarden

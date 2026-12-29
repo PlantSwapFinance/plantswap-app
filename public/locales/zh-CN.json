@@ -1577,7 +1577,7 @@
   "Swap BEP-20 Tokens on BNB Smart Chain": "在 BNB Smart Chain 上交换 BEP-20 代币",
   "Farms — Stake PLANT-BNB LP to Earn PLANT": "农场 — 质押 PLANT-BNB LP 赚取 PLANT",
   "Gardens — Stake PLANT to Earn PLANT": "花园 — 质押 PLANT 赚取 PLANT",
-  "Vertical Gardens — Stake CAKE for PLANT": "垂直花园 — 质押 CAKE 赚取 PLANT",
+  "Vertical Gardens — Withdraw Your Stake": "垂直花园 — 提取您的质押",
   "Collectibles Farm — Stake NFTs to Earn PLANT": "收藏品农场 — 质押 NFT 赚取 PLANT",
   "Finished Pools — Withdraw Your Tokens": "已结束的资金池 — 提取您的代币",
   "Collectibles — PlantSwap Gardener NFTs": "收藏品 — PlantSwap Gardener NFT",
@@ -2302,7 +2302,7 @@
   "Swap BEP-20 tokens on BNB Smart Chain from your own wallet. PlantSwap routes trades through PancakeSwap V2 and adds no fee of its own.": "用您自己的钱包在 BNB Smart Chain 上交换 BEP-20 代币。PlantSwap 通过 PancakeSwap V2 执行交易，自身不收取任何费用。",
   "Stake PLANT-BNB LP tokens to earn PLANT on BNB Smart Chain. See which farms pay rewards, their share of the emission, fees and risks.": "质押 PLANT-BNB LP 代币，在 BNB Smart Chain 上赚取 PLANT。查看哪些农场支付奖励、它们在发行量中的份额、费用和风险。",
   "Stake a single token in a PlantSwap garden to earn PLANT. No lock and no deposit fee in the PLANT Garden. Compare the gardens and their fees.": "在 PlantSwap 花园中质押单一代币以赚取 PLANT。PLANT 花园没有锁定期，也没有存入费用。比较各个花园及其费用。",
-  "Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.": "垂直花园将合作方代币质押到另一个平台，同时赚取 PLANT。查看仍开放的 CAKE 花园、其存入费用、奖励抽成和合约。",
+  "PlantSwap’s vertical gardens are finished. Withdraw the tokens you staked, and see the fees, reward cut and contract of each garden.": "PlantSwap 的垂直花园均已结束。提取您质押的代币，并查看每个花园的费用、奖励抽成和合约。",
   "Stake a PlantSwap Gardener NFT on BNB Smart Chain to earn PLANT. How the Collectibles Farm works, its reward share and the contract addresses.": "在 BNB Smart Chain 上质押 PlantSwap Gardener NFT 以赚取 PLANT。了解收藏品农场的运作方式、奖励份额和合约地址。",
   "The PlantSwap Pools ended on May 31, 2021. Withdraw tokens you left in the PLANT, BUSD or CAKE pool, and find where to stake PLANT today.": "PlantSwap 资金池已于 2021年5月31日结束。提取您留在 PLANT、BUSD 或 CAKE 资金池中的代币，并了解如今在哪里质押 PLANT。",
   "Browse the PlantSwap Gardeners, the project’s NFT collection on BNB Smart Chain. Use one as a profile picture or stake it to earn PLANT.": "浏览 PlantSwap Gardeners，即本项目在 BNB Smart Chain 上的 NFT 系列。可用作个人资料照片，或质押以赚取 PLANT。",
@@ -2628,5 +2628,9 @@
   "Gardeners": "Gardeners",
   "This collectibles farm accepts all Gardeners.": "此收藏品农场接受所有 Gardener。",
   "Haven't got a crypto wallet yet?": "还没有加密钱包？",
-  "Learn How to Connect": "了解如何连接"
+  "Learn How to Connect": "了解如何连接",
+  "This garden can no longer pay rewards. Unstaking returns your %symbol% and gives up the pending rewards.": "此花园已无法再支付奖励。取消质押会退还您的 %symbol%，同时放弃待领取的奖励。",
+  "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "该花园目前只能退还 %amount% %symbol%。其余质押仍留在花园中。",
+  "Your %symbol% is back in your wallet!": "您的 %symbol% 已返回您的钱包！",
+  "No vertical garden is open. To withdraw a stake, open the Finished tab.": "目前没有开放的垂直花园。要提取质押，请打开“已结束”标签页。"
 }

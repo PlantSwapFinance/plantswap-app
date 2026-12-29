@@ -77,6 +77,11 @@ export interface VerticalGardenConfig {
   harvest?: boolean
   sortOrder?: number
   isFinished?: boolean
+  /**
+   * The protocol the garden stakes in stopped paying it. The contract requires a reward on each update
+   * ('No rewardTokenGained'), so deposit, withdraw, harvest and compound revert. Only `emergencyWithdraw` works.
+   */
+  emergencyWithdrawOnly?: boolean
   stakingLimit?: number
   depositFee?: number
   rewardCut?: number

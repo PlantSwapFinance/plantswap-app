@@ -1,5 +1,5 @@
 import React from 'react'
-import { CogIcon, IconButton, useModal } from '@plantswap/uikit'
+import { CogIcon, IconButton, Text, useModal } from '@plantswap/uikit'
 import { useTranslation } from 'contexts/Localization'
 import { formatAmount, formatUsd, getFarmStats, toAmount } from 'components/FarmView/helpers'
 import { getEarnings } from 'components/PoolList/earnings'
@@ -105,6 +105,12 @@ const VerticalGardens: React.FC = () => {
       isLoadingStakes={Boolean(account) && !userDataLoaded}
       searchPlaceholder="Search Vertical Gardens"
       finishedNotice={t('These verticalGardens are no longer distributing rewards. Please unstake your tokens.')}
+      notice={
+        !list.showFinished &&
+        verticalGardens.every(({ isFinished }) => isFinished) && (
+          <Text mb="32px">{t('No vertical garden is open. To withdraw a stake, open the Finished tab.')}</Text>
+        )
+      }
       action={
         account && isMasterGardenerOwner ? (
           <IconButton variant="secondary" onClick={onManageVerticalGardens} aria-label={t('Manage Vertical Gardens')}>

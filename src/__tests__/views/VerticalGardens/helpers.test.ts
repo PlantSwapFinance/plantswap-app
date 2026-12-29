@@ -1,6 +1,12 @@
 import BigNumber from 'bignumber.js'
 import { VerticalGarden } from 'state/types'
-import { earnsPlant, getTitles, getTokenPrices, getVerticalGardenAprs } from 'views/VerticalGardens/helpers'
+import {
+  earnsPlant,
+  getTitles,
+  getTokenPrices,
+  getVerticalGardenAprs,
+  getWithdrawable,
+} from 'views/VerticalGardens/helpers'
 
 const token = (symbol: string) => ({ symbol, decimals: 18 })
 
@@ -137,5 +143,26 @@ describe('getTitles', () => {
 
     expect(earnsPlant(garden())).toBe(false)
     expect(getTitles(garden(), t).title).toBe('Earn CAKE')
+  })
+})
+
+describe('getWithdrawable', () => {
+  const staked = (overrides: Partial<VerticalGarden>) =>
+    garden({ userData: { stakedBalance: new BigNumber(3) } as VerticalGarden['userData'], ...overrides })
+
+  it('is the whole stake in a garden that withdraws normally', () => {
+    expect(getWithdrawable(staked({ pooledStake: new BigNumber(1) })).toNumber()).toBe(3)
+  })
+
+  it('stops at what the pool holds when only the emergency withdrawal works', () => {
+    const withPool = (pooledStake?: BigNumber) =>
+      getWithdrawable(staked({ emergencyWithdrawOnly: true, pooledStake })).toNumber()
+    expect(withPool(new BigNumber(1))).toBe(1)
+    expect(withPool(new BigNumber(10))).toBe(3)
+    expect(withPool(undefined)).toBe(3)
+  })
+
+  it('is zero without a wallet', () => {
+    expect(getWithdrawable(garden({ emergencyWithdrawOnly: true })).toNumber()).toBe(0)
   })
 })

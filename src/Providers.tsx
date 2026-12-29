@@ -9,6 +9,7 @@ import { getLibrary } from 'utils/web3React'
 import { LanguageProvider } from 'contexts/Localization'
 import { RefreshContextProvider } from 'contexts/RefreshContext'
 import { EffectsProvider } from 'components/Effects3D'
+import UikitLabels from 'components/UikitLabels'
 import { BnbBalanceProvider } from 'contexts/BnbBalanceContext'
 import { ToastsProvider } from 'contexts/ToastsContext'
 import { migrateLegacyLocalStorage } from 'state/persistence/migrateLegacyStorage'
@@ -44,7 +45,9 @@ const Providers: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
                       }}
                     >
                       <EffectsProvider>
-                        <ModalProvider>{children}</ModalProvider>
+                        <UikitLabels>
+                          <ModalProvider>{children}</ModalProvider>
+                        </UikitLabels>
                       </EffectsProvider>
                     </ErrorBoundary>
                   </BnbBalanceProvider>

@@ -4080,8 +4080,8 @@ __metadata:
   linkType: hard
 
 "@react-three/postprocessing@npm:^3.0.0":
-  version: 3.2.3
-  resolution: "@react-three/postprocessing@npm:3.2.3"
+  version: 3.2.4
+  resolution: "@react-three/postprocessing@npm:3.2.4"
   dependencies:
     maath: "npm:^0.10.8"
     n8ao: "npm:^2.0.0"
@@ -4090,7 +4090,7 @@ __metadata:
     postprocessing: ^6.36.0
     react: ^19.0.0
     three: ">= 0.156.0"
-  checksum: 10c0/ace99ecd64a0986e644827764b0d507aa1f78b5487c0e306f5daad0db996132ce7d064c1bfe258fa5d7800003f8bbe2889e12bf8bc42b7e2bf6083d7a1cc5831
+  checksum: 10c0/a471929fddb5d40cb559e0bd0180eb21f68ddddcf4c033ace9d8b4ed10f86781bb35add87c7aef67c4301639c991ee06e19070da765f255c980fa40028f67244
   languageName: node
   linkType: hard
 

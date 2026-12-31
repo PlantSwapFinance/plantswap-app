@@ -3,17 +3,14 @@ import BigNumber from 'bignumber.js'
 import { AddIcon, Flex, Heading, IconButton, MinusIcon } from '@plantswap/uikit'
 import Balance from 'components/Balance'
 import { useTranslation } from 'contexts/Localization'
-import { useLpTokenPrice, usePriceCakeBusd } from 'state/farms/hooks'
+import { useLpTokenPrice } from 'state/farms/hooks'
 import { Farm } from 'state/types'
 import { getBalanceNumber } from 'utils/formatBalance'
-import { formatStakedBalance, getQuoteTokenPrice } from './helpers'
+import { formatStakedBalance } from './helpers'
 
 /** What the wallet has staked, with its value. */
 export const StakedAmount: React.FC<{ farm: Farm; stakedBalance: BigNumber }> = ({ farm, stakedBalance }) => {
-  const lpPrice = useLpTokenPrice(farm.lpSymbol)
-  const cakePrice = usePriceCakeBusd()
-  // A garden stakes the token itself: there is no LP supply to work a price out of.
-  const tokenPrice = farm.isTokenOnly ? getQuoteTokenPrice(farm, cakePrice) : lpPrice
+  const tokenPrice = useLpTokenPrice(farm.lpSymbol)
 
   return (
     <Flex flexDirection="column" alignItems="flex-start">

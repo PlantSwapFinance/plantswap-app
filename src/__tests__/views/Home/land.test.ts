@@ -61,10 +61,11 @@ describe('sizes on the land', () => {
 
 describe('positions', () => {
   it('has one per staked farm or garden, with the amounts of their cards', () => {
-    const positions = getFarmPositions(
-      [farm(4, '12.34567', '3.21099'), farm(5, '0', '0'), farm(10, '0.00001234', '0', { multiplier: '0X' })],
-      CAKE_PRICE,
-    )
+    const positions = getFarmPositions([
+      farm(4, '12.34567', '3.21099'),
+      farm(5, '0', '0'),
+      farm(10, '0.00001234', '0', { multiplier: '0X' }),
+    ])
     expect(positions.map(({ kind, sourceId, href }) => [kind, sourceId, href])).toEqual([
       ['farm', 4, '/farms'],
       ['garden', 10, '/gardens/history'],
@@ -82,25 +83,22 @@ describe('positions', () => {
       quoteToken: { ...config.quoteToken, busdPrice },
     })
     const pool = { lpTotalSupply: wei('100'), quoteTokenAmountTotal: '50' }
-    const positions = getFarmPositions(
-      // The price the farms store has for CAKE is not used.
-      [
-        priced(farm(4, '10', '0', pool), '400'),
-        priced(farm(7, '4', '0'), '1'),
-        priced(farm(12, '10', '0', pool), '99999'),
-      ],
-      CAKE_PRICE,
-    )
+    const positions = getFarmPositions([
+      priced(farm(4, '10', '0', pool), '400'),
+      priced(farm(7, '4', '0'), '1'),
+      priced(farm(12, '10', '0', pool), '2'),
+    ])
     // 50 BNB at $400, twice, is $40000 for 100 LP.
     expect(positions.map(({ stakeUsd }) => stakeUsd)).toEqual([4000, 4, 20])
     expect(getTotalUsd(positions)).toBe(4024)
   })
 
   it('has no value, rather than a wrong one, before the prices arrive', () => {
-    const positions = getFarmPositions(
-      [farm(4, '10', '0'), farm(4, '10', '0', { lpTotalSupply: '0' }), farm(0, '1', '0')],
-      CAKE_PRICE,
-    )
+    const positions = getFarmPositions([
+      farm(4, '10', '0'),
+      farm(4, '10', '0', { lpTotalSupply: '0' }),
+      farm(0, '1', '0'),
+    ])
     expect(positions.map(({ stakeUsd }) => stakeUsd)).toEqual([undefined, undefined, undefined])
   })
 
@@ -150,7 +148,7 @@ describe('the layout', () => {
 
 describe('the scene', () => {
   it('draws one crop per position', () => {
-    const positions = getFarmPositions([farm(4, '1', '0'), farm(10, '1', '2')], CAKE_PRICE)
+    const positions = getFarmPositions([farm(4, '1', '0'), farm(10, '1', '2')])
     const scene = toLandScene('0xabc', positions)
     expect(scene.crops.map(({ id }) => id)).toEqual(positions.map(({ id }) => id))
     expect(scene.crops[0].ripeness).toBe(0)

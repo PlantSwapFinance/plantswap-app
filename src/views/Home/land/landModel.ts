@@ -107,10 +107,9 @@ const formatGardenAmount = (amount: number): string =>
 const toUsd = (value: BigNumber): number | undefined => (value.isFinite() && value.gt(0) ? value.toNumber() : undefined)
 
 /** Undefined until the farm's public data has been fetched. */
-const getFarmStakeUsd = (farm: Farm, staked: BigNumber, cakePrice: BigNumber): number | undefined => {
+const getFarmStakeUsd = (farm: Farm, staked: BigNumber): number | undefined => {
   const amount = getBalanceAmount(staked)
-  // The farms store has a wrong price for CAKE as a quote token. The pages use `cakePrice` for it too.
-  const quotePrice = farm.quoteToken.symbol === 'CAKE' ? cakePrice : new BigNumber(farm.quoteToken.busdPrice ?? 0)
+  const quotePrice = new BigNumber(farm.quoteToken.busdPrice ?? 0)
   // The quote token of a garden is the staked token itself.
   if (farm.isTokenOnly) return toUsd(amount.times(quotePrice))
   // What the pair holds of its quote token, twice: both halves of a pair are worth the same.
@@ -120,7 +119,7 @@ const getFarmStakeUsd = (farm: Farm, staked: BigNumber, cakePrice: BigNumber): n
   return toUsd(pairUsd.div(supply).times(amount))
 }
 
-const toFarmPosition = (farm: Farm, cakePrice: BigNumber): LandPosition => {
+const toFarmPosition = (farm: Farm): LandPosition => {
   const staked = new BigNumber(farm.userData?.stakedBalance ?? 0)
   const earned = getBalanceAmount(farm.userData?.earnings)
   const page = farm.isTokenOnly ? '/gardens' : '/farms'
@@ -135,7 +134,7 @@ const toFarmPosition = (farm: Farm, cakePrice: BigNumber): LandPosition => {
       text: formatFarmStake(staked),
       symbol: farm.isTokenOnly ? farm.token.symbol : 'LP',
     },
-    stakeUsd: getFarmStakeUsd(farm, staked, cakePrice),
+    stakeUsd: getFarmStakeUsd(farm, staked),
     rewards: [{ amount: earned.toNumber(), text: earned.toFixed(3, BigNumber.ROUND_DOWN), symbol: 'PLANT' }],
     canHarvest: earned.gt(0),
   }
@@ -173,8 +172,8 @@ const toVerticalGardenPosition = (garden: VerticalGarden, cakePrice: BigNumber):
 
 const isStaked = (balance: BigNumber | string | undefined): boolean => new BigNumber(balance ?? 0).gt(0)
 
-export const getFarmPositions = (farms: Farm[], cakePrice: BigNumber): LandPosition[] =>
-  farms.filter(({ userData }) => isStaked(userData?.stakedBalance)).map((farm) => toFarmPosition(farm, cakePrice))
+export const getFarmPositions = (farms: Farm[]): LandPosition[] =>
+  farms.filter(({ userData }) => isStaked(userData?.stakedBalance)).map(toFarmPosition)
 
 export const getVerticalGardenPositions = (gardens: VerticalGarden[], cakePrice: BigNumber): LandPosition[] =>
   gardens

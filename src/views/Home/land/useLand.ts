@@ -83,7 +83,7 @@ const useLand = (burned: number | undefined): Land => {
 
   const positions = useMemo(
     () => [
-      ...(hasFarms ? getFarmPositions(farms, cakePrice) : []),
+      ...(hasFarms ? getFarmPositions(farms) : []),
       ...(hasGardens ? getVerticalGardenPositions(gardens, cakePrice) : []),
     ],
     // `cakePrice` is a new object on every render.

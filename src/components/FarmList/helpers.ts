@@ -11,7 +11,6 @@ import { FarmListTab, FarmSortOption, FarmWithStakedValue } from './types'
 
 export interface FarmPrices {
   plantPrice: BigNumber
-  cakePrice: BigNumber
   blocksPerYear: number
 }
 
@@ -40,19 +39,16 @@ export const hasStake = (farm: Farm): boolean => new BigNumber(farm.userData?.st
 export const getFarmsOfTab = (farms: Farm[], isTokenOnly: boolean, tab: FarmListTab): Farm[] =>
   farms.filter((farm) => !!farm.isTokenOnly === isTokenOnly && getFarmTab(farm) === tab)
 
-/** USD price of a farm's quote token, which for a garden is the staked token itself. */
-export const getQuoteTokenPrice = ({ quoteToken }: Farm, cakePrice: BigNumber): BigNumber =>
-  quoteToken.symbol === 'CAKE' ? cakePrice : new BigNumber(quoteToken.busdPrice ?? 0)
-
 /** Adds the liquidity and the APRs. A farm that has not loaded yet is returned as it is. */
 export const withYield = (
   farm: Farm,
-  { plantPrice, cakePrice, blocksPerYear }: FarmPrices,
+  { plantPrice, blocksPerYear }: FarmPrices,
   isLive: boolean,
 ): FarmWithStakedValue => {
   if (!farm.lpTotalInQuoteToken || !farm.quoteToken.busdPrice) return farm
 
-  const liquidity = new BigNumber(farm.lpTotalInQuoteToken).times(getQuoteTokenPrice(farm, cakePrice))
+  // The quote token of a garden is the staked token itself.
+  const liquidity = new BigNumber(farm.lpTotalInQuoteToken).times(farm.quoteToken.busdPrice)
   const { plantRewardsApr, lpRewardsApr } = isLive
     ? getFarmApr(new BigNumber(farm.poolWeight), plantPrice, liquidity, farm.lpAddresses[ChainId.BSC], blocksPerYear)
     : { plantRewardsApr: 0, lpRewardsApr: 0 }

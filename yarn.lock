@@ -7966,9 +7966,9 @@ __metadata:
   linkType: hard
 
 "bignumber.js@npm:^11.0.0":
-  version: 11.1.5
-  resolution: "bignumber.js@npm:11.1.5"
-  checksum: 10c0/8e829402c6c190d92becb2495d62581c66f170deae99f43ae859e54cdc586d4375c752131d07f60fcc709b84c9ca4c362623c97f3703629e69792c7bb1def00c
+  version: 11.2.0
+  resolution: "bignumber.js@npm:11.2.0"
+  checksum: 10c0/f96e60ddb62508182764302c3489824eb976bf3927e257dadff19bbe49aff23665a13953ed683363914555788671343b9f02b80dfc91a3e3bb1b7b601e43f5d3
   languageName: node
   linkType: hard
 

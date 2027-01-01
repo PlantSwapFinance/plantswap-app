@@ -22,6 +22,9 @@ export const MESSAGE_TEMPLATES = [
   'Add %pair% liquidity',
   'Remove %amountA% %symbolA% and %amountB% %symbolB%',
   // Staking
+  'Stake PLANT in a fixed term garden',
+  'Withdraw PLANT from a fixed term garden',
+  'Harvest a fixed term garden',
   'Stake %amount% %symbol% in Vertical Garden',
   'Stake %amount% %symbol%',
   'Stake %symbol%',

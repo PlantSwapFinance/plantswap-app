@@ -16166,8 +16166,8 @@ __metadata:
   linkType: hard
 
 "react-window@npm:^2.0.0":
-  version: 2.5.7
-  resolution: "react-window@npm:2.5.7"
+  version: 2.5.8
+  resolution: "react-window@npm:2.5.8"
   peerDependencies:
     "@types/react": ^18.2.6 || ^19.0.0
     react: ^18.0.0 || ^19.0.0
@@ -16175,7 +16175,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/185f929d0d7e274df5a98c7de91c8f93c361c2f53dc9916a590b2f8a477f67d524914b6a7e6cc54ef77662a637119da6c3957a6b99411f0306819617f64c5547
+  checksum: 10c0/6c5c717a238493bd4401cf56d82304ff61d665c6e3029524d8f21465c916f13495e6b32f39052529ed61577f3e532931662d4b5279b08db051a50ca749eb19af
   languageName: node
   linkType: hard
 

@@ -5,6 +5,7 @@ import FarmList from 'components/FarmList'
 import PageHeader from 'components/PageHeader'
 import { useTranslation } from 'contexts/Localization'
 import ManageFarmsModal from '../Farms/components/ManageFarmsModal'
+import FixedTermGardens from './fixedTerm/FixedTermGardens'
 
 /** The pools that stake a single token. They are in the same contract as the farms. */
 const Gardens: React.FC = () => {
@@ -40,6 +41,7 @@ const Gardens: React.FC = () => {
           </Flex>
         </Flex>
       </PageHeader>
+      <FixedTermGardens />
       <FarmList isTokenOnly onManage={onManageGardens} />
     </>
   )

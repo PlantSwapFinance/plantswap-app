@@ -12,6 +12,7 @@ import {
   getPlantswapGardenersContract,
   getFoundationNonProfitContract,
   getFixedPriceSaleContract,
+  getFixedTermGardenContract,
   getGardeningSchoolNftContract,
   getMasterGardeningSchoolNftContract,
   getPointsRewardSchoolNftContract,
@@ -95,6 +96,9 @@ export const usePlant = () => useContractWithOptionalSigner(getPlantContract)
 export const useMasterchef = () => useContractWithOptionalSigner(getMasterchefContract)
 
 export const useVerticalGarden = (id: number) => useContractWithOptionalSigner(getVerticalGardenContract, id)
+
+export const useFixedTermGarden = (address: string) =>
+  useContractWithOptionalSigner(getFixedTermGardenContract, address)
 
 export const useCollectiblesFarm = () => useContractWithOptionalSigner(getCollectiblesFarmContract)
 

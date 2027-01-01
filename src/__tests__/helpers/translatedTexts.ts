@@ -9,6 +9,7 @@ import {
   NETWORK_SETUP,
 } from 'config/constants/documentation'
 import { PROJECT_FAQ } from 'config/constants/faq'
+import fixedTermGardens from 'config/constants/fixedTermGardens'
 import { FUND_SOURCE, FUND_SPLIT, FUND_SPLIT_ANSWER, FUND_SPLIT_TITLE, FUND_TITLE } from 'config/constants/fundContent'
 import { DEFAULT_META, INDEXABLE_ROUTES } from 'config/constants/meta'
 import nfts from 'config/constants/nfts'
@@ -108,5 +109,6 @@ export const CONSTANT_TEXTS: string[] = [
   ...DOCS_GUIDES.flatMap(({ name, description }) => [name, description]),
   ...nfts.flatMap(({ description, requirement }) => [description, requirement]).filter(Boolean),
   ...[...campaigns, ...tasks].map(({ title }) => title).filter((title) => typeof title === 'string'),
+  ...fixedTermGardens.map(({ label }) => label),
   ...teams.map(({ description }) => description),
 ]

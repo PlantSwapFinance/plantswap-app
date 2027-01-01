@@ -29,6 +29,7 @@ import plantAbi from 'config/abi/plant.json'
 import masterGardener from 'config/abi/masterchef.json'
 import verticalGardens from 'config/abi/verticalGardens.json'
 import plantswapCollectiblesFarming from 'config/abi/plantswapCollectiblesFarming.json'
+import fixedTermGardenAbi from 'config/abi/fixedTermGarden.json'
 import collectiblesFarmingPool from 'config/abi/collectiblesFarmingPool.json'
   // GardenV1
 import sousChef from 'config/abi/sousChef.json'
@@ -75,6 +76,9 @@ export const getVerticalGardenContract = (id: number, signer?: Signer | Provider
   const config = verticalGardensConfig.find((verticalGarden) => verticalGarden.vgId === id)
   const abi = verticalGardens
   return getContract(abi, getAddress(config.verticalGardenContractAddress), signer)
+}
+export const getFixedTermGardenContract = (address: string, signer?: Signer | Provider) => {
+  return getContract(fixedTermGardenAbi, address, signer)
 }
 export const getCollectiblesFarmContract = (signer?: Signer | Provider) => {
   const abi = plantswapCollectiblesFarming

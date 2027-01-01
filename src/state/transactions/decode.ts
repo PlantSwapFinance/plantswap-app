@@ -2,10 +2,12 @@ import { ChainId, WNATIVE } from '@pancakeswap/sdk'
 import { Interface } from 'ethers'
 import contracts from 'config/constants/contracts'
 import pools from 'config/constants/pools'
+import fixedTermGardens from 'config/constants/fixedTermGardens'
 import verticalGardens from 'config/constants/verticalGardens'
 import { PoolCategory } from 'config/constants/types'
 import { ROUTER_ADDRESS } from 'config/constants'
 import masterchefAbi from 'config/abi/masterchef.json'
+import fixedTermGardenAbi from 'config/abi/fixedTermGarden.json'
 import verticalGardensAbi from 'config/abi/verticalGardens.json'
 import plantswapCollectiblesFarmingAbi from 'config/abi/plantswapCollectiblesFarming.json'
 import plantswapGardenersAbi from 'config/abi/plantswapGardeners.json'
@@ -102,6 +104,10 @@ const registry = (chainId: number): ContractEntry[] => {
 
   verticalGardens.forEach((garden) => {
     add(pick(garden.verticalGardenContractAddress, chainId), `verticalGarden ${garden.vgId}`, [verticalGardensAbi])
+  })
+
+  fixedTermGardens.forEach((garden) => {
+    add(pick(garden.contractAddress, chainId), `fixedTermGarden ${garden.id}`, [fixedTermGardenAbi])
   })
 
   return entries

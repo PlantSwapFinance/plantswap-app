@@ -17732,9 +17732,9 @@ __metadata:
   linkType: hard
 
 "swiper@npm:^14.0.0":
-  version: 14.5.0
-  resolution: "swiper@npm:14.5.0"
-  checksum: 10c0/429f5a0f9c45fab5d35f34177df90b7af02fa57e79717ab94cf0a095268449f7c33cd4795a8e2fab6d90d29ad5df85b1a41da53e05efce354c0f0b63531a5508
+  version: 14.6.0
+  resolution: "swiper@npm:14.6.0"
+  checksum: 10c0/300147152b350a14ac6c495fc2570f1927c80e54de448ba9f9e3cf21b8afb221bf424ff48e9ce9b963d0666fba5e596e7735b3361dc4d365858ab04d26d7e685
   languageName: node
   linkType: hard
 

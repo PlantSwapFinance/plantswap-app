@@ -1496,9 +1496,9 @@ __metadata:
   linkType: hard
 
 "@fontsource/kanit@npm:^6.0.0":
-  version: 6.0.2
-  resolution: "@fontsource/kanit@npm:6.0.2"
-  checksum: 10c0/3ad66d6663d8126371b95ee6df4ee14e1ed37460812b79b3a8386d47880a68f3e75580ac5ae7182eaab972664ef561880c3cc8c054b38bceb966c06b09668142
+  version: 6.0.3
+  resolution: "@fontsource/kanit@npm:6.0.3"
+  checksum: 10c0/46d2efd2e43a4af95766c8e44c33f052d03dd420a5de7c2573ae7c3acfb1f654a864db31fbe6e016dc4ceacacf1264d8d1ee7217638ad0417f0329e09c199eec
   languageName: node
   linkType: hard
 

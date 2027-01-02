@@ -19,10 +19,10 @@ const feeGardens = snapshot.allocations
 const gardenFee = unique(feeGardens.map(({ depositFeeBP }) => percent(depositFeeBP))).join(' or ')
 const gardenNames = new Intl.ListFormat('en-US').format(feeGardens.map(({ name }) => name))
 
-const openVerticalGardens = verticalGardens.filter(({ isFinished }) => !isFinished)
-const verticalFee = unique(openVerticalGardens.map(({ depositFee }) => percent(depositFee))).join(' or ')
+// Finished gardens too: their contracts still take these fees.
+const verticalFee = unique(verticalGardens.map(({ depositFee }) => percent(depositFee))).join(' or ')
 const verticalRewards = unique(
-  openVerticalGardens.map(({ rewardCut, rewardCutSplitDevelopmentFund }) =>
+  verticalGardens.map(({ rewardCut, rewardCutSplitDevelopmentFund }) =>
     percent((rewardCut * rewardCutSplitDevelopmentFund) / 100),
   ),
 ).join(' or ')

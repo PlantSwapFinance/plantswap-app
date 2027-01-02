@@ -104,7 +104,7 @@ const ALLOCATION_LABELS: Record<number, string> = {
   8: 'GARDEN token pool (not listed in the app)',
   9: 'USDC Garden',
   10: 'CAKE Garden',
-  18: 'CAKE Vertical Garden',
+  18: 'CAKE Vertical Garden (finished in the app)',
   24: 'EGGP Vertical Garden (finished in the app)',
   27: 'Pool reserved for burning PLANT',
   30: 'Earlier Collectibles Farm (not listed in the app)',

@@ -1,6 +1,13 @@
 import BigNumber from 'bignumber.js'
 import { VerticalGarden } from 'state/types'
-import { earnsPlant, getTitles, getTokenPrices, getVerticalGardenAprs } from 'views/VerticalGardens/helpers'
+import {
+  earnsPlant,
+  getMissingApproval,
+  getTitles,
+  getTokenPrices,
+  getVerticalGardenAprs,
+  getWithdrawable,
+} from 'views/VerticalGardens/helpers'
 
 const token = (symbol: string) => ({ symbol, decimals: 18 })
 
@@ -137,5 +144,66 @@ describe('getTitles', () => {
 
     expect(earnsPlant(garden())).toBe(false)
     expect(getTitles(garden(), t).title).toBe('Earn CAKE')
+  })
+})
+
+describe('getWithdrawable', () => {
+  const staked = (overrides: Partial<VerticalGarden>) =>
+    garden({ userData: { stakedBalance: new BigNumber(3) } as VerticalGarden['userData'], ...overrides })
+
+  it('is the whole stake in a garden that withdraws normally', () => {
+    expect(getWithdrawable(staked({ pooledStake: new BigNumber(1) })).toNumber()).toBe(3)
+  })
+
+  it('stops at what the pool holds when only the emergency withdrawal works', () => {
+    const withPool = (pooledStake?: BigNumber) =>
+      getWithdrawable(staked({ emergencyWithdrawOnly: true, pooledStake }))?.toNumber()
+    expect(withPool(new BigNumber(1))).toBe(1)
+    expect(withPool(new BigNumber(10))).toBe(3)
+  })
+
+  it('is unknown, rather than the whole stake, until the pool has been read', () => {
+    expect(getWithdrawable(staked({ emergencyWithdrawOnly: true, pooledStake: undefined }))).toBeUndefined()
+  })
+
+  it('is zero without a wallet', () => {
+    expect(getWithdrawable(garden({ emergencyWithdrawOnly: true, pooledStake: new BigNumber(1) })).toNumber()).toBe(0)
+  })
+})
+
+describe('getMissingApproval', () => {
+  const approved = (userData: Record<string, string>, overrides: Partial<VerticalGarden> = {}) =>
+    getMissingApproval(garden({ userData: { stakedBalance: '3', ...userData } as never, ...overrides }))
+  const emergency = { emergencyWithdrawOnly: true, verticalGardenMasterGardenerAllocPt: 10 }
+  const paysPlant = { verticalGardenMasterGardenerAllocPt: 10 }
+
+  it('asks for the staking token again when the allowance is below the stake', () => {
+    expect(approved({ allowance: '0' })).toBe('staking')
+    expect(approved({ allowance: '2' })).toBe('staking')
+    expect(approved({ allowance: '3' })).toBeUndefined()
+  })
+
+  it('needs no more than the pool can pay back in an emergency withdrawal', () => {
+    expect(approved({ allowance: '1' }, { ...emergency, pooledStake: new BigNumber(1) })).toBeUndefined()
+    expect(approved({ allowance: '1' }, { ...emergency, pooledStake: new BigNumber(2) })).toBe('staking')
+  })
+
+  it('covers the reward that a normal withdrawal harvests', () => {
+    expect(approved({ allowance: '3', estimateReward: '4' })).toBe('staking')
+    expect(approved({ allowance: '4', estimateReward: '4' })).toBeUndefined()
+  })
+
+  it('asks for PLANT where a normal withdrawal pays it', () => {
+    const plant = (allowancePlant: string, overrides = paysPlant) =>
+      approved({ allowance: '3', allowancePlant, estimatePlantReward: '5' }, overrides)
+    expect(plant('0')).toBe('plant')
+    expect(plant('4')).toBe('plant')
+    expect(plant('5')).toBeUndefined()
+    expect(plant('0', { ...emergency, pooledStake: new BigNumber(9) } as never)).toBeUndefined()
+    expect(plant('0', { verticalGardenMasterGardenerAllocPt: 0 })).toBeUndefined()
+  })
+
+  it('leaves PLANT out while nothing is staked', () => {
+    expect(approved({ stakedBalance: '0', allowance: '1', allowancePlant: '0' }, paysPlant)).toBeUndefined()
   })
 })

@@ -6,26 +6,42 @@ import { VerticalGarden } from 'state/types'
 import { useVerticalGardensStore } from 'state/verticalGardens/store'
 import { getAddress } from 'utils/addressHelpers'
 import { toSafeBigNumber } from 'utils/formatBalance'
+import { getMissingApproval, getWithdrawable } from '../helpers'
 import StakeModal from '../components/VerticalGardenCard/Modals/StakeModal'
 import { useApproveVerticalGarden } from './useApprove'
 import useVerticalGardenPrices from './useVerticalGardenPrices'
 
 /** The wallet's stake in a vertical garden, as the shared stake actions need it. */
 const useVerticalGardenStaking = (verticalGarden: VerticalGarden): Staking => {
-  const { vgId, stakingToken, isFinished, verticalGardenCategory, verticalGardenContractAddress, userData } =
-    verticalGarden
+  const {
+    vgId,
+    stakingToken,
+    verticalEarningToken,
+    isFinished,
+    verticalGardenCategory,
+    verticalGardenContractAddress,
+    userData,
+  } = verticalGarden
   const { t } = useTranslation()
   const isLoading = !useVerticalGardensStore((state) => state.userDataLoaded)
   const { stakingTokenPrice } = useVerticalGardenPrices(verticalGarden)
   const { symbol } = stakingToken
   const stakedBalance = toSafeBigNumber(userData?.stakedBalance)
 
-  const stakingTokenContract = useERC20(stakingToken.address ? getAddress(stakingToken.address) : '')
+  // Vertical Gardens that take native BNB have nothing to approve.
+  const missingApproval =
+    verticalGardenCategory === VerticalGardenCategory.BINANCE ? undefined : getMissingApproval(verticalGarden)
+  const approvedToken = missingApproval === 'plant' ? verticalEarningToken : stakingToken
+  const approvedTokenContract = useERC20(approvedToken.address ? getAddress(approvedToken.address) : '')
   const { handleApprove, requestedApproval } = useApproveVerticalGarden(
-    stakingTokenContract,
+    approvedTokenContract,
     getAddress(verticalGardenContractAddress),
     vgId,
-    symbol,
+    approvedToken.symbol,
+    missingApproval === 'plant',
+    isFinished
+      ? t('You can now unstake from the %symbol% vertical Garden!', { symbol })
+      : t('You can now stake in the %symbol% vertical Garden!', { symbol }),
   )
   const { onStake, onUnstake } = useStakeModals({
     symbol,
@@ -33,9 +49,6 @@ const useVerticalGardenStaking = (verticalGarden: VerticalGarden): Staking => {
     stakeModal: <StakeModal verticalGarden={verticalGarden} stakingTokenPrice={stakingTokenPrice} />,
     unstakeModal: <StakeModal verticalGarden={verticalGarden} stakingTokenPrice={stakingTokenPrice} isRemovingStake />,
   })
-  // Vertical Gardens that take native BNB have nothing to approve.
-  const needsApproval =
-    !toSafeBigNumber(userData?.allowance).gt(0) && verticalGardenCategory !== VerticalGardenCategory.BINANCE
 
   return {
     symbol,
@@ -43,9 +56,14 @@ const useVerticalGardenStaking = (verticalGarden: VerticalGarden): Staking => {
     isLoading,
     isStaked: stakedBalance.gt(0),
     isFinished,
-    approval: needsApproval
-      ? { label: t('Approve %symbol%', { symbol }), isPending: requestedApproval, onApprove: handleApprove }
+    approval: missingApproval
+      ? {
+          label: t('Approve %symbol%', { symbol: approvedToken.symbol }),
+          isPending: requestedApproval,
+          onApprove: handleApprove,
+        }
       : undefined,
+    isUnstakeOnHold: getWithdrawable(verticalGarden) === undefined,
     onStake,
     onUnstake,
   }

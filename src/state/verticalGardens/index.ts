@@ -6,6 +6,7 @@ export {
   fetchVerticalGardensPublicData as fetchVerticalGardensPublicDataAsync,
   fetchVerticalGardensUserData as fetchVerticalGardensUserDataAsync,
   vgupdateUserAllowance,
+  vgupdateUserAllowancePlant,
   vgupdateUserBalance,
   vgupdateUserStakedBalance,
   vgupdateUserPendingReward,

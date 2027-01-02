@@ -85,6 +85,10 @@ export const fetchVerticalGardenTotalStaked = async () => { // NEW
       name: 'totalStakedToken',
     }
   })
+  const callsPooledStake = verticalGardensTotalStaked.map((verticalGardenConfig) => ({
+    address: getAddress(verticalGardenConfig.verticalGardenContractAddress),
+    name: 'userInfoInStakedTokenMasterChef',
+  }))
   const callsTotalStakedEachBlock = verticalGardensTotalStaked.map((verticalGardenConfig) => {
     return {
       address: getAddress(verticalGardenConfig.verticalGardenContractAddress),
@@ -158,6 +162,7 @@ export const fetchVerticalGardenTotalStaked = async () => { // NEW
   })
 
   const totalStakeds = await multicall(verticalGardenABI, callsTotalStaked)
+  const pooledStakes = await multicall(verticalGardenABI, callsPooledStake)
   const totalStakedEachBlocks = await multicall(verticalGardenABI, callsTotalStakedEachBlock)
   const totalPendingStakedRewardToSplits = await multicall(verticalGardenABI, callsTotalPendingStakedRewardToSplit)
   const totalPendingPlantRewardToSplits = await multicall(verticalGardenABI, callsTotalPendingPlantRewardToSplit)
@@ -187,6 +192,7 @@ export const fetchVerticalGardenTotalStaked = async () => { // NEW
     return {
       vgId: plantVerticalGardenConfig.vgId,
       totalStaked: new BigNumber(totalStaked.toString()).toJSON(),
+      pooledStake: new BigNumber(pooledStakes[index][0].toString()).toJSON(),
       totalStakedEachBlock: new BigNumber(totalStakedEachBlock.toString()).toJSON(),
       totalPendingStakedRewardToSplit: new BigNumber(totalPendingStakedRewardToSplit.toString()).toJSON(),
       totalPendingPlantRewardToSplit: new BigNumber(totalPendingPlantRewardToSplit.toString()).toJSON(),

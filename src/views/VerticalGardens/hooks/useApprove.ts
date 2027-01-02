@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Contract, MaxUint256 } from 'ethers'
-import { vgupdateUserAllowance } from 'state/actions'
+import { vgupdateUserAllowance, vgupdateUserAllowancePlant } from 'state/actions'
 import { useTranslation } from 'contexts/Localization'
 import useToast from 'hooks/useToast'
 import { useTransactionAdder } from 'state/transactions/hooks'
@@ -9,18 +9,22 @@ import { isUserRejected } from 'utils/txError'
 import useActiveWeb3React from '../../../hooks/useActiveWeb3React'
 
 /**
- * Approves the vertical garden contract to spend the user's staking token.
+ * Approves the vertical garden contract to spend one of the user's tokens.
  *
- * @param stakingTokenContract ERC20 contract of the token being staked
+ * @param tokenContract ERC20 contract of the token to approve: the staking token, or PLANT
  * @param verticalGardenContractAddress address of the vertical garden (the spender)
  * @param vgId id of the vertical garden, used to refresh the stored allowance
- * @param symbol staking token symbol, used in the success toast
+ * @param symbol symbol of the token to approve
+ * @param isPlant whether the token is the PLANT the garden pays, and not its staking token
+ * @param successMessage shown once the approval is confirmed
  */
 export const useApproveVerticalGarden = (
-  stakingTokenContract: Contract,
+  tokenContract: Contract,
   verticalGardenContractAddress: string,
   vgId,
   symbol: string,
+  isPlant: boolean,
+  successMessage: string,
 ) => {
   const [requestedApproval, setRequestedApproval] = useState(false)
   const { toastSuccess, toastError, toastInfo } = useToast()
@@ -32,15 +36,15 @@ export const useApproveVerticalGarden = (
     try {
       setRequestedApproval(true)
       // ethers v6 tx.wait() throws if the transaction reverts
-      await submitAndWait(stakingTokenContract.approve(verticalGardenContractAddress, MaxUint256), (tx) =>
+      await submitAndWait(tokenContract.approve(verticalGardenContractAddress, MaxUint256), (tx) =>
         addTransaction(tx, {
           summary: `Approve ${symbol} for Vertical Garden`,
-          approval: { tokenAddress: String(stakingTokenContract.target), spender: verticalGardenContractAddress },
+          approval: { tokenAddress: String(tokenContract.target), spender: verticalGardenContractAddress },
         }),
       )
 
-      await vgupdateUserAllowance(vgId, account)
-      toastSuccess(t('Contract Enabled'), t('You can now stake in the %symbol% vertical Garden!', { symbol }))
+      await (isPlant ? vgupdateUserAllowancePlant : vgupdateUserAllowance)(vgId, account)
+      toastSuccess(t('Contract Enabled'), successMessage)
     } catch (e) {
       console.error(e)
       if (isUserRejected(e)) {
@@ -53,10 +57,12 @@ export const useApproveVerticalGarden = (
     }
   }, [
     account,
-    stakingTokenContract,
+    tokenContract,
     verticalGardenContractAddress,
     vgId,
     symbol,
+    isPlant,
+    successMessage,
     t,
     toastError,
     toastInfo,

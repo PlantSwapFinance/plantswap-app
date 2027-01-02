@@ -30,7 +30,8 @@ const VerticalGardenPanel: React.FC<VerticalGardenPanelProps> = ({ verticalGarde
   const { t } = useTranslation()
   const { isXs, isSm, isMd } = useMatchBreakpoints()
   const staking = useVerticalGardenStaking(verticalGarden)
-  const { stakingRewardToken, verticalEarningToken, verticalGardenCategory } = verticalGarden
+  const { stakingToken, stakingRewardToken, verticalEarningToken, verticalGardenCategory, emergencyWithdrawOnly } =
+    verticalGarden
 
   return (
     <ActionPanel
@@ -53,7 +54,14 @@ const VerticalGardenPanel: React.FC<VerticalGardenPanelProps> = ({ verticalGarde
           <GardenLinks verticalGarden={verticalGarden} account={account} />
           <Flex alignItems="center">
             <CategoryTag category={verticalGardenCategory} />
-            <HelpTooltip>{t('You must harvest and compound your earnings from this vertical garden.')}</HelpTooltip>
+            <HelpTooltip>
+              {emergencyWithdrawOnly
+                ? t(
+                    'The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.',
+                    { symbol: stakingToken.symbol },
+                  )
+                : t('You must harvest and compound your earnings from this vertical garden.')}
+            </HelpTooltip>
           </Flex>
         </>
       }

@@ -62,6 +62,7 @@ const GardenDetails: React.FC<GardenDetailsProps> = ({ verticalGarden, account }
     pendingStakedInStakedMasterChef,
     pendingPlantInPlantMasterGardener,
     userData,
+    emergencyWithdrawOnly,
   } = verticalGarden
   const isLoading = totalStaked === undefined
 
@@ -144,12 +145,15 @@ const GardenDetails: React.FC<GardenDetailsProps> = ({ verticalGarden, account }
           unit={` ${token.symbol}`}
         />
       ))}
-      <UpdateRewardRows
-        account={account}
-        lastUpdateBlock={lastRewardUpdateBlock}
-        automaticUpdates={t('Deposit, Withdraw, Harvest and Compound trigger automatically the update.')}
-        onUpdate={onUpdate}
-      />
+      {/* An update of these gardens reverts, or blocks the withdrawals for days. */}
+      {!emergencyWithdrawOnly && (
+        <UpdateRewardRows
+          account={account}
+          lastUpdateBlock={lastRewardUpdateBlock}
+          automaticUpdates={t('Deposit, Withdraw, Harvest and Compound trigger automatically the update.')}
+          onUpdate={onUpdate}
+        />
+      )}
       <GardenLinks verticalGarden={verticalGarden} account={account} small />
     </>
   )

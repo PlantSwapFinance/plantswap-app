@@ -25,7 +25,7 @@ const GardenHarvest: React.FC<{ verticalGarden: VerticalGarden }> = ({ verticalG
         <Box key={item.token.symbol} mb="8px">
           <StakingHarvestActionPanel
             wrapInContainer={false}
-            hideButton={item !== harvested}
+            hideButton={item !== harvested || !item.harvestModal}
             earnings={item.earnings.raw}
             earningsToken={item.token}
             earningsTokenPrice={item.price}

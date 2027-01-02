@@ -105,7 +105,11 @@ describe('positions', () => {
   it('shows both rewards of a vertical garden, with the amounts of its table', () => {
     const [position] = getVerticalGardenPositions(
       [
-        garden(8, { stakedBalance: '1234.5', estimateReward: '0.123456', estimatePlantReward: '7' }),
+        garden(
+          8,
+          { stakedBalance: '1234.5', estimateReward: '0.123456', estimatePlantReward: '7' },
+          { emergencyWithdrawOnly: false },
+        ),
         garden(1, { stakedBalance: '0' }),
         garden(2, {}, { userData: undefined }),
       ],
@@ -119,11 +123,25 @@ describe('positions', () => {
 
   it('leaves the harvest off when only the second reward is waiting, as the page does', () => {
     const [position] = getVerticalGardenPositions(
-      [garden(8, { stakedBalance: '1', estimateReward: '0', estimatePlantReward: '7' })],
+      [
+        garden(
+          8,
+          { stakedBalance: '1', estimateReward: '0', estimatePlantReward: '7' },
+          { emergencyWithdrawOnly: false },
+        ),
+      ],
       new BigNumber(0),
     )
     expect(position.canHarvest).toBe(false)
     expect(position.stakeUsd).toBeUndefined()
+  })
+
+  it('leaves the harvest off where the garden rejects it', () => {
+    const [position] = getVerticalGardenPositions(
+      [garden(8, { stakedBalance: '1', estimateReward: '2' }, { emergencyWithdrawOnly: true })],
+      CAKE_PRICE,
+    )
+    expect(position.canHarvest).toBe(false)
   })
 })
 

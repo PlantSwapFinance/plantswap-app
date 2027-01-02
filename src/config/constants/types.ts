@@ -77,6 +77,17 @@ export interface VerticalGardenConfig {
   harvest?: boolean
   sortOrder?: number
   isFinished?: boolean
+  /**
+   * The app withdraws through `emergencyWithdraw` and offers no harvest or update. There are three causes:
+   * - CAKE, ODDZ and CHESS: PancakeSwap stopped paying them, and the contract requires a reward on each update
+   *   ('No rewardTokenGained').
+   * - EGGP: each update deposits in Eggplant's MasterChef, which keeps 2% of what is withdrawn in the three days
+   *   after a deposit. The garden is then short of EGGP ('transfer amount exceeds balance'). An update also blocks
+   *   `emergencyWithdraw` for those three days, so the app must not offer it.
+   * - BANANA: ApeSwap's pool adds no new reward (`BONUS_MULTIPLIER` is 0) and holds one last one. The next update or
+   *   withdrawal by anyone takes it, and then every `withdraw` reverts as for CAKE. `emergencyWithdraw` always works.
+   */
+  emergencyWithdrawOnly?: boolean
   stakingLimit?: number
   depositFee?: number
   rewardCut?: number

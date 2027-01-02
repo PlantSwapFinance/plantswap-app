@@ -287,9 +287,9 @@ export const getCustomMeta = (path: string, t: ContextApi['t']): PageMeta | null
     return withMetaPath(
       buildMeta(
         path,
-        t('Vertical Gardens — Stake CAKE for PLANT'),
+        t('Vertical Gardens — Withdraw Your Stake'),
         t(
-          'Vertical gardens stake a partner token on another platform while earning PLANT. See the open CAKE garden, its deposit fee, reward cut and contract.',
+          'PlantSwap’s vertical gardens are finished. Withdraw the tokens you staked, and see the fees, reward cut and contract of each garden.',
         ),
         OG_IMAGES.verticalGardens,
       ),

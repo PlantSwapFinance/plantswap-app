@@ -166,7 +166,7 @@ const toVerticalGardenPosition = (garden: VerticalGarden, cakePrice: BigNumber):
     stakeUsd: toUsd(price.times(stake.amount)),
     rewards,
     // The page's button looks at the reward token alone, whatever PLANT is waiting.
-    canHarvest: reward.amount > 0,
+    canHarvest: reward.amount > 0 && !garden.emergencyWithdrawOnly,
   }
 }
 

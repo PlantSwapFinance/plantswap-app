@@ -44,6 +44,8 @@ export interface Farm extends FarmConfig {
 
 export interface VerticalGarden extends VerticalGardenConfig {
   totalStaked?: BigNumber
+  /** What the garden holds in the other protocol's pool. Withdrawals are paid from it, and it can be less than `totalStaked`. */
+  pooledStake?: BigNumber
   totalStakedEachBlock?: BigNumber
   totalPendingStakedRewardToSplit?: BigNumber
   totalPendingPlantRewardToSplit?: BigNumber

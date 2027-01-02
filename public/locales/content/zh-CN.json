@@ -194,7 +194,7 @@
   "Withdraw your stake": "提取您的质押",
   "The CAKE, ODDZ, CHESS and EGGP gardens reject normal withdrawals. PancakeSwap no longer pays rewards to the first three, and Eggplant takes a fee that the EGGP garden cannot cover. The app uses their emergency withdrawal instead: you get your stake back and give up the pending rewards.": "CAKE、ODDZ、CHESS 和 EGGP 花园会拒绝正常提取。PancakeSwap 不再向前三个花园支付奖励，而 Eggplant 会收取 EGGP 花园无法承担的费用。应用改用它们的紧急提取：您可以取回您的质押，但会放弃待领取的奖励。",
   "After a reward update of the EGGP garden, its withdrawals fail for three days. The app no longer offers that update. If your withdrawal fails, try again three days later.": "EGGP 花园的奖励更新后，其提取会在三天内失败。应用不再提供该更新。如果您的提取失败，请在三天后重试。",
-  "The BANANA garden pays your rewards when you unstake. Its contract needs your approval for BANANA and for PLANT first, and the app asks for both.": "BANANA 花园会在您取消质押时支付奖励。其合约需要您先授权 BANANA 和 PLANT，应用会请求这两项授权。",
+  "The BANANA garden has one last reward to collect. After that, its normal withdrawals fail for everyone, so the app uses the emergency withdrawal there too, and you give up the pending rewards.": "BANANA 花园只剩最后一笔奖励可领取。此后，所有人的正常提取都会失败，因此应用在该花园也使用紧急提取，您将放弃待领取的奖励。",
   "The ODDZ and CHESS gardens keep only part of the stakes where withdrawals are paid from. The app shows how much you can withdraw now.": "ODDZ 和 CHESS 花园只有一部分质押存放在用于支付提取的位置。应用会显示您目前可以提取的数量。",
   "The CAKE garden still received {0}% of the PLANT rewards on {1}, but nobody can harvest them.": "CAKE 花园在 {1} 仍获得 {0}% 的 PLANT 奖励，但没有人能够收割这些奖励。",
   "The contract’s admin can move staked tokens. Read the [contract risks](https://docs.plantswap.finance/guides/defi-risks#contracts).": "该合约的管理员可以转移质押的代币。请阅读[合约风险](https://docs.plantswap.finance/guides/defi-risks#contracts)。",

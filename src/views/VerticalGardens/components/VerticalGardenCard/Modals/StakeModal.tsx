@@ -37,7 +37,7 @@ const StakeModal: React.FC<StakeModalProps> = ({
     }
     if (!emergencyWithdrawOnly) return undefined
     const forfeit = t(
-      'Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.',
+      'The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.',
       { symbol },
     )
     if (withdrawable.gte(toSafeBigNumber(userData?.stakedBalance))) return forfeit

@@ -133,6 +133,7 @@ const verticalGardens: VerticalGardenConfig[] = [
     harvest: true,
     sortOrder: 3,
     isFinished: true,
+    emergencyWithdrawOnly: true,
     depositFee: 100, // 1%
     rewardCut: 1500, // 15%
     rewardCutSplitDevelopmentFund: 50, // 50% of 15%

@@ -2587,7 +2587,7 @@
   "This collectibles farm accepts all Gardeners.": "This collectibles farm accepts all Gardeners.",
   "Haven't got a crypto wallet yet?": "Haven't got a crypto wallet yet?",
   "Learn How to Connect": "Learn How to Connect",
-  "Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.",
+  "The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.",
   "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.",
   "Your %symbol% is back in your wallet!": "Your %symbol% is back in your wallet!",
   "No vertical garden is open. To withdraw a stake, open the Finished tab.": "No vertical garden is open. To withdraw a stake, open the Finished tab.",

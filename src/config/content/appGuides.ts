@@ -342,7 +342,7 @@ Half of the reward cut goes to the [Development Fund](/developmentfund). The oth
         heading: 'Withdraw your stake',
         body: `- The CAKE, ODDZ, CHESS and EGGP gardens reject normal withdrawals. PancakeSwap no longer pays rewards to the first three, and Eggplant takes a fee that the EGGP garden cannot cover. The app uses their emergency withdrawal instead: you get your stake back and give up the pending rewards.
 - After a reward update of the EGGP garden, its withdrawals fail for three days. The app no longer offers that update. If your withdrawal fails, try again three days later.
-- The BANANA garden pays your rewards when you unstake. Its contract needs your approval for BANANA and for PLANT first, and the app asks for both.
+- The BANANA garden has one last reward to collect. After that, its normal withdrawals fail for everyone, so the app uses the emergency withdrawal there too, and you give up the pending rewards.
 - The ODDZ and CHESS gardens keep only part of the stakes where withdrawals are paid from. The app shows how much you can withdraw now.
 - The CAKE garden still received ${rewardShare(PID.cakeVerticalGarden)} of the PLANT rewards on ${SNAPSHOT_DATE}, but nobody can harvest them.
 - The contract’s admin can move staked tokens. Read the [contract risks](https://docs.plantswap.finance/guides/defi-risks#contracts).`,

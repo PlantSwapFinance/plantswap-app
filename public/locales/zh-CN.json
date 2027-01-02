@@ -2630,7 +2630,7 @@
   "This collectibles farm accepts all Gardeners.": "此收藏品农场接受所有 Gardener。",
   "Haven't got a crypto wallet yet?": "还没有加密钱包？",
   "Learn How to Connect": "了解如何连接",
-  "Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "此花园的正常提取和收割已无法使用。取消质押会退还您的 %symbol%，同时放弃待领取的奖励。",
+  "The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "应用在此花园中使用紧急提取。取消质押会退还您的 %symbol%，同时放弃待领取的奖励。",
   "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "该花园目前只能退还 %amount% %symbol%。其余质押仍留在花园中。",
   "Your %symbol% is back in your wallet!": "您的 %symbol% 已返回您的钱包！",
   "No vertical garden is open. To withdraw a stake, open the Finished tab.": "目前没有开放的垂直花园。要提取质押，请打开“已结束”标签页。",

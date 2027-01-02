@@ -2630,7 +2630,7 @@
   "This collectibles farm accepts all Gardeners.": "Cette ferme à NFT accepte tous les Gardeners.",
   "Haven't got a crypto wallet yet?": "Vous n'avez pas encore de portefeuille crypto ?",
   "Learn How to Connect": "Apprendre à se connecter",
-  "Normal withdrawals and harvests no longer work in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "Les retraits normaux et les récoltes ne fonctionnent plus dans ce jardin. Le retrait vous rend vos %symbol% et vous fait renoncer aux récompenses en attente.",
+  "The app uses the emergency withdrawal in this garden. Unstaking returns your %symbol% and gives up the pending rewards.": "L'application utilise le retrait d'urgence dans ce jardin. Le retrait vous rend vos %symbol% et vous fait renoncer aux récompenses en attente.",
   "The garden can only pay back %amount% %symbol% right now. The rest of your stake stays in it.": "Le jardin ne peut rendre que %amount% %symbol% pour le moment. Le reste de votre dépôt y reste.",
   "Your %symbol% is back in your wallet!": "Vos %symbol% sont de retour dans votre portefeuille !",
   "No vertical garden is open. To withdraw a stake, open the Finished tab.": "Aucun jardin vertical n'est ouvert. Pour retirer un dépôt, ouvrez l'onglet Terminé.",
